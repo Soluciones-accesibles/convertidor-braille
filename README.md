@@ -9,3 +9,5 @@ También trabaja con LilyPond:
 - LilyPond → MusicXML y MusicXML → LilyPond.
 
 Estado: en desarrollo. Repositorio privado hasta su publicación.
+
+En desarrollo (`fuente/`): modo libro (separa texto y ejemplos musicales de un libro braille, con la digitación p i m a en líneas aparte) y exportación a MuseScore (.mscz). Todavía no están en la página.

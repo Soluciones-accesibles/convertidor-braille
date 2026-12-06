@@ -494,6 +494,7 @@ var B2M = (function () {
   function guitarSign(cells, i, end) {
     function d(k) { return k < end ? cells[k].d : null; }
     var k = i, barre = false;
+    if (d(k) === HAND && (d(k + 1) === 12 || d(k + 1) === 60) && d(k + 2) === 7) return null; // clave de sol o de fa
     if (d(k) === 56 || d(k) === 24 || d(k) === 8) { if (d(k + 1) === HAND || (d(k + 1) === 32 && d(k + 2) === HAND)) { barre = true; k++; } }
     if (d(k) === 32 && d(k + 1) === HAND && d(k + 2) === 18) { k += 3; return { next: skipCont(k), pos: 7, barre: barre }; }
     if (d(k) !== HAND) return null;
@@ -523,13 +524,20 @@ var B2M = (function () {
   function cellsToText(cells, mode) {
     if (mode === 'ascii') return asciiText(cells.map(function (c) { return c.d === null ? c.ch : c.d === 0 ? ' ' : NABCC[c.d]; }).join(''));
     var out = '', cap = false, num = false, capSign = mode === 'es' ? 40 : 32;
-    cells.forEach(function (c) {
+    cells.forEach(function (c, ci) {
       var d = c.d;
       if (d === null) { out += c.ch; return; }
       if (d === 0) { out += ' '; num = false; return; }
       if (d === NUM) { num = true; return; }
       if (d === capSign) { cap = true; num = false; return; }
-      if (num && DIGIT_BY_DOTS.hasOwnProperty(d)) { out += DIGIT_BY_DOTS[d]; return; }
+      if (num === 'low' && (d === 1 || d === 21)) { out += d === 1 ? '.ª' : '.º'; num = false; return; }
+      if (num && DIGIT_BY_DOTS.hasOwnProperty(d)) { out += DIGIT_BY_DOTS[d]; num = true; return; }
+      // ordinales (número con cifras bajas y a/o voladas): #,a = 1.ª, #+o = 6.º
+      var LOWD = { 2: '1', 6: '2', 18: '3', 50: '4', 34: '5', 22: '6', 54: '7', 38: '8', 20: '9', 52: '0' };
+      if (mode === 'es' && (num === true || num === 'low') && LOWD.hasOwnProperty(d) && (num === 'low' || !/\d$/.test(out))) { out += LOWD[d]; num = 'low'; return; }
+      // 32,5 · 300-14-54 · 1.989: la coma, el guion y el punto no cortan el número
+      var nx = cells[ci + 1];
+      if (num && mode === 'es' && (d === 36 || d === 2 || d === 4) && nx && DIGIT_BY_DOTS.hasOwnProperty(nx.d)) { out += d === 36 ? '-' : d === 2 ? ',' : '.'; return; }
       num = false;
       var ch = LETTER_BY_DOTS[d] || (mode === 'es' ? ES_TEXT[d] : null) || '';
       out += cap ? ch.toUpperCase() : ch;
@@ -774,7 +782,7 @@ var B2M = (function () {
       }
     });
     // Text at the top, before any music
-    for (var t = 0; mode !== 'ascii' && t < lines.length; t++) {
+    for (var t = 0; mode !== 'ascii' && !opts.bookMode && t < lines.length; t++) {
       var l = lines[t];
       if (l.kind === 'blank' || l.kind === 'page' || l.kind === 'text') continue;
       if (l.kind === 'sig' || l.hand) break;
@@ -2183,7 +2191,7 @@ var B2M = (function () {
   var ES_BY_DOTS = {};
   Object.keys(ES_TABLE).forEach(function (ch) { if (/[^\x20-\x7e]/.test(ch)) return; if (!ES_BY_DOTS.hasOwnProperty(ES_TABLE[ch]) || /[a-z]/.test(ch)) ES_BY_DOTS[ES_TABLE[ch]] = ch; });
   function esChar(d) { return ES_BY_DOTS[d]; }
-  return { parse: parse, partsText: partsText, buildXML: buildXML, toUnicode: toUnicode, fromUnicode: fromUnicode, detectMode: detectMode, NABCC: NABCC, esChar: esChar };
+  return { parse: parse, partsText: partsText, buildXML: buildXML, toUnicode: toUnicode, fromUnicode: fromUnicode, detectMode: detectMode, NABCC: NABCC, esChar: esChar, toText: function (line, mode) { return cellsToText(cellsOf(line, mode), mode); } };
 })();
 
 
@@ -2419,7 +2427,11 @@ var M2B = (function () {
             if (kid(nt, 'fermata')) ev.fermata = true;
             kids(nt, 'articulations').forEach(function (a) { a.children.forEach(function (x) { ev.artic.push(x.name); }); });
             kids(nt, 'ornaments').forEach(function (o) { o.children.forEach(function (x) { if (x.name !== 'accidental-mark') ev.orn = ev.orn || x.name; }); });
-            kids(nt, 'technical').forEach(function (te2) { kids(te2, 'fingering').forEach(function (fg) { if (pitch) pitch.finger = fg.text.trim(); }); });
+            kids(nt, 'technical').forEach(function (te2) {
+              kids(te2, 'fingering').forEach(function (fg) { if (pitch) pitch.finger = fg.text.trim(); });
+              kids(te2, 'pluck').forEach(function (fg) { if (pitch) pitch.pluck = fg.text.trim(); });
+              kids(te2, 'string').forEach(function (fg) { if (pitch) pitch.string = fg.text.trim(); });
+            });
             if (kid(nt, 'arpeggiate')) ev.arpeggio = true;
           });
           var ly = kids(c, 'lyric').filter(function (l) { return (l.attrs.number || '1') === '1' || !l.attrs.number; })[0] || kids(c, 'lyric')[0];
