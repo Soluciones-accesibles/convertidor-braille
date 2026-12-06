@@ -133,7 +133,8 @@ var BOOK = (function () {
     }
     flush();
     var n = 0;
-    items.forEach(function (x) { if (x.kind === 'music') x.number = ++n; });
+    items.forEach(function (x) { if (x.kind === 'music' && x.piece) x.number = ++n; });
+    items = items.filter(function (x) { return x.kind !== 'music' || x.piece || x.error; });
     return { mode: mode, items: items, examples: n, lineTypes: T };
   }
 
@@ -191,7 +192,12 @@ var BOOK = (function () {
       var R;
       try { R = B2M.parse(part.join('\n'), { table: mode, bookMode: true, guitar: opts.guitar }); }
       catch (err) { out.push({ kind: 'music', error: String(err && err.message || err), line: sg.from + 1, page: page, src: raw.slice(sg.from, sg.to).join('\n') }); return; }
-      if (!R.pieces.length) { out.push({ kind: 'music', error: 'No se encontraron notas.', line: sg.from + 1, page: page, src: raw.slice(sg.from, sg.to).join('\n') }); return; }
+      R.pieces.forEach(function (pc) { pc.warnings.forEach(function (w) { if (w.line) w.line += a; }); });
+      if (!R.pieces.length) { // sin notas: era texto
+        var tx = raw.slice(sg.from, sg.to).filter(function (l) { return l.trim() && !/^\s*@:#/.test(l); }).map(function (l) { return B2M.toText(l.trim(), mode); }).join(' ').replace(/\s+/g, ' ').trim();
+        if (tx) out.push({ kind: 'para', text: tx, line: sg.from + 1 });
+        return;
+      }
       R.pieces.forEach(function (pc, pi) {
         var byPos = {};
         Object.keys(pc.staves).forEach(function (sn) {
@@ -217,5 +223,55 @@ var BOOK = (function () {
     return out;
   }
 
-  return { parseBook: parseBook, classify: classify, lineScore: lineScore, spanishLike: spanishLike };
+  // ---------- documentos para leer
+  function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function pageName(p) {
+    var m = p && p.match(/#([a-j]+)/g);
+    if (!m) return '';
+    var n = m.map(function (x) { return x.slice(1).replace(/[a-j]/g, function (ch) { return '1234567890'.charAt('abcdefghij'.indexOf(ch)); }); });
+    return n.length >= 2 ? 'página braille ' + n[1] + ' (en tinta ' + n[0] + ')' : 'página ' + n[0];
+  }
+  function page(head, body) {
+    return '<!doctype html>\n<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(head) + '</title>' +
+      '<style>body{font-family:system-ui,sans-serif;max-width:48rem;margin:2rem auto;padding:0 1rem;line-height:1.6;font-size:1.1rem}h2{margin-top:2rem}.ej{border-left:4px solid #888;padding-left:.6rem;font-weight:bold}pre{background:#f3f3f3;padding:.5rem;overflow-x:auto}section{border-top:1px solid #ccc;margin-top:1rem}</style></head><body>\n' + body + '\n</body></html>\n';
+  }
+  // el texto del libro en tinta, con la marca de cada ejemplo en su lugar
+  function textDocument(B, meta) {
+    meta = meta || {};
+    var out = ['<h1>' + esc(meta.title || 'Libro') + '</h1>'];
+    if (meta.composer) out.push('<p>' + esc(meta.composer) + '</p>');
+    out.push('<p>Texto del libro pasado a tinta por el Convertidor de partituras braille. Cada partitura se indica con «Ejemplo» y su número; en el archivo de MuseScore, la marca de ensayo E y ese número lleva a ella (Control+F).</p>');
+    B.items.forEach(function (x) {
+      if (x.kind === 'heading') out.push('<h2>' + esc(x.text) + '</h2>');
+      else if (x.kind === 'para') out.push('<p>' + esc(x.text) + '</p>');
+      else if (x.kind === 'music') out.push('<p class="ej">[Ejemplo ' + x.number + (x.title ? ': ' + esc(x.title) : '') + (x.page ? ', ' + pageName(x.page) : '') + ']</p>');
+    });
+    return page(meta.title || 'Libro', out.join('\n'));
+  }
+  // informe de revisión: los ejemplos con avisos
+  function report(B, meta) {
+    meta = meta || {};
+    var ok = 0, rows = [];
+    B.items.forEach(function (x) {
+      if (x.kind !== 'music') return;
+      var ws = (x.error ? [x.error] : x.piece.warnings.map(function (w) { return (w.line ? 'Línea ' + w.line + ': ' : '') + w.msg; }))
+        .filter(function (w) { return !/No se encontró indicación de compás|La primera nota no tiene/.test(w); });
+      if (!ws.length) { ok++; return; }
+      rows.push('<section><h3>' + (x.number ? 'Ejemplo ' + x.number : 'Fragmento que no se pudo leer') + (x.title ? ': ' + esc(x.title) : '') + '</h3><p>' + (x.page ? pageName(x.page) + ', ' : '') + 'línea ' + x.line + ' del archivo' + (x.piece ? ', ' + x.piece.measureCount + (x.piece.measureCount === 1 ? ' compás' : ' compases') : '') + '.</p><ul>' +
+        ws.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ul><details><summary>Braille original</summary><pre>' + esc(String(x.src || '').replace(/\s+$/gm, '')) + '</pre></details></section>');
+    });
+    var body = '<h1>Informe de conversión: ' + esc(meta.title || 'libro') + '</h1>\n<p>' + B.examples + ' ejemplos musicales. ' + ok + ' se leyeron sin avisos (sin contar la falta de indicación de compás, normal en escalas y notas sueltas). ' + rows.length + ' tienen avisos y se listan abajo.</p>\n' + (rows.length ? '<h2>Ejemplos con avisos</h2>\n' + rows.join('\n') : '');
+    return page('Informe: ' + (meta.title || 'libro'), body);
+  }
+
+  // ¿el texto es un libro (mucho texto entre ejemplos musicales)?
+  function looksLikeBook(text, mode) {
+    if (mode && mode !== 'es') return false;
+    var raw = text.replace(/\uFFFD/g, '').replace(/\f/g, '\n').split(/\r?\n/);
+    if (raw.length < 60) return false;
+    var T = classify(raw), t = 0, m = 0;
+    T.forEach(function (x) { if (x === 'T') t++; else if (x === 'M') m++; });
+    return t >= 40 && m >= 3 && t >= (t + m) * 0.35;
+  }
+  return { parseBook: parseBook, looksLikeBook: looksLikeBook, textDocument: textDocument, report: report, pageName: pageName, classify: classify, lineScore: lineScore, spanishLike: spanishLike };
 })();
