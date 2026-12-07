@@ -228,6 +228,22 @@ var PERCB = (function () {
     function val(x, small) { var b = (small && small(x) ? SMALL : BIG)[x.cls]; return Math.round(b * (2 - Math.pow(0.5, x.dots)) * (x.trip ? 2 / 3 : 1)); }
     var choice = null;
     if (sum(null) > expected) {
+      // notas repetidas: dos cabezas iguales en un mismo acorde del original se exportan a veces como dos notas seguidas
+      var removed = [], runs = [];
+      for (var q = 1; q < items.length; q++) {
+        var x1 = items[q - 1], x2 = items[q];
+        if (x1.note && x2.note && x1.step === x2.step && x1.oct === x2.oct && x1.cls === x2.cls && x1.dots === x2.dots) {
+          if (runs.length && runs[runs.length - 1].end === q - 1) runs[runs.length - 1].end = q; else runs.push({ start: q - 1, end: q });
+        }
+      }
+      // se quita una nota de cada grupo de notas iguales, empezando por el primero, hasta que el compás cuadre
+      for (var r = runs.length - 1; r >= 0; r--) runs[r].x = items[runs[r].start + 1];
+      runs.sort(function (a2, b2) { return (b2.end - b2.start) - (a2.end - a2.start) || a2.start - b2.start; }); // primero los grupos más largos
+      runs.some(function (rn) { if (sum(null) <= expected) return true; removed.push(rn.x); items.splice(items.indexOf(rn.x), 1); return false; });
+      if (removed.length && sum(null) === expected) warn(line, col, 'En el compás de ' + I.name + (removed.length === 1 ? ' sobraba una nota repetida' : ' sobraban ' + removed.length + ' notas repetidas') + ' (en el original suele ser la misma nota escrita dos veces en un acorde); se ' + (removed.length === 1 ? 'quitó' : 'quitaron') + '.');
+      else if (removed.length) { removed.reverse().forEach(function (x) { var at = items.indexOf(items.filter(function (y) { return y.col > x.col; })[0]); items.splice(at < 0 ? items.length : at, 0, x); }); }
+    }
+    if (sum(null) > expected) {
       // tresillos sin su signo: grupos de tres notas iguales seguidas
       for (var g = 0; g + 2 < items.length && sum(null) > expected; g++) {
         var a = items[g], b = items[g + 1], cc = items[g + 2];
@@ -411,7 +427,8 @@ var PERCB = (function () {
       var prevKey = null;
       for (var mi = 0; mi < nMeas; mi++) {
         var m = part.measures[mi], len = Math.round((m.time ? m.time.beats * 4 / m.time.type : m.length || 4) * TPQ);
-        var hits = (I.hits[mi] || []).sort(function (a, b) { return a.on - b.on; });
+        var hits = (I.hits[mi] || []).sort(function (a, b) { return a.on - b.on || b.dur - a.dur; })
+          .filter(function (h, k, arr) { return !k || arr[k - 1].on !== h.on; }); // el mismo golpe escrito dos veces va una sola vez
         var cells, key;
         if (!hits.length) { cells = [13]; key = 'rest'; }
         else {
