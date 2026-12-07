@@ -2357,7 +2357,12 @@ var M2B = (function () {
       credits.forEach(function (c) { if (!title && c.type === 'title') title = c.words; if (!composer && c.type === 'composer') composer = c.words; });
     }
     var partNames = {};
-    kids(kid(sc, 'part-list'), 'score-part').forEach(function (sp) { partNames[sp.attrs.id] = { name: txt(sp, 'part-name'), abbr: txt(sp, 'part-abbreviation') }; });
+    kids(kid(sc, 'part-list'), 'score-part').forEach(function (sp) {
+      var ins = {};
+      kids(sp, 'score-instrument').forEach(function (si) { ins[si.attrs.id] = { name: txt(si, 'instrument-name'), midi: null }; });
+      kids(sp, 'midi-instrument').forEach(function (mi) { var u = num(mi, 'midi-unpitched', 0); if (u && ins[mi.attrs.id]) ins[mi.attrs.id].midi = u - 1; });
+      partNames[sp.attrs.id] = { name: txt(sp, 'part-name'), abbr: txt(sp, 'part-abbreviation'), instruments: ins };
+    });
     var parts = kids(sc, 'part').map(function (p) { return readPart(p, partNames[p.attrs.id] || { name: '' }); });
     return { title: title, subtitle: subtitle, composer: composer, lyricist: lyricist, parts: parts };
   }
@@ -2426,6 +2431,13 @@ var M2B = (function () {
               var stp = txt(pe, 'step') || txt(pe, 'display-step') || 'C', oc = num(pe, 'octave', null);
               if (oc === null) oc = num(pe, 'display-octave', 4);
               pitch = { step: STEPS.indexOf(stp), alter: num(pe, 'alter', 0), oct: oc, acc: null, tieStart: false, tieStop: false };
+              if (pe.name === 'unpitched') {
+                // percusión: lugar en el pentagrama, instrumento y cabeza de nota
+                pitch.unpitched = true;
+                var ie = kid(c, 'instrument'), inf = ie && info.instruments ? info.instruments[ie.attrs.id] : null;
+                if (inf) { pitch.inst = inf.name; if (inf.midi !== null) pitch.midi = inf.midi; }
+                if (kid(c, 'notehead')) pitch.head = DRUMS.headFromMusicXML(txt(c, 'notehead'));
+              }
               var ac = kid(c, 'accidental');
               if (ac) pitch.acc = { 'sharp': 'sharp', 'flat': 'flat', 'natural': 'natural', 'double-sharp': 'dsharp', 'sharp-sharp': 'dsharp', 'flat-flat': 'dflat', 'double-flat': 'dflat', 'natural-sharp': 'sharp', 'natural-flat': 'flat' }[ac.text.trim()] || null;
               if (ac && ac.attrs.parentheses === 'yes' && pitch.acc) pitch.accParen = true;
@@ -2491,7 +2503,9 @@ var M2B = (function () {
       m.divisions = divisions; m.key = key; m.time = time; m.length = maxPos / divisions;
       measures.push(m);
     });
-    return { name: info.name, abbr: info.abbr, staves: staves, clefs: clefs, measures: measures };
+    var perc = Object.keys(clefs).some(function (k) { return /^percussion/i.test(clefs[k]); }) ||
+      measures.some(function (m) { return m.events.some(function (e) { return e.pitches && e.pitches.some(function (q) { return q.unpitched; }); }); });
+    return { name: info.name, abbr: info.abbr, staves: staves, clefs: clefs, measures: measures, percussion: perc, instruments: info.instruments || {} };
   }
 
   // ---------- braille cells ----------
@@ -2988,6 +3002,96 @@ var M2B = (function () {
 })();
 
 </script>
+<script>/* Percusión sin altura: instrumentos de batería (General MIDI), sus nombres en LilyPond y en español,
+   y su lugar en el pentagrama de percusión (línea de MuseScore: 0 = línea superior, cada paso baja un grado). */
+var DRUMS = (function () {
+  'use strict';
+  // midi, nombre LilyPond (largo, corto), línea, cabeza, nombre en español, palabras para reconocerlo
+  var T = [
+    [35, 'acousticbassdrum', 'bda', 7, 'normal', 'Bombo acústico', /acoustic bass|bombo ac/],
+    [36, 'bassdrum', 'bd', 7, 'normal', 'Bombo', /bass ?drum|kick|bombo|grosse caisse|gran cassa|bass$/],
+    [37, 'sidestick', 'ss', 3, 'cross', 'Golpe de aro', /side ?stick|rim ?shot|cross ?stick|aro/],
+    [38, 'snare', 'sn', 3, 'normal', 'Caja', /snare|caja|redoblante|tarola|tambor militar|caisse claire|tamburo/],
+    [39, 'handclap', 'hc', 3, 'slash', 'Palmas', /clap|palma/],
+    [40, 'electricsnare', 'sne', 3, 'normal', 'Caja eléctrica', /electric snare|caja el/],
+    [41, 'lowfloortom', 'tomfl', 6, 'normal', 'Tom de piso grave', /low floor tom|tom de piso grave|timbal de piso grave/],
+    [42, 'hihat', 'hh', -1, 'cross', 'Charles cerrado', /closed hi-?hat|hi-?hat cerrado|charles cerrado|contratiempo cerrado/],
+    [43, 'highfloortom', 'tomfh', 5, 'normal', 'Tom de piso', /floor tom|tom de piso|tom base|timbal de piso|surdo/],
+    [44, 'pedalhihat', 'hhp', 9, 'cross', 'Charles con pedal', /pedal hi-?hat|hi-?hat pedal|charles (con )?pedal|charles de pie/],
+    [45, 'lowtom', 'toml', 4, 'normal', 'Tom grave', /low tom|tom grave|tom bajo|tom 3/],
+    [46, 'openhihat', 'hho', -1, 'cross', 'Charles abierto', /open hi-?hat|hi-?hat abierto|charles abierto/],
+    [47, 'lowmidtom', 'tomml', 2, 'normal', 'Tom medio grave', /low-?mid tom|tom medio grave/],
+    [48, 'himidtom', 'tommh', 2, 'normal', 'Tom medio', /hi-?mid tom|mid tom|tom medio|tom 2/],
+    [49, 'crashcymbal', 'cymc', -2, 'cross', 'Platillo crash', /crash/],
+    [50, 'hightom', 'tomh', 1, 'normal', 'Tom agudo', /high tom|hi tom|tom agudo|tom alto|tom 1|tom$/],
+    [51, 'ridecymbal', 'cymr', 0, 'cross', 'Platillo ride', /ride|platillo de ritmo/],
+    [52, 'chinesecymbal', 'cymch', -2, 'cross', 'Platillo china', /chin/],
+    [53, 'ridebell', 'rb', 0, 'diamond', 'Campana del ride', /ride bell|campana del ride|cúpula|cupula/],
+    [54, 'tambourine', 'tamb', 1, 'cross', 'Pandereta', /tambourine|pandereta|pandero/],
+    [55, 'splashcymbal', 'cyms', -2, 'cross', 'Platillo splash', /splash/],
+    [56, 'cowbell', 'cb', 0, 'triangle', 'Cencerro', /cowbell|cencerro|campana de vaca/],
+    [57, 'crashcymbalb', 'cymcb', -2, 'cross', 'Platillo crash 2', /crash (cymbal )?2/],
+    [58, 'vibraslap', 'vibs', 3, 'normal', 'Vibraslap', /vibra ?slap/],
+    [59, 'ridecymbalb', 'cymrb', 0, 'cross', 'Platillo ride 2', /ride (cymbal )?2/],
+    [60, 'hibongo', 'boh', 3, 'normal', 'Bongó agudo', /hi(gh)? bongo|bong[oó] agudo|macho/],
+    [61, 'lobongo', 'bol', 5, 'normal', 'Bongó grave', /lo(w)? bongo|bong[oó] grave|hembra|bong[oó]/],
+    [62, 'mutehiconga', 'cghm', 3, 'cross', 'Conga aguda apagada', /mute hi(gh)? conga|conga apagada/],
+    [63, 'openhiconga', 'cgho', 3, 'normal', 'Conga aguda', /open hi(gh)? conga|hi(gh)? conga|quinto|conga aguda/],
+    [64, 'loconga', 'cgl', 5, 'normal', 'Conga grave', /low? conga|tumba|conga grave|conga/],
+    [65, 'hitimbale', 'timh', 3, 'normal', 'Timbal agudo', /hi(gh)? timbale|timbal agudo|timbales?/],
+    [66, 'lotimbale', 'timl', 5, 'normal', 'Timbal grave', /low? timbale|timbal grave/],
+    [67, 'hiagogo', 'agh', 1, 'normal', 'Agogó agudo', /hi(gh)? agogo|agog[oó] agudo|agog[oó]/],
+    [68, 'loagogo', 'agl', 3, 'normal', 'Agogó grave', /low? agogo|agog[oó] grave/],
+    [69, 'cabasa', 'cab', 1, 'normal', 'Cabasa', /cabasa|afuch/],
+    [70, 'maracas', 'mar', 1, 'normal', 'Maracas', /maraca|shaker|chaj/],
+    [71, 'shortwhistle', 'whs', 0, 'normal', 'Silbato corto', /short whistle|silbato corto/],
+    [72, 'longwhistle', 'whl', 0, 'normal', 'Silbato largo', /long whistle|silbato( largo)?/],
+    [73, 'shortguiro', 'guis', 3, 'normal', 'Güiro corto', /short guiro|g[uü]iro corto/],
+    [74, 'longguiro', 'guil', 3, 'normal', 'Güiro', /long guiro|g[uü]iro/],
+    [75, 'claves', 'cl', 3, 'normal', 'Claves', /clave/],
+    [76, 'hiwoodblock', 'wbh', 3, 'normal', 'Bloque de madera agudo', /hi(gh)? wood ?block|bloque de madera agudo|wood ?block|bloque|caja china/],
+    [77, 'lowoodblock', 'wbl', 5, 'normal', 'Bloque de madera grave', /low? wood ?block|bloque de madera grave/],
+    [78, 'mutecuica', 'cuim', 3, 'normal', 'Cuíca apagada', /mute cuica|cu[ií]ca apagada/],
+    [79, 'opencuica', 'cuio', 3, 'normal', 'Cuíca', /cu[ií]ca/],
+    [80, 'mutetriangle', 'trim', 0, 'cross', 'Triángulo apagado', /mute triangle|tri[aá]ngulo apagado/],
+    [81, 'opentriangle', 'trio', 0, 'cross', 'Triángulo', /triangle|tri[aá]ngulo/]
+  ].map(function (r) { return { midi: r[0], ly: r[1], lyShort: r[2], line: r[3], head: r[4], name: r[5], re: r[6] }; });
+  var byMidiT = {}, byLyT = {};
+  T.forEach(function (d) { byMidiT[d.midi] = d; byLyT[d.ly] = d; byLyT[d.lyShort] = d; });
+  // otros nombres de LilyPond
+  var ALIAS = { closedhihat: 42, hhc: 42, halfopenhihat: 46, hhho: 46, acousticsnare: 38, sna: 38, crashcymbala: 49, cymca: 49, ridecymbala: 51, cymra: 51, triangle: 81, tri: 81, guiro: 74, gui: 74, cymbal: 49, cym: 49, mutehibongo: 60, bohm: 60, openhibongo: 60, boho: 60, mutelobongo: 61, bolm: 61, openlobongo: 61, bolo: 61, muteloconga: 64, cglm: 64, openloconga: 64, cglo: 64, hiconga: 63, cgh: 63, timbale: 65, tim: 65, whistle: 72, wh: 72 };
+  Object.keys(ALIAS).forEach(function (k) { if (!byLyT[k]) byLyT[k] = byMidiT[ALIAS[k]]; });
+
+  function byMidi(m) { return byMidiT[m] || null; }
+  function byLy(w) { return byLyT[w] || null; }
+  function byName(text) {
+    var t = String(text || '').toLowerCase().normalize('NFC');
+    if (!t) return null;
+    // gana la coincidencia más larga («charles con pedal» antes que «charles»)
+    var best = null, bl = 0;
+    T.forEach(function (d) { var m = t.match(d.re); if (m && m[0].length > bl) { best = d; bl = m[0].length; } });
+    if (best) return best;
+    if (/hi-?hat|charles|contratiempo/.test(t)) return byMidiT[42];
+    if (/platillo|cymbal|plato/.test(t)) return byMidiT[49];
+    return null;
+  }
+  // lugar en el pentagrama ↔ «nota» que se muestra (en clave de sol)
+  function lineToDisplay(line) { var d = 38 - line; return { step: ((d % 7) + 7) % 7, oct: Math.floor(d / 7) }; }
+  function displayToLine(step, oct) { return 38 - (oct * 7 + step); }
+  function byDisplay(step, oct, head) {
+    var line = displayToLine(step, oct), best = null;
+    T.forEach(function (d) { if (d.line === line && (!best || (head && d.head === head && best.head !== head))) best = d; });
+    return best;
+  }
+  // cabezas de nota: MusicXML ↔ MuseScore ↔ LilyPond
+  var HEAD_MX = { normal: 'normal', cross: 'x', diamond: 'diamond', slash: 'slash', triangle: 'triangle', xcircle: 'circle-x' };
+  function headToMusicXML(h) { return HEAD_MX[h] || null; }
+  function headFromMusicXML(t) { t = String(t || '').trim(); for (var k in HEAD_MX) if (HEAD_MX[k] === t) return k; return t === 'cross' ? 'cross' : t === 'circle-x' ? 'xcircle' : t ? t : 'normal'; }
+  // instrumento de una nota de percusión del modelo (por MIDI, por nombre o por su lugar)
+  function of(p) { return (p.midi !== undefined && p.midi !== null && byMidi(p.midi)) || byName(p.inst) || byDisplay(p.step, p.oct, p.head) || byMidiT[38]; }
+  return { of: of, list: T, byMidi: byMidi, byLy: byLy, byName: byName, lineToDisplay: lineToDisplay, displayToLine: displayToLine, byDisplay: byDisplay, headToMusicXML: headToMusicXML, headFromMusicXML: headFromMusicXML };
+})();
+</script>
 <script>/* LilyPond ↔ MusicXML para el Convertidor de partituras braille. Sin dependencias.
    LY.fromScore(score)  : escribe código LilyPond (.ly) a partir de la partitura leída por M2B.readScore.
    LY.toMusicXML(texto) : lee un archivo .ly (el subconjunto que se usa en la práctica) y devuelve MusicXML. */
@@ -3046,6 +3150,15 @@ var LY = (function () {
     W.prev = diat(p);
     return pName(p) + marks(o);
   }
+  // percusión: nombre de LilyPond del instrumento (por MIDI, por nombre o por lugar en el pentagrama)
+  function pitchLy(W, p) {
+    if (!W.drum) return relPitch(W, p);
+    var d = DRUMS.of(p);
+    // se guarda el lugar y la cabeza de la partitura original para la tabla de estilos de la batería
+    if (W.styles && !W.styles[d.ly]) W.styles[d.ly] = { pos: (p.oct * 7 + p.step) - (4 * 7 + 6), head: p.head || d.head };
+    return d.lyShort;
+  }
+  var LY_HEAD = { normal: 'default', cross: 'cross', xcircle: 'xcircle', diamond: 'harmonic', triangle: 'triangle', slash: 'slash' };
   function clefName(c) {
     if (!c) return 'treble';
     var sign = (c.sign || 'G').toUpperCase(), line = String(c.line || ''), oct = c.oct || 0;
@@ -3147,14 +3260,14 @@ var LY = (function () {
         var clef0 = null;
         (part.measures[0].clefChanges || []).forEach(function (c) { if (c.staff === s && clef0 === null) clef0 = c; });
         if (!clef0) clef0 = clefFromCode(part.clefs && part.clefs[String(s)]);
-        var voicesOut = [];
+        var voicesOut = [], staffStyles = {};
         if (vids.length > 4) warn('voces', 'Algún pentagrama tiene más de cuatro voces; LilyPond las escribe todas, pero pueden superponerse.');
         vids.forEach(function (vid, vi) {
           var vName = varName(pBase + sSuffix + (vi ? ' voz ' + ['', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho'][vi] : ''), used);
           var firstP = null;
           part.measures.forEach(function (m) { m.events.forEach(function (e) { if (!firstP && e.staff === s && e.voice === vid && e.kind === 'note' && e.pitches.length) firstP = e.pitches[0]; }); });
-          var W = { prev: firstP ? diat(firstP) : 3 * 7 + 3, dur: null, slur: false, top: pi === 0 };
-          var lines = ['\\clef ' + clefName(clef0)];
+          var W = { prev: firstP ? diat(firstP) : 3 * 7 + 3, dur: null, slur: false, top: pi === 0, drum: !!part.percussion, styles: staffStyles };
+          var lines = W.drum ? [] : ['\\clef ' + clefName(clef0)];
           if (vids.length > 1) lines.push(['\\voiceOne', '\\voiceTwo', '\\voiceThree', '\\voiceFour'][vi] || '\\voiceTwo');
           var lyr = { count: 0, v: {} }, hasLyr = false;
           part.measures.forEach(function (m, mi) {
@@ -3165,16 +3278,16 @@ var LY = (function () {
             if (mi > 0) {
               if (m.keyChange !== null && m.keyChange !== undefined) head.push(keyLy(m.keyChange, m.mode));
               if (m.timeChange) head.push('\\time ' + m.timeChange.beats + '/' + m.timeChange.type);
-              (m.clefChanges || []).forEach(function (c) { if (c.staff === s) head.push('\\clef ' + clefName(c)); });
+              if (!W.drum) (m.clefChanges || []).forEach(function (c) { if (c.staff === s) head.push('\\clef ' + clefName(c)); });
             }
             var sm = (pi === 0 && s === 1 && vi === 0) ? scoreMarks(m, mi, part.measures) : { pre: '', post: '' };
             var body = voiceMeasure(W, m, s, vid, vi === 0, mq, warn, lyr, function () { hasLyr = true; });
             lines.push(sm.pre + head.concat(body ? [body] : []).join(' ') + sm.post + ' | % ' + m.number);
           });
           if (W.slur) warn('ligadura', 'Una ligadura de expresión no se cerró; LilyPond avisará al compilar.');
-          voicesOut.push({ name: vName, start: firstP ? absPitch(firstP) : "fa", lines: lines, lyrics: hasLyr ? lyr : null });
+          voicesOut.push({ name: vName, start: firstP ? absPitch(firstP) : "fa", lines: lines, lyrics: hasLyr ? lyr : null, drum: W.drum });
         });
-        staves.push({ voices: voicesOut, label: sSuffix });
+        staves.push({ voices: voicesOut, label: sSuffix, styles: staffStyles });
       }
       staffBlocks.push({ part: part, staves: staves });
     });
@@ -3183,7 +3296,7 @@ var LY = (function () {
     staffBlocks.forEach(function (b) {
       b.staves.forEach(function (st) {
         st.voices.forEach(function (v) {
-          out += v.name + ' = \\relative ' + v.start + ' {\n' + v.lines.map(function (l) { return '  ' + l; }).join('\n') + '\n}\n\n';
+          out += v.name + (v.drum ? ' = \\drummode {\n' : ' = \\relative ' + v.start + ' {\n') + v.lines.map(function (l) { return '  ' + l; }).join('\n') + '\n}\n\n';
           v.lyrNames = [];
           if (v.lyrics) Object.keys(v.lyrics.v).sort(function (a, b) { return (parseInt(a, 10) || 0) - (parseInt(b, 10) || 0); }).forEach(function (n, k) {
             var ln = varName(v.name + ' letra' + (k ? ' ' + ['', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez'][k] : ''), used);
@@ -3206,7 +3319,14 @@ var LY = (function () {
     function staffLy(b, st, ind, withName) {
       var nm = b.part.name;
       var w = withName && nm ? ' \\with { instrumentName = ' + lyStr(nm) + (b.part.abbr ? ' shortInstrumentName = ' + lyStr(b.part.abbr) : '') + ' }' : '';
-      var s = ind + '\\new Staff' + w + ' <<\n' + ind + '  \\global\n';
+      var isDrum = st.voices[0] && st.voices[0].drum;
+      if (isDrum) {
+        var tbl = Object.keys(st.styles || {}).map(function (k) { var y = st.styles[k]; return '(' + k + ' ' + (LY_HEAD[y.head] || 'default') + ' #f ' + y.pos + ')'; });
+        if (tbl.length) w = w ? w.replace(/ \}$/, ' drumStyleTable = #(alist->hash-table \'(' + tbl.join(' ') + ')) }') : ' \\with { drumStyleTable = #(alist->hash-table \'(' + tbl.join(' ') + ')) }';
+      }
+      var s = ind + (isDrum ? '\\new DrumStaff' : '\\new Staff') + w + ' <<\n' + ind + '  \\global\n';
+      if (st.voices[0] && st.voices[0].drum) st.voices.forEach(function (v) { s += ind + '  \\new DrumVoice = ' + lyStr(v.name) + ' { \\' + v.name + ' }\n'; });
+      else
       st.voices.forEach(function (v) { s += ind + '  \\new Voice = ' + lyStr(v.name) + ' { \\' + v.name + ' }\n'; });
       s += ind + '>>\n';
       st.voices.forEach(function (v) { v.lyrNames.forEach(function (ln) { s += ind + '\\new Lyrics \\lyricsto ' + lyStr(v.name) + ' { \\' + ln + ' }\n'; }); });
@@ -3291,10 +3411,10 @@ var LY = (function () {
     var s;
     var allTied = ev.kind === 'note' && ev.pitches.length && ev.pitches.every(function (p) { return p.tieStart; });
     if (ev.kind === 'rest') s = ev.hidden ? 's' : 'r';
-    else if (ev.pitches.length === 1) s = relPitch(W, ev.pitches[0]);
+    else if (ev.pitches.length === 1) s = pitchLy(W, ev.pitches[0]);
     else {
       var first = diat(ev.pitches[0]);
-      s = '<' + ev.pitches.map(function (p) { return relPitch(W, p) + (!allTied && p.tieStart ? '~' : '') + (p.finger && /^\d$/.test(p.finger) ? '-' + p.finger : ''); }).join(' ') + '>';
+      s = '<' + ev.pitches.map(function (p) { return pitchLy(W, p) + (!allTied && p.tieStart ? '~' : '') + (p.finger && /^\d$/.test(p.finger) ? '-' + p.finger : ''); }).join(' ') + '>';
       W.prev = first;
     }
     var d = ev.type && TYPE_LY[ev.type] ? TYPE_LY[ev.type] + (ev.dots ? new Array(ev.dots + 1).join('.') : '') : durFromQ(ev.q || 1);
@@ -3519,7 +3639,8 @@ var LY = (function () {
     if (!t) return;
     if (t.t === 'cmd' && (t.v === '\\lyricmode' || t.v === '\\lyrics')) { this.next(); this.vars[name] = { type: 'lyrics', raw: this.expandLyr(this.rawBlock() || '') }; return; }
     if (t.t === 'cmd' && (t.v === '\\markup' || t.v === '\\markuplist')) { this.next(); this.vars[name] = { type: 'text', text: this.markupArg() }; return; }
-    if (t.t === 'cmd' && /^\\(chordmode|chords|figuremode|figures|drummode|drums)$/.test(t.v)) { this.next(); this.skipBlock(); this.vars[name] = { type: 'skip' }; this.warn('modo:' + t.v, 'Se omitió una sección en ' + t.v + ' (cifrados, acordes o percusión): este convertidor no la lee.'); return; }
+    if (t.t === 'cmd' && (t.v === '\\drummode' || t.v === '\\drums')) { this.next(); var dm0 = this.drumMode; this.drumMode = true; var dmus = this.parseMusic(); this.drumMode = dm0; this.vars[name] = dmus ? { type: 'music', music: { type: 'drums', music: dmus } } : { type: 'skip' }; return; }
+    if (t.t === 'cmd' && /^\\(chordmode|chords|figuremode|figures)$/.test(t.v)) { this.next(); this.skipBlock(); this.vars[name] = { type: 'skip' }; this.warn('modo:' + t.v, 'Se omitió una sección en ' + t.v + ' (cifrados, acordes o percusión): este convertidor no la lee.'); return; }
     if (t.t === 'str') { this.next(); this.vars[name] = { type: 'text', text: t.v }; return; }
     if (t.t === 'num' || t.t === 'scheme') { this.next(); this.vars[name] = { type: 'skip' }; return; }
     if (t.t === 'cmd' && (t.v === '\\layout' || t.v === '\\paper' || t.v === '\\midi' || t.v === '\\header')) { this.next(); this.skipBlock(); this.vars[name] = { type: 'skip' }; return; }
@@ -3604,7 +3725,7 @@ var LY = (function () {
     if (!this.eat('sym', '{')) return w;
     while (this.peek() && !this.is('sym', '}')) {
       var t = this.next();
-      if (t.t === 'word' && this.is('sym', '=')) { this.next(); w[t.v] = this.parseMarkupText(); }
+      if (t.t === 'word' && this.is('sym', '=')) { this.next(); if (this.is('scheme')) w[t.v + '#'] = this.peek().v; w[t.v] = this.parseMarkupText(); }
       else if (t.t === 'cmd' && /^\\(override|set|consists|remove|accepts|denies|alias|defaultchild|description|name|type|revert)$/.test(t.v)) { /* se ignoran */ }
     }
     this.eat('sym', '}');
@@ -3627,7 +3748,10 @@ var LY = (function () {
     this.lastDur = d;
     return d;
   };
-  P.pitchWord = function (w) { return this.ptab[w] || null; };
+  P.pitchWord = function (w) {
+    if (this.drumMode) { var d = DRUMS.byLy(w); return d ? { step: 0, alter: 0, drum: d } : null; }
+    return this.ptab[w] || null;
+  };
   P.parsePitchMarks = function () {
     var o = 0;
     while (this.peek() && this.peek().t === 'sym' && (this.peek().v === "'" || this.peek().v === ',')) { o += this.next().v === "'" ? 1 : -1; }
@@ -3635,6 +3759,7 @@ var LY = (function () {
   };
   P.parseRawPitch = function (w) { // tras el nombre: octava, !, ?, =octava
     var pt = this.pitchWord(w);
+    if (pt.drum) { var dp = DRUMS.lineToDisplay(pt.drum.line); return { step: dp.step, alter: 0, marks: 0, drum: pt.drum, dispOct: dp.oct }; }
     var r = { step: pt.step, alter: pt.alter, marks: this.parsePitchMarks() };
     while (this.is('sym', '!') || this.is('sym', '?')) { this.next(); r.forceAcc = true; }
     if (this.is('sym', '=')) { this.next(); this.parsePitchMarks(); }
@@ -3824,7 +3949,8 @@ var LY = (function () {
       case '\\lyricsto': { var tg2 = this.next(); var raw2 = this.lyricsArg(); return { type: 'lyrics', target: tg2 ? String(tg2.v) : null, raw: raw2 || '' }; }
       case '\\lyricmode': case '\\lyrics': { var raw3 = this.expandLyr(this.rawBlock()); return { type: 'lyricsRaw', raw: raw3 || '' }; }
       case '\\addlyrics': { var raw4 = this.lyricsArg(); return { type: 'lyricsRaw', raw: raw4 || '' }; }
-      case '\\chordmode': case '\\chords': case '\\figuremode': case '\\figures': case '\\drummode': case '\\drums':
+      case '\\drummode': case '\\drums': { var dm1 = this.drumMode; this.drumMode = true; var dm2 = this.parseMusic(); this.drumMode = dm1; return { type: 'drums', music: dm2 }; }
+      case '\\chordmode': case '\\chords': case '\\figuremode': case '\\figures':
         this.skipBlock(); this.warn('modo:' + v, 'Se omitió una sección en ' + v + ': este convertidor no la lee.'); return { type: 'cmd', cmd: 'none' };
       case '\\key': return this.parseKey();
       case '\\time': {
@@ -3926,7 +4052,7 @@ var LY = (function () {
     switch (m.type) {
       case 'seq': case 'sim': m.items.forEach(function (x) { resolve(x, st); }); return;
       case 'addlyrics': resolve(m.music, st); return;
-      case 'context': resolve(m.music, st); return;
+      case 'context': case 'drums': resolve(m.music, st); return;
       case 'grace': resolve(m.music, st); markAll(m.music, function (e) { e.grace = m.kind; }); return;
       case 'tuplet': resolve(m.music, st); applyTuplet(m); return;
       case 'repeat': resolve(m.music, st); m.alts.forEach(function (a) { resolve(a, st); }); return;
@@ -3960,6 +4086,7 @@ var LY = (function () {
           return;
         }
         if (!m.pitches.length) return;
+        if (m.pitches[0].drum) { m.pitches.forEach(function (p) { p.oct = p.dispOct; if (m.tie) p.tie = true; }); st.lastPitches = clone(m.pitches); if (m.pitches.length > 1) st.lastChord = clone(m.pitches); return; }
         var first = null;
         m.pitches.forEach(function (p, i) {
           var d;
@@ -4022,7 +4149,7 @@ var LY = (function () {
     if (!m) return false;
     if (m.type === 'context') return /Staff$|^Staff/.test(m.ctx) || /^(StaffGroup|ChoirStaff|PianoStaff|GrandStaff|InnerStaffGroup|InnerChoirStaff|RhythmicStaff|DrumStaff|TabStaff|Score)$/.test(m.ctx) || this.hasStaffCtx(m.music);
     if (m.type === 'seq' || m.type === 'sim') return m.items.some(this.hasStaffCtx, this);
-    if (m.type === 'addlyrics') return this.hasStaffCtx(m.music);
+    if (m.type === 'addlyrics' || m.type === 'drums') return this.hasStaffCtx(m.music);
     if (m.type === 'lyrics') return true;
     return false;
   };
@@ -4031,8 +4158,17 @@ var LY = (function () {
     if (m.type === 'context') {
       if (/^(PianoStaff|GrandStaff)$/.test(m.ctx)) { var gid = {}; this.layout(m.music, gid, m.with.instrumentName || ''); return; }
       if (/^(StaffGroup|ChoirStaff|InnerStaffGroup|InnerChoirStaff|Score)$/.test(m.ctx)) { this.layout(m.music, group, groupName); return; }
-      if (/Staff$/.test(m.ctx)) { var st = this.newStaff(m.with.instrumentName || '', group, groupName, m.with.shortInstrumentName || ''); this.play(m.music, st, 'v', 0); return; }
-      if (m.ctx === 'Voice' || m.ctx === 'CueVoice' || m.ctx === 'NullVoice') { var st2 = this.newStaff('', group, groupName); this.play(m, st2, 'v', 0); return; }
+      if (/Staff$/.test(m.ctx)) {
+        var st = this.newStaff(m.with.instrumentName || '', group, groupName, m.with.shortInstrumentName || '');
+        if (m.ctx === 'DrumStaff') {
+          st.perc = true;
+          // tabla de estilos propia: (nombre estilo artic posición)
+          var tb = m.with['drumStyleTable#'], re = /\(\s*([a-z]+)\s+([a-z-]+)\s+\S+\s+(-?\d+)\s*\)/g, mm;
+          if (tb) { st.drumStyle = {}; while ((mm = re.exec(tb))) st.drumStyle[mm[1]] = { pos: parseInt(mm[3], 10), style: mm[2] }; }
+        }
+        this.play(m.music, st, 'v', 0); return;
+      }
+      if (m.ctx === 'Voice' || m.ctx === 'DrumVoice' || m.ctx === 'CueVoice' || m.ctx === 'NullVoice') { var st2 = this.newStaff('', group, groupName); this.play(m, st2, 'v', 0); return; }
       this.layout(m.music, group, groupName); return;
     }
     if (m.type === 'lyrics') { this.lyricLinks.push({ target: m.target, name: m.name, raw: m.raw }); return; }
@@ -4065,7 +4201,7 @@ var LY = (function () {
         return end;
       }
       case 'context': {
-        if (m.ctx === 'Voice' || m.ctx === 'CueVoice' || m.ctx === 'NullVoice') {
+        if (m.ctx === 'Voice' || m.ctx === 'DrumVoice' || m.ctx === 'CueVoice' || m.ctx === 'NullVoice') {
           var key2 = m.name ? 'n:' + m.name : vkey + '/c' + (++this.autoVoice);
           if (m.name) this.voiceNames[m.name] = { staff: st, key: key2 };
           if (m.ctx === 'NullVoice') { var tmp = { voices: {}, order: [], cmds: [] }; this.voiceNames[m.name || '_'] = { staff: tmp, key: key2 }; return this.play(m.music, tmp, key2, t); }
@@ -4085,6 +4221,7 @@ var LY = (function () {
       case 'lyrics': this.lyricLinks.push({ target: m.target, name: m.name, raw: m.raw }); return t;
       case 'lyricsRaw': return t;
       case 'relative': case 'fixed': case 'transpose': case 'grace': case 'tuplet': return this.play(m.music, st, vkey, t);
+      case 'drums': st.perc = true; return this.play(m.music, st, vkey, t);
       case 'repeat': {
         if (m.kind === 'unfold' || m.kind === 'percent') {
           for (var k = 0; k < (m.count || 2); k++) t = this.play(clone(m.music), st, vkey, t);
@@ -4245,6 +4382,17 @@ var LY = (function () {
     b.layout(music, null, '');
     var staves = b.staves.filter(function (s) { return s.order.some(function (k) { return s.voices[k].events.some(function (e) { return e.kind !== 'space'; }); }); });
     if (!staves.length) throw new Error('No se encontraron notas en el archivo LilyPond.');
+    var HEAD_LY = { default: 'normal', cross: 'cross', xcircle: 'xcircle', harmonic: 'diamond', triangle: 'triangle', slash: 'slash', 'harmonic-black': 'diamond' };
+    staves.forEach(function (s) {
+      if (!s.drumStyle) return;
+      s.order.forEach(function (k) { s.voices[k].events.forEach(function (e) { (e.pitches || []).forEach(function (q) {
+        var y = q.drum && s.drumStyle[q.drum.ly];
+        if (!y) return;
+        var d = 4 * 7 + 6 + y.pos;
+        q.step = ((d % 7) + 7) % 7; q.oct = Math.floor(d / 7);
+        q.drum = Object.assign({}, q.drum, { head: HEAD_LY[y.style] || q.drum.head });
+      }); }); });
+    });
 
     // ligaduras de prolongación: marca la nota que recibe la ligadura
     staves.forEach(function (s) {
@@ -4321,7 +4469,15 @@ var LY = (function () {
     xml.push('  </identification>');
     xml.push('  <part-list>');
     parts.forEach(function (pt, i) {
-      xml.push('    <score-part id="P' + (i + 1) + '"><part-name>' + xesc(pt.name || (parts.length > 1 ? 'Parte ' + (i + 1) : 'Música')) + '</part-name>' + (pt.abbr ? '<part-abbreviation>' + xesc(pt.abbr) + '</part-abbreviation>' : '') + '</score-part>');
+      var used = {}, ins = '', mid = '';
+      pt.staves.forEach(function (s) { s.order.forEach(function (k) { s.voices[k].events.forEach(function (e) { (e.pitches || []).forEach(function (q) { if (q.drum) used[q.drum.midi] = q.drum; }); }); }); });
+      Object.keys(used).sort(function (a, b) { return a - b; }).forEach(function (m) {
+        var d = used[m], id = 'P' + (i + 1) + '-I' + (d.midi + 1);
+        ins += '<score-instrument id="' + id + '"><instrument-name>' + xesc(d.name) + '</instrument-name></score-instrument>';
+        mid += '<midi-instrument id="' + id + '"><midi-channel>10</midi-channel><midi-unpitched>' + (d.midi + 1) + '</midi-unpitched></midi-instrument>';
+      });
+      var isPerc = !!ins;
+      xml.push('    <score-part id="P' + (i + 1) + '"><part-name>' + xesc(pt.name || (isPerc ? 'Batería' : parts.length > 1 ? 'Parte ' + (i + 1) : 'Música')) + '</part-name>' + (pt.abbr ? '<part-abbreviation>' + xesc(pt.abbr) + '</part-abbreviation>' : '') + ins + mid + '</score-part>');
     });
     xml.push('  </part-list>');
 
@@ -4429,7 +4585,7 @@ var LY = (function () {
             });
             if (e.kind === 'space') { xml.push('      <forward><duration>' + e.ticks + '</duration><voice>' + v.no + '</voice>' + (nst > 1 ? '<staff>' + sd.no + '</staff>' : '') + '</forward>'); pos += e.ticks; return; }
             writeDirections(e, sd.no, nst, xml);
-            writeNote(e, v.no, sd.no, nst, mlen, xml, -(clefOct[sd.no] || 0));
+            writeNote(e, v.no, sd.no, nst, mlen, xml, -(clefOct[sd.no] || 0), 'P' + (pi + 1));
             if (e.kind !== 'space') visible = true;
             if (!e.grace) pos += e.ticks;
           });
@@ -4464,7 +4620,8 @@ var LY = (function () {
       xml.push('    </measure>');
     });
   }
-  function guessClef(sd) { // sin \clef: sol o fa según la altura media
+  function guessClef(sd) { // sin \clef: sol o fa según la altura media (o percusión)
+    if (sd.staff.perc || sd.voices.some(function (v) { return v.events.some(function (e) { return e.pitches.some(function (p) { return p.drum; }); }); })) return { sign: 'percussion', line: 0, oct: 0 };
     var sum = 0, n = 0;
     sd.voices.forEach(function (v) { v.events.forEach(function (e) { e.pitches.forEach(function (p) { sum += p.oct * 7 + p.step; n++; }); }); });
     if (n && sum / n < 4 * 7) return { sign: 'F', line: 4, oct: 0 };
@@ -4533,7 +4690,7 @@ var LY = (function () {
       xml.push('      <direction placement="above"><direction-type><words>' + xesc(w) + '</words></direction-type>' + st + '</direction>');
     });
   }
-  function writeNote(e, voice, staffNo, nst, mlen, xml, octShift) {
+  function writeNote(e, voice, staffNo, nst, mlen, xml, octShift, partId) {
     var st = nst > 1 ? '<staff>' + staffNo + '</staff>' : '';
     var tm = e.tup && !e.measureRest ? '<time-modification><actual-notes>' + e.tup.actual + '</actual-notes><normal-notes>' + e.tup.normal + '</normal-notes></time-modification>' : '';
     var typ = e.measureRest ? '' : '<type>' + (e.dispType || 'quarter') + '</type>' + new Array((e.dispDots || 0) + 1).join('<dot/>');
@@ -4545,14 +4702,16 @@ var LY = (function () {
       var s = '      <note>';
       if (e.grace) s += '<grace' + (e.grace === 'short' ? ' slash="yes"' : '') + '/>';
       if (i > 0) s += '<chord/>';
-      s += '<pitch><step>' + 'CDEFGAB'.charAt(p.step) + '</step>' + (p.alter ? '<alter>' + p.alter + '</alter>' : '') + '<octave>' + (p.oct + (octShift || 0)) + '</octave></pitch>';
+      if (p.drum) s += '<unpitched><display-step>' + 'CDEFGAB'.charAt(p.step) + '</display-step><display-octave>' + p.oct + '</display-octave></unpitched>';
+      else s += '<pitch><step>' + 'CDEFGAB'.charAt(p.step) + '</step>' + (p.alter ? '<alter>' + p.alter + '</alter>' : '') + '<octave>' + (p.oct + (octShift || 0)) + '</octave></pitch>';
       if (!e.grace) s += '<duration>' + e.ticks + '</duration>';
       if (p.tieStop) s += '<tie type="stop"/>';
       if (p.tie) s += '<tie type="start"/>';
+      if (p.drum && partId) s += '<instrument id="' + partId + '-I' + (p.drum.midi + 1) + '"/>';
       s += '<voice>' + voice + '</voice>' + typ;
       var acc = { '-2': 'flat-flat', '-1': 'flat', '1': 'sharp', '2': 'double-sharp' }[String(p.alter || 0)];
-      if (p.forceAcc) s += '<accidental>' + (acc || 'natural') + '</accidental>';
-      s += tm + st + notationsXml(e, p, i === 0);
+      if (p.forceAcc && !p.drum) s += '<accidental>' + (acc || 'natural') + '</accidental>';
+      s += tm + (p.drum && p.drum.head !== 'normal' ? '<notehead>' + DRUMS.headToMusicXML(p.drum.head) + '</notehead>' : '') + st + notationsXml(e, p, i === 0);
       if (i === 0) (e.lyrics || []).forEach(function (l) {
         s += '<lyric number="' + l.n + '"><syllabic>' + l.syllabic + '</syllabic><text>' + xesc(l.text) + '</text>' + (l.extend ? '<extend/>' : '') + '</lyric>';
       });
@@ -5071,8 +5230,12 @@ var MSCZ = (function () {
             e.pitches.forEach(function (p) {
               var midi = (p.oct + 1) * 12 + STEP_SEMI[p.step] + (p.alter || 0) + octShift;
               var tpc = STEP_TPC[p.step] + 7 * (p.alter || 0);
-              var K = J + '    ';
+              var K = J + '    ', dk = null;
+              if (sec.perc && sec.perc[g]) { // percusión: el sonido MIDI; el lugar lo da la tabla de la batería
+                dk = sec.drumKit[g].of(p); midi = dk.midi; tpc = [14, 21, 16, 11, 18, 13, 20, 15, 10, 17, 12, 19][midi % 12];
+              }
               s += J + '  <Note>\n';
+              if (dk && dk.head !== 'normal') s += K + '<head>' + dk.head + '</head>\n';
               [p.finger, p.pluck || (e.rh && p === e.pitches[0] ? e.rh : null), p.string].forEach(function (f) { if (f) s += K + '<Fingering>\n' + K + '  <text>' + esc(f) + '</text>\n' + K + '  </Fingering>\n'; });
               var tt = L.tieTo.get(p), tf = L.tieFrom.get(p);
               if (tt) s += K + '<Spanner type="Tie">\n' + K + '  <Tie>\n' + K + '    </Tie>\n' + K + '  <next>\n' + loc(tt.from, tt.to, K + '    ') + K + '    </next>\n' + K + '  </Spanner>\n';
@@ -5097,6 +5260,27 @@ var MSCZ = (function () {
     });
   }
 
+  // batería de una parte: cada nota → instrumento MIDI, con la línea y la cabeza de la partitura original
+  function drumKit(part) {
+    var used = {}, byKey = {};
+    part.measures.forEach(function (m) { m.events.forEach(function (e) { (e.pitches || []).forEach(function (p) {
+      var d = DRUMS.of(p), line = DRUMS.displayToLine(p.step, p.oct), head = p.head || d.head;
+      var key = d.midi;
+      // dos sonidos distintos en el mismo instrumento MIDI (por ejemplo, dos cajas): se separan
+      var dup = function (u) { return u && (u.line !== line || u.head !== head); };
+      if (dup(used[key])) {
+        var alt = DRUMS.byDisplay(p.step, p.oct, head);
+        if (alt && !used[alt.midi]) d = alt;
+        else { var free = 27; while (used[free] && free < 127) free++; d = { midi: free, name: d.name }; }
+      }
+      if (!used[d.midi]) used[d.midi] = { midi: d.midi, line: line, head: head, name: p.inst || d.name };
+      byKey[p.step + ':' + p.oct + ':' + (p.midi === undefined ? '' : p.midi) + ':' + (p.inst || '') + ':' + (p.head || '')] = used[d.midi];
+    }); }); });
+    return {
+      used: used,
+      of: function (p) { return byKey[p.step + ':' + p.oct + ':' + (p.midi === undefined ? '' : p.midi) + ':' + (p.inst || '') + ':' + (p.head || '')] || DRUMS.of(p); }
+    };
+  }
   // instrumento según el nombre
   function instrumentFor(name, staves, guitar) {
     var n = String(name || '').toLowerCase();
@@ -5164,7 +5348,7 @@ var MSCZ = (function () {
       head.push('    <Part>');
       for (var s = 0; s < p.staves; s++) {
         sid++;
-        head.push('      <Staff id="' + sid + '">', '        <StaffType group="pitched">', '          <name>stdNormal</name>', '          </StaffType>');
+        head.push('      <Staff id="' + sid + '">', inst.drums ? '        <StaffType group="percussion">\n          <name>perc5Line</name>\n          </StaffType>' : '        <StaffType group="pitched">\n          <name>stdNormal</name>\n          </StaffType>');
         if (p.staves > 1 && s === 0) head.push('        <bracket type="1" span="' + p.staves + '" col="0"/>', '        <barLineSpan>' + p.staves + '</barLineSpan>');
         head.push('        </Staff>');
       }
@@ -5174,8 +5358,15 @@ var MSCZ = (function () {
         '        <trackName>' + esc(inst.name) + '</trackName>',
         '        <minPitchP>' + inst.min + '</minPitchP>', '        <maxPitchP>' + inst.max + '</maxPitchP>',
         '        <minPitchA>' + inst.min + '</minPitchA>', '        <maxPitchA>' + inst.max + '</maxPitchA>',
-        '        <instrumentId>' + (inst.id === 'guitar-nylon' ? 'pluck.guitar.nylon-string' : inst.id === 'voice' ? 'voice.vocals' : inst.id === 'violin' ? 'strings.violin' : inst.id === 'flute' ? 'wind.flutes.flute' : 'keyboard.piano') + '</instrumentId>');
+        '        <instrumentId>' + (inst.id === 'drumset' ? 'drum.group.set' : inst.id === 'guitar-nylon' ? 'pluck.guitar.nylon-string' : inst.id === 'voice' ? 'voice.vocals' : inst.id === 'violin' ? 'strings.violin' : inst.id === 'flute' ? 'wind.flutes.flute' : 'keyboard.piano') + '</instrumentId>');
       for (var s2 = 0; s2 < p.staves; s2++) head.push('        <clef staff="' + (s2 + 1) + '">' + inst.clefs[s2] + '</clef>');
+      if (inst.drums) {
+        head.push('        <useDrumset>1</useDrumset>');
+        Object.keys(inst.drums).sort(function (a, b) { return a - b; }).forEach(function (m) {
+          var d = inst.drums[m];
+          head.push('        <Drum pitch="' + d.midi + '">', '          <head>' + d.head + '</head>', '          <line>' + d.line + '</line>', '          <voice>0</voice>', '          <name>' + esc(d.name) + '</name>', '          <stem>' + (d.line < 4 ? 1 : 2) + '</stem>', '          </Drum>');
+        });
+      }
       head.push('        <Channel>', '          <program value="' + inst.program + '"/>', '          </Channel>', '        </Instrument>', '      </Part>');
     });
     var body = [];
@@ -5198,7 +5389,11 @@ var MSCZ = (function () {
   }
 
   function sectionOf(score, layout, single, index, warn) {
-    var sec = { meas: prepare(score, layout, warn), index: index, clefs: [], defaultClefs: [], ginfo: layout.ginfo };
+    var sec = { meas: prepare(score, layout, warn), index: index, clefs: [], defaultClefs: [], ginfo: layout.ginfo, perc: [], drumKit: [] };
+    (layout.ginfo || []).forEach(function (gi, g) {
+      var p = score.parts[gi.pi];
+      if (p && p.percussion) { sec.perc[g] = true; sec.drumKit[g] = drumKit(p); }
+    });
     for (var g = 0; g < layout.count; g++) sec.clefs[g] = null;
     score.parts.forEach(function (p, pi) {
       for (var s = 1; s <= (p.staves || 1); s++) {
@@ -5220,7 +5415,9 @@ var MSCZ = (function () {
     var layout = layoutOf(score, false);
     var sec = sectionOf(score, layout, false, 0, warn);
     var insts = layout.parts.map(function (p, pi) {
-      var inst = instrumentFor(p.name, p.staves, (guitar && pi === 0) || sec.clefs[layout.map(pi, 1)] === 'G8vb' && /guit/i.test(p.name || ''));
+      var inst = score.parts[pi].percussion ? { id: 'drumset', name: p.name || 'Batería', program: 0, clef: 'PERC', min: 0, max: 127, drums: sec.drumKit[layout.map(pi, 1)].used }
+        : instrumentFor(p.name, p.staves, (guitar && pi === 0) || sec.clefs[layout.map(pi, 1)] === 'G8vb' && /guit/i.test(p.name || ''));
+      if (inst.drums) for (var s0 = 0; s0 < p.staves; s0++) sec.clefs[layout.map(pi, s0 + 1)] = 'PERC';
       inst.clefs = [];
       for (var s = 0; s < p.staves; s++) {
         var g = layout.map(pi, s + 1);
@@ -5323,7 +5520,16 @@ var MSCZ = (function () {
       var defClef = {};
       kids(ins, 'clef').forEach(function (c) { defClef[c.attrs.staff || '1'] = c.text.trim(); });
       kids(p, 'Staff').forEach(function (s, si) { var dc = kid(s, 'defaultClef'); if (dc) defClef[String(si + 1)] = dc.text.trim(); });
-      var part = { name: name, abbr: plainText(kid(lab, 'shortName')), ids: ids, tc: tc, td: td, defClef: defClef };
+      var drums = null;
+      if (txt(ins, 'useDrumset') === '1' || kids(p, 'Staff').some(function (st) { var ty = kid(st, 'StaffType'); return ty && ty.attrs.group === 'percussion'; })) {
+        drums = {};
+        kids(ins, 'Drum').forEach(function (d) {
+          var pm = parseInt(d.attrs.pitch, 10); if (isNaN(pm)) return;
+          var hd = txt(d, 'head'); if (/^\d+$/.test(hd)) hd = ['normal', 'cross', 'diamond', 'triangle', 'slash', 'xcircle'][parseInt(hd, 10)] || 'normal';
+          drums[pm] = { midi: pm, line: parseInt(txt(d, 'line') || '4', 10), head: hd || 'normal', name: txt(d, 'name') };
+        });
+      }
+      var part = { name: name, drums: drums, abbr: plainText(kid(lab, 'shortName')), ids: ids, tc: tc, td: td, defClef: defClef };
       parts.push(part);
       ids.forEach(function (id, k) { staffPart[id] = { part: part, n: k + 1 }; });
     });
@@ -5430,6 +5636,15 @@ var MSCZ = (function () {
                 kids(el, 'Note').forEach(function (nEl) {
                   var midi = parseInt(txt(nEl, 'pitch'), 10), tpc = parseInt(txt(nEl, 'tpc2') || txt(nEl, 'tpc'), 10);
                   if (isNaN(midi)) return;
+                  if (sp.part.drums) { // percusión: lugar según la tabla de la batería
+                    var dd = sp.part.drums[midi], gm = DRUMS.byMidi(midi);
+                    var line = dd ? dd.line : gm ? gm.line : 3, disp = DRUMS.lineToDisplay(line);
+                    var hd = txt(nEl, 'head') || (dd ? dd.head : gm ? gm.head : 'normal');
+                    var dp = { step: 'CDEFGAB'.charAt(disp.step), alter: 0, oct: disp.oct, unpitched: true, midi: midi, inst: (dd && dd.name) || (gm ? gm.name : 'Percusión'), head: hd, tie: false, tieStop: false, fingers: [] };
+                    kids(nEl, 'Spanner').forEach(function (s) { if (s.attrs.type === 'Tie') { if (kid(s, 'Tie') && kid(s, 'next')) dp.tie = true; if (kid(s, 'prev')) dp.tieStop = true; } });
+                    ev.pitches.push(dp);
+                    return;
+                  }
                   var hasTpc2 = !!kid(nEl, 'tpc2');
                   var written = midi - sp.part.tc;
                   if (isNaN(tpc)) tpc = [14, 21, 16, 11, 18, 13, 20, 15, 10, 17, 12, 19][((written % 12) + 12) % 12];
@@ -5495,7 +5710,16 @@ var MSCZ = (function () {
     xml.push('    <encoding><software>Convertidor de partituras braille (MuseScore)</software></encoding>');
     xml.push('  </identification>');
     xml.push('  <part-list>');
-    parts.forEach(function (p, pi) { xml.push('    <score-part id="P' + (pi + 1) + '"><part-name>' + esc(p.name || 'Parte ' + (pi + 1)) + '</part-name>' + (p.abbr ? '<part-abbreviation>' + esc(p.abbr) + '</part-abbreviation>' : '') + '</score-part>'); });
+    parts.forEach(function (p, pi) {
+      var ins = '', mid = '', used = {};
+      if (p.drums) p.ids.forEach(function (id) { var ps = perStaff[id]; if (ps) ps.meas.forEach(function (M) { M.voices.forEach(function (v) { v.forEach(function (e) { e.pitches.forEach(function (q) { if (q.unpitched) used[q.midi] = q.inst; }); }); }); }); });
+      Object.keys(used).sort(function (a, b) { return a - b; }).forEach(function (m) {
+        var id = 'P' + (pi + 1) + '-I' + (+m + 1);
+        ins += '<score-instrument id="' + id + '"><instrument-name>' + esc(used[m] || 'Percusión') + '</instrument-name></score-instrument>';
+        mid += '<midi-instrument id="' + id + '"><midi-channel>10</midi-channel><midi-unpitched>' + (+m + 1) + '</midi-unpitched></midi-instrument>';
+      });
+      xml.push('    <score-part id="P' + (pi + 1) + '"><part-name>' + esc(p.name || 'Parte ' + (pi + 1)) + '</part-name>' + (p.abbr ? '<part-abbreviation>' + esc(p.abbr) + '</part-abbreviation>' : '') + ins + mid + '</score-part>');
+    });
     xml.push('  </part-list>');
     var DYN_XML = ['p', 'pp', 'ppp', 'pppp', 'f', 'ff', 'fff', 'ffff', 'mp', 'mf', 'sf', 'sfp', 'fp', 'rf', 'rfz', 'sfz', 'sffz', 'fz'];
     var TYPE_OK = { breve: 1, whole: 1, half: 1, quarter: 1, eighth: 1, '16th': 1, '32nd': 1, '64th': 1, '128th': 1, long: 1 };
@@ -5529,7 +5753,7 @@ var MSCZ = (function () {
         var midClefs = [];
         sts.forEach(function (s, si) {
           var M = s.meas[mi]; if (!M) return;
-          var c0 = mi === 0 ? (p.defClef[String(si + 1)] || 'G') : null;
+          var c0 = mi === 0 ? (p.defClef[String(si + 1)] || (p.drums ? 'PERC' : 'G')) : null;
           M.clefs.forEach(function (c) { if (c.at === 0) c0 = c.type; else midClefs.push({ si: si, c: c }); });
           if (c0 && curClef[si] !== c0) {
             curClef[si] = c0;
@@ -5586,11 +5810,14 @@ var MSCZ = (function () {
                 e.pitches.forEach(function (pt, k) {
                   var shift = octaveClef[si] ? 1 : 0;
                   var s2 = '      <note>' + (e.grace ? '<grace' + (e.grace === 'short' ? ' slash="yes"' : '') + '/>' : '') + (k ? '<chord/>' : '');
-                  s2 += '<pitch><step>' + pt.step + '</step>' + (pt.alter ? '<alter>' + pt.alter + '</alter>' : '') + '<octave>' + (pt.oct + shift) + '</octave></pitch>';
+                  if (pt.unpitched) s2 += '<unpitched><display-step>' + pt.step + '</display-step><display-octave>' + pt.oct + '</display-octave></unpitched>';
+                  else s2 += '<pitch><step>' + pt.step + '</step>' + (pt.alter ? '<alter>' + pt.alter + '</alter>' : '') + '<octave>' + (pt.oct + shift) + '</octave></pitch>';
                   if (!e.grace) s2 += '<duration>' + e.dur + '</duration>';
                   if (pt.tieStop) s2 += '<tie type="stop"/>';
                   if (pt.tie) s2 += '<tie type="start"/>';
-                  s2 += '<voice>' + voiceNo + '</voice>' + typ + tm + stx;
+                  if (pt.unpitched) s2 += '<instrument id="P' + (pi + 1) + '-I' + (pt.midi + 1) + '"/>';
+                  var nh = pt.unpitched && pt.head && pt.head !== 'normal' ? DRUMS.headToMusicXML(pt.head) || (/cross|x/.test(pt.head) ? 'x' : /diamond/.test(pt.head) ? 'diamond' : /slash/.test(pt.head) ? 'slash' : /triangle/.test(pt.head) ? 'triangle' : null) : null;
+                  s2 += '<voice>' + voiceNo + '</voice>' + typ + tm + (nh ? '<notehead>' + nh + '</notehead>' : '') + stx;
                   var nn = (k === 0 ? notN : '');
                   if (pt.tieStop) nn = '<tied type="stop"/>' + nn;
                   if (pt.tie) nn = '<tied type="start"/>' + nn;

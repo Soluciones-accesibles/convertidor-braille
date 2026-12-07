@@ -209,8 +209,12 @@ var MSCZ = (function () {
             e.pitches.forEach(function (p) {
               var midi = (p.oct + 1) * 12 + STEP_SEMI[p.step] + (p.alter || 0) + octShift;
               var tpc = STEP_TPC[p.step] + 7 * (p.alter || 0);
-              var K = J + '    ';
+              var K = J + '    ', dk = null;
+              if (sec.perc && sec.perc[g]) { // percusión: el sonido MIDI; el lugar lo da la tabla de la batería
+                dk = sec.drumKit[g].of(p); midi = dk.midi; tpc = [14, 21, 16, 11, 18, 13, 20, 15, 10, 17, 12, 19][midi % 12];
+              }
               s += J + '  <Note>\n';
+              if (dk && dk.head !== 'normal') s += K + '<head>' + dk.head + '</head>\n';
               [p.finger, p.pluck || (e.rh && p === e.pitches[0] ? e.rh : null), p.string].forEach(function (f) { if (f) s += K + '<Fingering>\n' + K + '  <text>' + esc(f) + '</text>\n' + K + '  </Fingering>\n'; });
               var tt = L.tieTo.get(p), tf = L.tieFrom.get(p);
               if (tt) s += K + '<Spanner type="Tie">\n' + K + '  <Tie>\n' + K + '    </Tie>\n' + K + '  <next>\n' + loc(tt.from, tt.to, K + '    ') + K + '    </next>\n' + K + '  </Spanner>\n';
@@ -235,6 +239,27 @@ var MSCZ = (function () {
     });
   }
 
+  // batería de una parte: cada nota → instrumento MIDI, con la línea y la cabeza de la partitura original
+  function drumKit(part) {
+    var used = {}, byKey = {};
+    part.measures.forEach(function (m) { m.events.forEach(function (e) { (e.pitches || []).forEach(function (p) {
+      var d = DRUMS.of(p), line = DRUMS.displayToLine(p.step, p.oct), head = p.head || d.head;
+      var key = d.midi;
+      // dos sonidos distintos en el mismo instrumento MIDI (por ejemplo, dos cajas): se separan
+      var dup = function (u) { return u && (u.line !== line || u.head !== head); };
+      if (dup(used[key])) {
+        var alt = DRUMS.byDisplay(p.step, p.oct, head);
+        if (alt && !used[alt.midi]) d = alt;
+        else { var free = 27; while (used[free] && free < 127) free++; d = { midi: free, name: d.name }; }
+      }
+      if (!used[d.midi]) used[d.midi] = { midi: d.midi, line: line, head: head, name: p.inst || d.name };
+      byKey[p.step + ':' + p.oct + ':' + (p.midi === undefined ? '' : p.midi) + ':' + (p.inst || '') + ':' + (p.head || '')] = used[d.midi];
+    }); }); });
+    return {
+      used: used,
+      of: function (p) { return byKey[p.step + ':' + p.oct + ':' + (p.midi === undefined ? '' : p.midi) + ':' + (p.inst || '') + ':' + (p.head || '')] || DRUMS.of(p); }
+    };
+  }
   // instrumento según el nombre
   function instrumentFor(name, staves, guitar) {
     var n = String(name || '').toLowerCase();
@@ -302,7 +327,7 @@ var MSCZ = (function () {
       head.push('    <Part>');
       for (var s = 0; s < p.staves; s++) {
         sid++;
-        head.push('      <Staff id="' + sid + '">', '        <StaffType group="pitched">', '          <name>stdNormal</name>', '          </StaffType>');
+        head.push('      <Staff id="' + sid + '">', inst.drums ? '        <StaffType group="percussion">\n          <name>perc5Line</name>\n          </StaffType>' : '        <StaffType group="pitched">\n          <name>stdNormal</name>\n          </StaffType>');
         if (p.staves > 1 && s === 0) head.push('        <bracket type="1" span="' + p.staves + '" col="0"/>', '        <barLineSpan>' + p.staves + '</barLineSpan>');
         head.push('        </Staff>');
       }
@@ -312,8 +337,15 @@ var MSCZ = (function () {
         '        <trackName>' + esc(inst.name) + '</trackName>',
         '        <minPitchP>' + inst.min + '</minPitchP>', '        <maxPitchP>' + inst.max + '</maxPitchP>',
         '        <minPitchA>' + inst.min + '</minPitchA>', '        <maxPitchA>' + inst.max + '</maxPitchA>',
-        '        <instrumentId>' + (inst.id === 'guitar-nylon' ? 'pluck.guitar.nylon-string' : inst.id === 'voice' ? 'voice.vocals' : inst.id === 'violin' ? 'strings.violin' : inst.id === 'flute' ? 'wind.flutes.flute' : 'keyboard.piano') + '</instrumentId>');
+        '        <instrumentId>' + (inst.id === 'drumset' ? 'drum.group.set' : inst.id === 'guitar-nylon' ? 'pluck.guitar.nylon-string' : inst.id === 'voice' ? 'voice.vocals' : inst.id === 'violin' ? 'strings.violin' : inst.id === 'flute' ? 'wind.flutes.flute' : 'keyboard.piano') + '</instrumentId>');
       for (var s2 = 0; s2 < p.staves; s2++) head.push('        <clef staff="' + (s2 + 1) + '">' + inst.clefs[s2] + '</clef>');
+      if (inst.drums) {
+        head.push('        <useDrumset>1</useDrumset>');
+        Object.keys(inst.drums).sort(function (a, b) { return a - b; }).forEach(function (m) {
+          var d = inst.drums[m];
+          head.push('        <Drum pitch="' + d.midi + '">', '          <head>' + d.head + '</head>', '          <line>' + d.line + '</line>', '          <voice>0</voice>', '          <name>' + esc(d.name) + '</name>', '          <stem>' + (d.line < 4 ? 1 : 2) + '</stem>', '          </Drum>');
+        });
+      }
       head.push('        <Channel>', '          <program value="' + inst.program + '"/>', '          </Channel>', '        </Instrument>', '      </Part>');
     });
     var body = [];
@@ -336,7 +368,11 @@ var MSCZ = (function () {
   }
 
   function sectionOf(score, layout, single, index, warn) {
-    var sec = { meas: prepare(score, layout, warn), index: index, clefs: [], defaultClefs: [], ginfo: layout.ginfo };
+    var sec = { meas: prepare(score, layout, warn), index: index, clefs: [], defaultClefs: [], ginfo: layout.ginfo, perc: [], drumKit: [] };
+    (layout.ginfo || []).forEach(function (gi, g) {
+      var p = score.parts[gi.pi];
+      if (p && p.percussion) { sec.perc[g] = true; sec.drumKit[g] = drumKit(p); }
+    });
     for (var g = 0; g < layout.count; g++) sec.clefs[g] = null;
     score.parts.forEach(function (p, pi) {
       for (var s = 1; s <= (p.staves || 1); s++) {
@@ -358,7 +394,9 @@ var MSCZ = (function () {
     var layout = layoutOf(score, false);
     var sec = sectionOf(score, layout, false, 0, warn);
     var insts = layout.parts.map(function (p, pi) {
-      var inst = instrumentFor(p.name, p.staves, (guitar && pi === 0) || sec.clefs[layout.map(pi, 1)] === 'G8vb' && /guit/i.test(p.name || ''));
+      var inst = score.parts[pi].percussion ? { id: 'drumset', name: p.name || 'Batería', program: 0, clef: 'PERC', min: 0, max: 127, drums: sec.drumKit[layout.map(pi, 1)].used }
+        : instrumentFor(p.name, p.staves, (guitar && pi === 0) || sec.clefs[layout.map(pi, 1)] === 'G8vb' && /guit/i.test(p.name || ''));
+      if (inst.drums) for (var s0 = 0; s0 < p.staves; s0++) sec.clefs[layout.map(pi, s0 + 1)] = 'PERC';
       inst.clefs = [];
       for (var s = 0; s < p.staves; s++) {
         var g = layout.map(pi, s + 1);
@@ -461,7 +499,16 @@ var MSCZ = (function () {
       var defClef = {};
       kids(ins, 'clef').forEach(function (c) { defClef[c.attrs.staff || '1'] = c.text.trim(); });
       kids(p, 'Staff').forEach(function (s, si) { var dc = kid(s, 'defaultClef'); if (dc) defClef[String(si + 1)] = dc.text.trim(); });
-      var part = { name: name, abbr: plainText(kid(lab, 'shortName')), ids: ids, tc: tc, td: td, defClef: defClef };
+      var drums = null;
+      if (txt(ins, 'useDrumset') === '1' || kids(p, 'Staff').some(function (st) { var ty = kid(st, 'StaffType'); return ty && ty.attrs.group === 'percussion'; })) {
+        drums = {};
+        kids(ins, 'Drum').forEach(function (d) {
+          var pm = parseInt(d.attrs.pitch, 10); if (isNaN(pm)) return;
+          var hd = txt(d, 'head'); if (/^\d+$/.test(hd)) hd = ['normal', 'cross', 'diamond', 'triangle', 'slash', 'xcircle'][parseInt(hd, 10)] || 'normal';
+          drums[pm] = { midi: pm, line: parseInt(txt(d, 'line') || '4', 10), head: hd || 'normal', name: txt(d, 'name') };
+        });
+      }
+      var part = { name: name, drums: drums, abbr: plainText(kid(lab, 'shortName')), ids: ids, tc: tc, td: td, defClef: defClef };
       parts.push(part);
       ids.forEach(function (id, k) { staffPart[id] = { part: part, n: k + 1 }; });
     });
@@ -568,6 +615,15 @@ var MSCZ = (function () {
                 kids(el, 'Note').forEach(function (nEl) {
                   var midi = parseInt(txt(nEl, 'pitch'), 10), tpc = parseInt(txt(nEl, 'tpc2') || txt(nEl, 'tpc'), 10);
                   if (isNaN(midi)) return;
+                  if (sp.part.drums) { // percusión: lugar según la tabla de la batería
+                    var dd = sp.part.drums[midi], gm = DRUMS.byMidi(midi);
+                    var line = dd ? dd.line : gm ? gm.line : 3, disp = DRUMS.lineToDisplay(line);
+                    var hd = txt(nEl, 'head') || (dd ? dd.head : gm ? gm.head : 'normal');
+                    var dp = { step: 'CDEFGAB'.charAt(disp.step), alter: 0, oct: disp.oct, unpitched: true, midi: midi, inst: (dd && dd.name) || (gm ? gm.name : 'Percusión'), head: hd, tie: false, tieStop: false, fingers: [] };
+                    kids(nEl, 'Spanner').forEach(function (s) { if (s.attrs.type === 'Tie') { if (kid(s, 'Tie') && kid(s, 'next')) dp.tie = true; if (kid(s, 'prev')) dp.tieStop = true; } });
+                    ev.pitches.push(dp);
+                    return;
+                  }
                   var hasTpc2 = !!kid(nEl, 'tpc2');
                   var written = midi - sp.part.tc;
                   if (isNaN(tpc)) tpc = [14, 21, 16, 11, 18, 13, 20, 15, 10, 17, 12, 19][((written % 12) + 12) % 12];
@@ -633,7 +689,16 @@ var MSCZ = (function () {
     xml.push('    <encoding><software>Convertidor de partituras braille (MuseScore)</software></encoding>');
     xml.push('  </identification>');
     xml.push('  <part-list>');
-    parts.forEach(function (p, pi) { xml.push('    <score-part id="P' + (pi + 1) + '"><part-name>' + esc(p.name || 'Parte ' + (pi + 1)) + '</part-name>' + (p.abbr ? '<part-abbreviation>' + esc(p.abbr) + '</part-abbreviation>' : '') + '</score-part>'); });
+    parts.forEach(function (p, pi) {
+      var ins = '', mid = '', used = {};
+      if (p.drums) p.ids.forEach(function (id) { var ps = perStaff[id]; if (ps) ps.meas.forEach(function (M) { M.voices.forEach(function (v) { v.forEach(function (e) { e.pitches.forEach(function (q) { if (q.unpitched) used[q.midi] = q.inst; }); }); }); }); });
+      Object.keys(used).sort(function (a, b) { return a - b; }).forEach(function (m) {
+        var id = 'P' + (pi + 1) + '-I' + (+m + 1);
+        ins += '<score-instrument id="' + id + '"><instrument-name>' + esc(used[m] || 'Percusión') + '</instrument-name></score-instrument>';
+        mid += '<midi-instrument id="' + id + '"><midi-channel>10</midi-channel><midi-unpitched>' + (+m + 1) + '</midi-unpitched></midi-instrument>';
+      });
+      xml.push('    <score-part id="P' + (pi + 1) + '"><part-name>' + esc(p.name || 'Parte ' + (pi + 1)) + '</part-name>' + (p.abbr ? '<part-abbreviation>' + esc(p.abbr) + '</part-abbreviation>' : '') + ins + mid + '</score-part>');
+    });
     xml.push('  </part-list>');
     var DYN_XML = ['p', 'pp', 'ppp', 'pppp', 'f', 'ff', 'fff', 'ffff', 'mp', 'mf', 'sf', 'sfp', 'fp', 'rf', 'rfz', 'sfz', 'sffz', 'fz'];
     var TYPE_OK = { breve: 1, whole: 1, half: 1, quarter: 1, eighth: 1, '16th': 1, '32nd': 1, '64th': 1, '128th': 1, long: 1 };
@@ -667,7 +732,7 @@ var MSCZ = (function () {
         var midClefs = [];
         sts.forEach(function (s, si) {
           var M = s.meas[mi]; if (!M) return;
-          var c0 = mi === 0 ? (p.defClef[String(si + 1)] || 'G') : null;
+          var c0 = mi === 0 ? (p.defClef[String(si + 1)] || (p.drums ? 'PERC' : 'G')) : null;
           M.clefs.forEach(function (c) { if (c.at === 0) c0 = c.type; else midClefs.push({ si: si, c: c }); });
           if (c0 && curClef[si] !== c0) {
             curClef[si] = c0;
@@ -724,11 +789,14 @@ var MSCZ = (function () {
                 e.pitches.forEach(function (pt, k) {
                   var shift = octaveClef[si] ? 1 : 0;
                   var s2 = '      <note>' + (e.grace ? '<grace' + (e.grace === 'short' ? ' slash="yes"' : '') + '/>' : '') + (k ? '<chord/>' : '');
-                  s2 += '<pitch><step>' + pt.step + '</step>' + (pt.alter ? '<alter>' + pt.alter + '</alter>' : '') + '<octave>' + (pt.oct + shift) + '</octave></pitch>';
+                  if (pt.unpitched) s2 += '<unpitched><display-step>' + pt.step + '</display-step><display-octave>' + pt.oct + '</display-octave></unpitched>';
+                  else s2 += '<pitch><step>' + pt.step + '</step>' + (pt.alter ? '<alter>' + pt.alter + '</alter>' : '') + '<octave>' + (pt.oct + shift) + '</octave></pitch>';
                   if (!e.grace) s2 += '<duration>' + e.dur + '</duration>';
                   if (pt.tieStop) s2 += '<tie type="stop"/>';
                   if (pt.tie) s2 += '<tie type="start"/>';
-                  s2 += '<voice>' + voiceNo + '</voice>' + typ + tm + stx;
+                  if (pt.unpitched) s2 += '<instrument id="P' + (pi + 1) + '-I' + (pt.midi + 1) + '"/>';
+                  var nh = pt.unpitched && pt.head && pt.head !== 'normal' ? DRUMS.headToMusicXML(pt.head) || (/cross|x/.test(pt.head) ? 'x' : /diamond/.test(pt.head) ? 'diamond' : /slash/.test(pt.head) ? 'slash' : /triangle/.test(pt.head) ? 'triangle' : null) : null;
+                  s2 += '<voice>' + voiceNo + '</voice>' + typ + tm + (nh ? '<notehead>' + nh + '</notehead>' : '') + stx;
                   var nn = (k === 0 ? notN : '');
                   if (pt.tieStop) nn = '<tied type="stop"/>' + nn;
                   if (pt.tie) nn = '<tied type="start"/>' + nn;
