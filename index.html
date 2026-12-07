@@ -1588,6 +1588,7 @@ var B2M = (function () {
     return VOICE_NAMES[l] || (s.labelNames && s.labelNames[l] && !/^(l[ií]nea|p\d|parte)/i.test(s.labelNames[l]) ? s.labelNames[l] : l);
   }
   function partsText(p) {
+    if (p.percussion) return 'batería de ' + p.instruments.length + ' instrumentos (' + p.instruments.map(function (x) { return x.name; }).join(', ') + ')';
     var nums = p.staffNums || [], names = [];
     if (nums.indexOf(0) >= 0) names.push('canto');
     nums.filter(function (n) { return n >= 10; }).forEach(function (n) { names.push(labelName(p, n)); });
@@ -2013,6 +2014,7 @@ var B2M = (function () {
 
   function buildXML(s, meta) {
     meta = meta || {};
+    if (s.percussion) return s.build(meta);
     var X = [];
     var nums = s.staffNums, multi = nums.length > 1 || nums.some(function (n) { return s.staves[n].measures.some(function (m) { return m && m.voices.some(function (v) { return v.some(function (e) { return e.staffOverride; }); }); }); });
     var staffCount = multi ? 2 : 1;
@@ -2214,7 +2216,7 @@ var B2M = (function () {
   var ES_BY_DOTS = {};
   Object.keys(ES_TABLE).forEach(function (ch) { if (/[^\x20-\x7e]/.test(ch)) return; if (!ES_BY_DOTS.hasOwnProperty(ES_TABLE[ch]) || /[a-z]/.test(ch)) ES_BY_DOTS[ES_TABLE[ch]] = ch; });
   function esChar(d) { return ES_BY_DOTS[d]; }
-  return { parse: parse, partsText: partsText, buildXML: buildXML, toUnicode: toUnicode, fromUnicode: fromUnicode, detectMode: detectMode, NABCC: NABCC, esChar: esChar, toText: function (line, mode) { return cellsToText(cellsOf(line, mode), mode); } };
+  return { parse: parse, partsText: partsText, buildXML: buildXML, toUnicode: toUnicode, fromUnicode: fromUnicode, detectMode: detectMode, NABCC: NABCC, esChar: esChar, toText: function (line, mode) { return cellsToText(cellsOf(line, mode), mode); }, cells: function (line, mode) { return cellsOf(line, mode).map(function (c) { return c.d === null ? -1 : c.d; }); } };
 })();
 
 
@@ -2765,6 +2767,8 @@ var M2B = (function () {
   function render(score, opts) {
     opts = opts || {};
     var table = opts.table || 'es';
+    // batería: partitura por instrumentos, una línea para cada uno
+    if (typeof PERCB !== 'undefined' && score.parts.length === 1 && score.parts[0].percussion) { var pr = PERCB.render(score, opts); if (pr) return pr; }
     var L = new Layout(opts);
     var warnings = [];
     if (score.title) L.centred(textCells(score.title, table));
@@ -2981,7 +2985,10 @@ var M2B = (function () {
     }
     function lyr(sc) { var o = []; sc.parts.forEach(function (p) { p.measures.forEach(function (m, mi) { m.events.forEach(function (e) { if (e.lyric) o.push(mi + '@' + Math.round(e.onset / m.divisions * 48) + '=' + e.lyric.text.toLowerCase()); }); }); }); return o.join(' '); }
     var R;
-    try { R = B2M.parse(text, { table: table, fileName: table === 'es' ? 'x.bra' : 'x.brf' }); } catch (e) { return { error: true, parts: [] }; }
+    try {
+      if (typeof PERCB !== 'undefined' && score.parts.length === 1 && score.parts[0].percussion && PERCB.detect(text, table === 'unicode' ? null : table)) R = { pieces: [PERCB.parse(text, { mode: table === 'unicode' ? null : table })] };
+      else R = B2M.parse(text, { table: table, fileName: table === 'es' ? 'x.bra' : 'x.brf' });
+    } catch (e) { return { error: true, parts: [] }; }
     var groups = score.parts.length > 1 && R.pieces.length === score.parts.length ? score.parts.map(function (p, k) { return [{ parts: [p] }, R.pieces[k], p.name]; }) : [[score, R.pieces[0], score.parts.length === 1 ? score.parts[0].name : '']];
     var res = { parts: [], total: 0, bad: 0, piecesMismatch: score.parts.length > 1 && R.pieces.length !== score.parts.length };
     groups.forEach(function (g) {
@@ -5856,6 +5863,535 @@ var MSCZ = (function () {
   return { fromScore: fromScore, fromBook: fromBook, toMusicXML: toMusicXML, zipFiles: zipFiles };
 })();
 </script>
+<script>/* Percusión en braille, en el formato de partitura por instrumentos (compás sobre compás):
+   una leyenda «Nombre del instrumento ...... >AB'» y, en cada sistema, una línea por instrumento
+   que empieza con su abreviatura, con los compases alineados en columnas.
+   PERCB.detect(texto, modo) · PERCB.parse(texto, modo) → pieza para la interfaz (con xml, desc y play)
+   PERCB.render(score, opts) → { text, unicode, pages, warnings } (lo usa M2B.render con una batería) */
+var PERCB = (function () {
+  'use strict';
+  var SP = 0, NUM = 60, PFX = 28, DOT3 = 4, GUIDE = 16;
+  var LET = { 1: 'a', 3: 'b', 9: 'c', 25: 'd', 17: 'e', 11: 'f', 27: 'g', 19: 'h', 10: 'i', 26: 'j', 5: 'k', 7: 'l', 13: 'm', 29: 'n', 21: 'o', 15: 'p', 31: 'q', 23: 'r', 14: 's', 30: 't', 37: 'u', 39: 'v', 58: 'w', 45: 'x', 61: 'y', 53: 'z' };
+  var LETDOTS = {}; Object.keys(LET).forEach(function (k) { LETDOTS[LET[k]] = +k; });
+  var UPDIG = { 1: 1, 3: 2, 9: 3, 25: 4, 17: 5, 11: 6, 27: 7, 19: 8, 10: 9, 26: 0 };
+  var LOWDIG = { 2: 1, 6: 2, 18: 3, 50: 4, 34: 5, 22: 6, 54: 7, 38: 8, 20: 9, 52: 0 };
+  var DIGUP = {}, DIGLOW = {};
+  Object.keys(UPDIG).forEach(function (k) { DIGUP[UPDIG[k]] = +k; });
+  Object.keys(LOWDIG).forEach(function (k) { DIGLOW[LOWDIG[k]] = +k; });
+  var STEP_OF = { 25: 0, 17: 1, 11: 2, 27: 3, 19: 4, 10: 5, 26: 6 }; // do re mi fa sol la si (puntos 1 2 4 5)
+  var STEP_DOTS = [25, 17, 11, 27, 19, 10, 26];
+  var OCT_OF = { 8: 1, 24: 2, 56: 3, 16: 4, 40: 5, 48: 6, 32: 7 };
+  var OCT_DOTS = { 1: 8, 2: 24, 3: 56, 4: 16, 5: 40, 6: 48, 7: 32 };
+  var RESTS = { 13: 0, 37: 1, 39: 2, 45: 3 }; // redonda, blanca, negra, corchea (o semicorchea… en valores pequeños)
+  var REPEAT = 54, FINAL = [35, 5];
+  var TPQ = 192; // como la interfaz
+  var BIG = [TPQ * 4, TPQ * 2, TPQ, TPQ / 2], SMALL = [TPQ / 4, TPQ / 8, TPQ / 16, TPQ / 32];
+  var NAMES = ['redonda', 'blanca', 'negra', 'corchea', 'semicorchea', 'fusa', 'semifusa', 'garrapatea'];
+  var TYPE_MX = ['whole', 'half', 'quarter', 'eighth', '16th', '32nd', '64th', '128th'];
+
+  function cellsOf(line, mode) { return B2M.cells(line, mode); }
+  function isLetter(d) { return LET.hasOwnProperty(d); }
+  // «>CH'» al comienzo: devuelve { abbr, end }
+  function prefixAt(c, i) {
+    if (c[i] !== PFX) return null;
+    var k = i + 1, s = '';
+    while (k < c.length && isLetter(c[k])) { s += LET[c[k]]; k++; }
+    if (!s || s.length > 5 || c[k] !== DOT3) return null;
+    return { abbr: s, end: k + 1 };
+  }
+  function textOf(cells) { // texto sencillo: letras, mayúsculas (puntos 46 o 6), números, guion
+    var out = '', cap = false, num = false;
+    cells.forEach(function (d) {
+      if (d === SP) { out += ' '; num = false; return; }
+      if (d === NUM) { num = true; return; }
+      if (d === 40 || d === 32) { cap = true; num = false; return; }
+      if (d === 36) { out += '-'; num = false; return; }
+      if (num && UPDIG.hasOwnProperty(d)) { out += UPDIG[d]; return; }
+      if (isLetter(d)) { var l = LET[d]; out += cap ? l.toUpperCase() : l; cap = false; num = false; return; }
+      num = false;
+    });
+    return out.replace(/\s+/g, ' ').trim();
+  }
+  function numberOnly(c) { // línea con sólo un número: «#G» (compás) o «#B» (página)
+    var t = c.filter(function (d) { return d !== SP; });
+    if (t.length < 2 || t[0] !== NUM) return null;
+    var n = '';
+    for (var k = 1; k < t.length; k++) { if (!UPDIG.hasOwnProperty(t[k])) return null; n += UPDIG[t[k]]; }
+    return +n;
+  }
+  function timeSig(c) { // «#D4» = 4/4
+    var t = c.filter(function (d) { return d !== SP; });
+    if (t[0] !== NUM) return null;
+    var k = 1, a = '', b = '';
+    while (k < t.length && UPDIG.hasOwnProperty(t[k])) a += UPDIG[t[k++]];
+    while (k < t.length && LOWDIG.hasOwnProperty(t[k])) b += LOWDIG[t[k++]];
+    if (!a || !b || k < t.length) return null;
+    return { beats: +a, type: +b };
+  }
+
+  function detect(text, mode) {
+    if (mode === 'unicode') mode = null;
+    var lines = String(text).replace(/\f/g, '').split(/\r?\n/), n = 0, leg = 0;
+    for (var i = 0; i < lines.length && i < 400; i++) {
+      var c = cellsOf(lines[i], mode);
+      var p = prefixAt(c, 0);
+      if (p && c[p.end] === SP) n++;
+      else if (c.some(function (d, k) { return d === PFX && prefixAt(c, k) && k > 3; })) leg++;
+    }
+    return n >= 2 && leg >= 1;
+  }
+
+  // ---------------------------------------------------------------- lectura
+  function parse(text, opts) {
+    opts = opts || {};
+    var mode = opts.mode;
+    var lines = String(text).replace(/\f/g, '').split(/\r?\n/);
+    var warnings = [];
+    function warn(line, col, msg) { warnings.push({ line: line, col: col, msg: msg }); }
+    var legend = {}, order = [], time = null, title = '', firstMusic = -1;
+    var systems = [], sys = null;
+    lines.forEach(function (raw, li) {
+      var c = cellsOf(raw, mode);
+      if (!c.some(function (d) { return d !== SP; })) { sys = null; return; }
+      var p = prefixAt(c, 0);
+      if (p && c[p.end] === SP) {
+        if (firstMusic < 0) firstMusic = li;
+        if (!sys) { sys = { start: null, lines: [] }; systems.push(sys); }
+        sys.lines.push({ abbr: p.abbr, cells: c.slice(p.end + 1), line: li + 1, col: p.end + 2 });
+        return;
+      }
+      // leyenda: nombre, puntos guía y abreviatura
+      for (var k = 1; k < c.length; k++) {
+        var q = prefixAt(c, k);
+        if (q && c[k - 1] === SP) {
+          var nameCells = c.slice(0, k);
+          while (nameCells.length && (nameCells[nameCells.length - 1] === SP || nameCells[nameCells.length - 1] === GUIDE)) nameCells.pop();
+          var name = textOf(nameCells);
+          if (!legend[q.abbr]) order.push(q.abbr);
+          legend[q.abbr] = name;
+          return;
+        }
+      }
+      var ts = timeSig(c);
+      if (ts) { if (!time) time = ts; else if (sys === null) { sys = { start: null, lines: [], time: ts }; systems.push(sys); } return; }
+      var nb = numberOnly(c);
+      if (nb !== null) {
+        var ind = c.findIndex(function (x) { return x !== SP; });
+        if (ind < 20) { sys = { start: nb, lines: [] }; systems.push(sys); } // número de compás (a la izquierda); los de página van a la derecha
+        return;
+      }
+      if (firstMusic < 0 && !order.length && !title) title = textOf(c);
+    });
+    time = time || { beats: 4, type: 4 };
+    // instrumentos
+    var inst = {};
+    order.forEach(function (ab) { inst[ab] = { abbr: ab, name: legend[ab], drum: DRUMS.byName(legend[ab]), hits: [], measures: [] }; });
+    systems.forEach(function (s) { s.lines.forEach(function (l) { if (!inst[l.abbr]) { order.push(l.abbr); inst[l.abbr] = { abbr: l.abbr, name: l.abbr.toUpperCase(), drum: null, hits: [], measures: [] }; warn(l.line, 1, 'La abreviatura «' + l.abbr.toUpperCase() + '» no está en la leyenda.'); } }); });
+    if (!order.length) throw new Error('No se encontraron líneas de instrumentos de percusión.');
+    // compases de cada instrumento
+    var measureLen = Math.round(time.beats * TPQ * 4 / time.type), curLen = measureLen;
+    var total = 0;
+    systems.forEach(function (s) {
+      if (s.time) { time = s.time; curLen = Math.round(time.beats * TPQ * 4 / time.type); }
+      var counts = [];
+      s.lines.forEach(function (l) {
+        var I = inst[l.abbr], toks = [], cur = [], col = l.col, startCol = col;
+        l.cells.forEach(function (d, k) {
+          if (d === SP) { if (cur.length) toks.push({ c: cur, col: startCol }); cur = []; startCol = l.col + k + 1; }
+          else cur.push(d);
+        });
+        if (cur.length) toks.push({ c: cur, col: startCol });
+        toks = toks.filter(function (t) { return !t.c.every(function (d) { return d === DOT3; }); });
+        toks.forEach(function (t) { I.measures.push(readMeasure(t.c, I, curLen, l.line, t.col, warn)); });
+        counts.push(toks.length);
+      });
+      if (counts.some(function (n) { return n !== counts[0]; })) warn(s.lines[0].line, 1, 'Las líneas de este sistema no tienen el mismo número de compases.');
+    });
+    var nMeas = Math.max.apply(null, order.map(function (ab) { return inst[ab].measures.length; }));
+    // repeticiones de compás
+    order.forEach(function (ab) {
+      var I = inst[ab];
+      I.measures.forEach(function (m, k) {
+        if (m.repeat) {
+          var prev = I.measures[k - 1];
+          var src = prev && !prev.repeat ? prev : prev && prev.resolved;
+          m.resolved = src || { items: [], len: m.len, rest: true };
+        }
+      });
+    });
+    function real(m) { return m.repeat ? m.resolved : m; }
+    // instrumento MIDI de cada línea (por el nombre; si no, por el lugar de su primera nota)
+    var usedMidi = {};
+    order.forEach(function (ab) {
+      var I = inst[ab], d = I.drum;
+      if (!d) {
+        var fn = null; I.measures.some(function (m) { var r = real(m); return r && r.items.some(function (x) { if (x.note) { fn = x; return true; } return false; }); });
+        d = fn ? DRUMS.byDisplay(fn.step, fn.oct, null) : null;
+        if (d) warn(0, 0, 'El instrumento «' + I.name + '» no se reconoció por su nombre; se tomó ' + d.name + ' por su lugar en el pentagrama.');
+      }
+      if (d && usedMidi[d.midi]) { var free = 27; while (usedMidi[free]) free++; d = Object.assign({}, d, { midi: free }); }
+      I.drum = d || { midi: 38, head: 'normal', name: I.name, line: 3 };
+      usedMidi[I.drum.midi] = 1;
+      I.foot = /bass|bombo|kick|pedal|bassdrum/i.test(I.name) || [35, 36, 44].indexOf(I.drum.midi) >= 0;
+    });
+    // tiempos de cada compás
+    var mStart = [], t = 0, lens = [];
+    for (var mi = 0; mi < nMeas; mi++) {
+      var len = 0;
+      order.forEach(function (ab) { var m = inst[ab].measures[mi]; if (m) len = Math.max(len, real(m).len || 0); });
+      lens.push(len || measureLen); mStart.push(t); t += lens[mi];
+    }
+    var piece = {
+      percussion: true, title: title || 'Batería', composer: '', subtitle: '', measureCount: nMeas, warnings: warnings, lyricChunks: [],
+      instruments: order.map(function (ab) { return inst[ab]; }), time: time, lens: lens, mStart: mStart, totalTicks: t,
+      build: function (meta) { return build(piece, meta || {}); }
+    };
+    piece.real = real;
+    return piece;
+  }
+
+  // un compás de una línea: notas y silencios
+  function readMeasure(c, I, expected, line, col, warn) {
+    if (c.length === 1 && c[0] === REPEAT) return { repeat: true, len: expected };
+    var items = [], k = 0, prev = I.prevDiat;
+    if (c.length >= 2 && c[c.length - 2] === FINAL[0] && c[c.length - 1] === FINAL[1]) c = c.slice(0, -2);
+    var oct = null, tripLeft = 0;
+    while (k < c.length) {
+      var d = c[k];
+      if (d === 6 && k + 1 < c.length) { tripLeft = 3; k++; continue; } // signo de tresillo
+      if (OCT_OF.hasOwnProperty(d) && k + 1 < c.length && STEP_OF.hasOwnProperty(c[k + 1] & 27) && !RESTS.hasOwnProperty(c[k + 1])) { oct = OCT_OF[d]; k++; continue; }
+      if (d === 8 && c[k + 1] === 9) { if (items.length) items[items.length - 1].tie = true; k += 2; continue; } // ligadura
+      if (RESTS.hasOwnProperty(d)) {
+        var it = { rest: true, cls: RESTS[d], dots: 0, col: col + k }; k++;
+        if (tripLeft) { it.trip = true; tripLeft--; }
+        while (c[k] === DOT3) { it.dots++; k++; }
+        items.push(it); continue;
+      }
+      if (STEP_OF.hasOwnProperty(d & 27) && (d & ~(27 | 4 | 32)) === 0) {
+        var step = STEP_OF[d & 27], cls = (d & 4 ? (d & 32 ? 0 : 1) : (d & 32 ? 2 : 3));
+        var o;
+        if (oct !== null) o = oct;
+        else if (prev === undefined || prev === null) { o = 4; warn(line, col + k, 'Falta el signo de octava de la primera nota; se tomó la cuarta octava.'); }
+        else {
+          // sin signo: la más cercana si es una 2.ª o 3.ª; si no, la misma octava
+          var po = Math.floor(prev / 7), best = null;
+          [po - 1, po, po + 1].forEach(function (oo) { var dd = Math.abs(oo * 7 + step - prev); if (dd <= 2 && (best === null || dd < Math.abs(best * 7 + step - prev))) best = oo; });
+          o = best !== null ? best : po;
+        }
+        oct = null;
+        var nt = { note: true, step: step, oct: o, cls: cls, dots: 0, col: col + k }; k++;
+        if (tripLeft) { nt.trip = true; tripLeft--; }
+        while (c[k] === DOT3) { nt.dots++; k++; }
+        items.push(nt); prev = o * 7 + step; continue;
+      }
+      warn(line, col + k, 'Signo desconocido en la línea de ' + I.name + ' (puntos ' + dotsName(d) + ').');
+      k++;
+    }
+    I.prevDiat = prev;
+    // valores: grandes o pequeños, según lo que complete el compás
+    function sum(small) { return items.reduce(function (a, x) { return a + val(x, small); }, 0); }
+    function val(x, small) { var b = (small && small(x) ? SMALL : BIG)[x.cls]; return Math.round(b * (2 - Math.pow(0.5, x.dots)) * (x.trip ? 2 / 3 : 1)); }
+    var choice = null;
+    if (sum(null) > expected) {
+      // tresillos sin su signo: grupos de tres notas iguales seguidas
+      for (var g = 0; g + 2 < items.length && sum(null) > expected; g++) {
+        var a = items[g], b = items[g + 1], cc = items[g + 2];
+        if (a.note && b.note && cc.note && !a.trip && !b.trip && !cc.trip && a.cls === b.cls && b.cls === cc.cls && !a.dots && !b.dots && !cc.dots) {
+          a.trip = b.trip = cc.trip = a.guessed = b.guessed = cc.guessed = true; g += 2;
+        }
+      }
+      if (sum(null) === expected && items.some(function (x) { return x.guessed; })) warn(line, col, 'En el compás de ' + I.name + ' faltan los signos de tresillo; se leyeron como tresillos los grupos de tres notas iguales.');
+      else items.forEach(function (x) { if (x.guessed) { x.trip = false; x.guessed = false; } });
+    }
+    if (sum(null) !== expected) {
+      [function (x) { return x.cls === 0; }, function (x) { return x.cls <= 1; }, function (x) { return true; }].some(function (f) { if (sum(f) === expected) { choice = f; return true; } return false; });
+      if (!choice && items.length === 1 && items[0].rest && items[0].cls === 0) { /* silencio de compás */ }
+      else if (!choice) warn(line, col, 'El compás de ' + I.name + ' no suma lo que indica el compás (' + fmtTicks(sum(null)) + ' en vez de ' + fmtTicks(expected) + ').');
+    }
+    var on = 0;
+    items.forEach(function (x) {
+      x.ticks = items.length === 1 && x.rest && x.cls === 0 && !choice ? expected : val(x, choice);
+      x.small = !!(choice && choice(x));
+      x.on = on; on += x.ticks;
+    });
+    return { items: items, len: Math.max(on, expected), rest: items.every(function (x) { return x.rest; }) };
+  }
+  function dotsName(d) { var s = ''; for (var b = 0; b < 6; b++) if (d & (1 << b)) s += (b + 1); return s || '0'; }
+  function fmtTicks(t) { return (t / TPQ) + ' negras'; }
+
+  // ---------------------------------------------------------------- pieza → MusicXML, lectura por compases y sonido
+  function typeOf(x) { return x.cls + (x.small ? 4 : 0); }
+  function build(piece, meta) {
+    var I = piece.instruments, real = piece.real, DIV = TPQ;
+    var title = meta.title || piece.title;
+    var X = [];
+    X.push('<?xml version="1.0" encoding="UTF-8" standalone="no"?>');
+    X.push('<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">');
+    X.push('<score-partwise version="4.0">');
+    X.push('  <work><work-title>' + esc(title) + '</work-title></work>');
+    X.push('  <identification>' + (meta.composer ? '<creator type="composer">' + esc(meta.composer) + '</creator>' : '') + '<encoding><software>Convertidor de partituras braille</software></encoding></identification>');
+    var ins = '', mid = '';
+    I.forEach(function (x) {
+      var id = 'P1-I' + (x.drum.midi + 1);
+      ins += '<score-instrument id="' + id + '"><instrument-name>' + esc(x.name) + '</instrument-name></score-instrument>';
+      mid += '<midi-instrument id="' + id + '"><midi-channel>10</midi-channel><midi-unpitched>' + (x.drum.midi + 1) + '</midi-unpitched></midi-instrument>';
+    });
+    X.push('  <part-list><score-part id="P1"><part-name>Batería</part-name>' + ins + mid + '</score-part></part-list>');
+    X.push('  <part id="P1">');
+    var desc = [], play = [];
+    for (var mi = 0; mi < piece.measureCount; mi++) {
+      var len = piece.lens[mi];
+      X.push('    <measure number="' + (mi + 1) + '">');
+      if (mi === 0) X.push('      <attributes><divisions>' + DIV + '</divisions><key><fifths>0</fifths></key><time><beats>' + piece.time.beats + '</beats><beat-type>' + piece.time.type + '</beat-type></time><clef><sign>percussion</sign></clef></attributes>');
+      var parts = [];
+      // dos voces: manos (arriba) y pies (abajo)
+      var pos = 0;
+      [false, true].forEach(function (foot, vi) {
+        var hits = [];
+        I.forEach(function (x) {
+          if (x.foot !== foot) return;
+          var m = x.measures[mi]; if (!m) return;
+          real(m).items.forEach(function (it) { if (it.note) hits.push({ x: x, it: it }); });
+        });
+        if (!hits.length && vi === 1) return;
+        if (vi === 1) { X.push('      <backup><duration>' + pos + '</duration></backup>'); pos = 0; }
+        var onsets = []; hits.forEach(function (h) { if (onsets.indexOf(h.it.on) < 0) onsets.push(h.it.on); });
+        onsets.sort(function (a, b) { return a - b; });
+        var voice = vi + 1, cur = 0, trip = 0;
+        function tm(r) {
+          if (!r.trip) return { mod: '', not: '' };
+          var st = trip % 3 === 0 ? '<tuplet type="start" bracket="yes"/>' : trip % 3 === 2 ? '<tuplet type="stop"/>' : '';
+          trip++;
+          return { mod: '<time-modification><actual-notes>3</actual-notes><normal-notes>2</normal-notes></time-modification>', not: st ? '<notations>' + st + '</notations>' : '' };
+        }
+        function rest(to) { durParts(to - cur).forEach(function (r) { var q = tm(r); X.push('      <note><rest/><duration>' + r.t + '</duration><voice>' + voice + '</voice><type>' + r.type + '</type>' + (r.dots ? '<dot/>' : '') + q.mod + q.not + '</note>'); cur += r.t; }); }
+        if (!onsets.length) { X.push('      <note><rest measure="yes"/><duration>' + len + '</duration><voice>' + voice + '</voice></note>'); pos = len; return; }
+        onsets.forEach(function (on, oi) {
+          if (on > cur) rest(on);
+          var at = hits.filter(function (h) { return h.it.on === on; });
+          var next = oi + 1 < onsets.length ? onsets[oi + 1] : len;
+          var want = Math.min(next - on, Math.max.apply(null, at.map(function (h) { return h.it.ticks; })));
+          var d = durParts(want)[0] || { t: want, type: 'eighth', dots: 0 };
+          var q = tm(d);
+          at.forEach(function (h, k) {
+            var dr = h.x.drum, disp = { step: h.it.step, oct: h.it.oct };
+            X.push('      <note>' + (k ? '<chord/>' : '') + '<unpitched><display-step>' + 'CDEFGAB'.charAt(disp.step) + '</display-step><display-octave>' + disp.oct + '</display-octave></unpitched><duration>' + d.t + '</duration><instrument id="P1-I' + (dr.midi + 1) + '"/><voice>' + voice + '</voice><type>' + d.type + '</type>' + (d.dots ? '<dot/>' : '') +
+              q.mod + '<stem>' + (foot ? 'down' : 'up') + '</stem>' + (dr.head && dr.head !== 'normal' ? '<notehead>' + DRUMS.headToMusicXML(dr.head) + '</notehead>' : '') + (k ? '' : q.not) + '</note>');
+            play.push({ t: piece.mStart[mi] + on, d: d.t, midi: 60, drum: dr.midi });
+          });
+          cur = on + d.t;
+        });
+        if (cur < len) rest(len);
+        pos = len;
+      });
+      X.push('    </measure>');
+      // lectura
+      I.forEach(function (x) {
+        var m = x.measures[mi]; if (!m) return;
+        var txt = m.repeat ? 'repite el compás anterior' : real(m).rest ? 'silencio' : describe(real(m).items);
+        parts.push({ label: x.name, text: txt });
+      });
+      desc.push({ n: mi + 1, parts: parts });
+    }
+    X[X.length - 1] = X[X.length - 1].replace('</measure>', '<barline location="right"><bar-style>light-heavy</bar-style></barline></measure>');
+    X.push('  </part>', '</score-partwise>');
+    return { xml: X.join('\n'), desc: desc, play: play, mStart: piece.mStart, totalTicks: piece.totalTicks, title: title };
+  }
+  // figuras que suman t; si no se puede, en tresillos (3 en el tiempo de 2)
+  function durParts(t) {
+    var sp = split(t), sum = sp.reduce(function (a, x) { return a + x.t; }, 0);
+    if (sum === t) return sp;
+    var out = [];
+    [TPQ * 4 / 3, TPQ * 2 / 3, TPQ / 3, TPQ / 6, TPQ / 12].some(function (u) {
+      if (t % u !== 0) return false;
+      var base = split(u * 1.5)[0];
+      for (var k = 0; k < t / u; k++) out.push({ t: u, type: base.type, dots: 0, trip: true });
+      return true;
+    });
+    return out.length ? out : sp;
+  }
+  function split(t) { // figuras (con puntillo) que suman t
+    var out = [], left = t, guard = 0;
+    var vals = [];
+    for (var k = 0; k < 7; k++) { var b = TPQ * 4 / Math.pow(2, k); vals.push({ t: b * 1.5, type: TYPE_MX[k], dots: 1 }, { t: b, type: TYPE_MX[k], dots: 0 }); }
+    vals.sort(function (a, b) { return b.t - a.t; });
+    while (left > 0 && guard++ < 30) {
+      var v = vals.filter(function (x) { return x.t <= left && x.t === Math.round(x.t); })[0];
+      if (!v) break;
+      out.push(v); left -= v.t;
+    }
+    return out;
+  }
+  function describe(items) {
+    var words = [], last = null, n = 0;
+    function flush() { if (last) words.push(n > 1 ? n + ' ' + plural(last) : last); }
+    function plural(w) { return w.replace(/^silencio de (\w+)/, 'silencios de $1').replace(/^(\w+)( con puntillo)?$/, function (m, a, b) { return a + 's' + (b || ''); }); }
+    items.forEach(function (x) {
+      var w = (x.rest ? 'silencio de ' : '') + NAMES[typeOf(x)] + (x.dots ? ' con puntillo' : '');
+      if (w === last) n++; else { flush(); last = w; n = 1; }
+    });
+    flush();
+    return words.join(', ');
+  }
+  function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
+  // ---------------------------------------------------------------- escritura: partitura (M2B) → braille
+  function render(score, opts) {
+    opts = opts || {};
+    var W = opts.width || 40, H = opts.height || 25, table = opts.table || 'es';
+    var warnings = [];
+    var part = score.parts.filter(function (p) { return p.percussion; })[0];
+    if (!part) return null;
+    // instrumentos (por MIDI) y sus golpes por compás
+    var insts = {}, list = [];
+    part.measures.forEach(function (m, mi) {
+      var div = m.divisions || 1;
+      m.events.forEach(function (e) {
+        if (e.kind !== 'note' || e.grace) return;
+        e.pitches.forEach(function (p) {
+          var d = DRUMS.of(p), key = d.midi;
+          if (!insts[key]) { insts[key] = { midi: key, name: p.inst || d.name, step: p.step, oct: p.oct, hits: {} }; list.push(insts[key]); }
+          var I = insts[key];
+          (I.hits[mi] = I.hits[mi] || []).push({ on: Math.round(e.onset * TPQ / div), dur: Math.round((e.q || 0.5) * TPQ), step: p.step, oct: p.oct });
+        });
+      });
+    });
+    if (!list.length) return null;
+    list.sort(function (a, b) { return (b.oct * 7 + b.step) - (a.oct * 7 + a.step) || a.midi - b.midi; });
+    // abreviaturas: iniciales de las dos primeras palabras
+    var usedAb = {};
+    list.forEach(function (I) {
+      var w = String(I.name).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z\s-]/g, ' ').split(/[\s-]+/).filter(Boolean);
+      var cand = w.length >= 2 ? w[0][0] + w[1][0] : (w[0] || 'x').slice(0, 2);
+      if (cand.length < 2) cand = (cand + 'x').slice(0, 2);
+      var k = 2, base = w.join('');
+      while (usedAb[cand] && k < base.length) { cand = cand[0] + base[k++]; }
+      var n = 2; while (usedAb[cand]) cand = cand.slice(0, 2) + LET[DIGUP[n++] || 1];
+      usedAb[cand] = 1; I.abbr = cand;
+    });
+    // compases de cada instrumento en celdas
+    var nMeas = part.measures.length;
+    list.forEach(function (I) {
+      I.cells = [];
+      var prevKey = null;
+      for (var mi = 0; mi < nMeas; mi++) {
+        var m = part.measures[mi], len = Math.round((m.time ? m.time.beats * 4 / m.time.type : m.length || 4) * TPQ);
+        var hits = (I.hits[mi] || []).sort(function (a, b) { return a.on - b.on; });
+        var cells, key;
+        if (!hits.length) { cells = [13]; key = 'rest'; }
+        else {
+          cells = []; var cur = 0, prev = null, trip = 0;
+          hits.forEach(function (h, k) {
+            if (h.on < cur) return;
+            if (h.on > cur) cells = cells.concat(restCells(h.on - cur)), cur = h.on;
+            var next = k + 1 < hits.length ? hits[k + 1].on : len;
+            var dur = Math.min(h.dur, next - h.on);
+            var sp = durParts(dur)[0] || { t: dur, type: 'eighth', dots: 0 };
+            if (sp.trip) { if (trip % 3 === 0) cells.push(6); trip++; }
+            var diat = h.oct * 7 + h.step;
+            if (prev === null || Math.abs(diat - prev) > 4 || (Math.abs(diat - prev) > 2 && Math.floor(diat / 7) !== Math.floor(prev / 7))) cells.push(OCT_DOTS[h.oct] || 16);
+            cells.push(noteCell(h.step, sp));
+            if (sp.dots) cells.push(DOT3);
+            prev = diat; cur = h.on + sp.t;
+          });
+          if (cur < len) cells = cells.concat(restCells(len - cur));
+          key = cells.join(',');
+        }
+        if (key === prevKey && key !== 'rest') I.cells.push({ cells: [REPEAT], key: key });
+        else I.cells.push({ cells: cells, key: key });
+        prevKey = key;
+      }
+      // la doble barra final
+      var lastM = I.cells[nMeas - 1]; if (lastM) lastM.cells = lastM.cells.concat(FINAL);
+    });
+    // líneas de la página
+    var out = [];
+    function push(cells, keep) { out.push({ cells: cells, keep: keep || 1 }); }
+    function txt(s) { return M2B.textCells(s, table); }
+    if (score.title) push(centre(txt(score.title)));
+    if (score.composer) push(centre(txt(score.composer)));
+    if (score.title || score.composer) push([]);
+    // leyenda
+    list.forEach(function (I) {
+      var name = txt(I.name), ab = [PFX].concat(I.abbr.split('').map(function (l) { return LETDOTS[l]; })).concat([DOT3]);
+      var room = W - ab.length - 2 - name.length - 1;
+      var line = name.concat([SP]);
+      for (var g = 0; g < room; g++) line.push(GUIDE);
+      push(line.concat([SP, SP]).concat(ab));
+    });
+    push([]);
+    var m0 = part.measures[0], ts = m0 && m0.time ? m0.time : { beats: 4, type: 4 };
+    push(centre(numberUp(ts.beats).concat(String(ts.type).split('').map(function (d) { return DIGLOW[+d]; }))));
+    // sistemas: tantos compases como quepan en el ancho
+    var pre = 5, mi = 0, first = true;
+    while (mi < nMeas) {
+      var cols = [], width = pre;
+      while (mi + cols.length < nMeas) {
+        var k = mi + cols.length;
+        var cw = Math.max.apply(null, list.map(function (I) { return I.cells[k].cells.length; }));
+        if (cols.length && width + cw + (cols.length ? 1 : 0) > W) break;
+        cols.push(cw); width += cw + (cols.length > 1 ? 1 : 0);
+        if (width > W) break;
+      }
+      var block = [];
+      if (!first) block.push([SP, SP, SP, SP, SP, SP].concat(numberUp(mi + 1)));
+      list.forEach(function (I) {
+        var line = [PFX].concat(I.abbr.split('').map(function (l) { return LETDOTS[l]; })).concat([DOT3, SP]);
+        cols.forEach(function (cw, j) {
+          var c = I.cells[mi + j].cells, pad = cw - c.length;
+          if (j) line.push(SP);
+          line = line.concat(c);
+          if (j < cols.length - 1) {
+            if (pad >= 6) { line.push(SP); for (var g = 1; g < pad; g++) line.push(DOT3); }
+            else for (var g2 = 0; g2 < pad; g2++) line.push(SP);
+          }
+        });
+        block.push(line);
+      });
+      block.forEach(function (l, k) { push(l, k === 0 ? block.length : 1); });
+      push([]);
+      mi += cols.length; first = false;
+    }
+    // páginas
+    var pages = [], page = [];
+    out.forEach(function (l) {
+      if (page.length + l.keep > H && page.length) { pages.push(page); page = []; }
+      if (!page.length && !l.cells.length) return;
+      page.push(l.cells);
+    });
+    if (page.length) pages.push(page);
+    pages.forEach(function (pg) { while (pg.length && !pg[pg.length - 1].length) pg.pop(); });
+    function centre(c) { var pad = Math.max(0, Math.floor((W - c.length) / 2)), l = []; for (var k = 0; k < pad; k++) l.push(SP); return l.concat(c); }
+    var nl = opts.newline || '\r\n';
+    var toChars = function (cells) {
+      return cells.map(function (d) {
+        if (d === SP) return ' ';
+        if (table === 'unicode') return String.fromCharCode(0x2800 + d);
+        return table === 'es' ? (B2M.esChar(d) || '?') : (B2M.NABCC[d] || '?');
+      }).join('').replace(/\s+$/, '');
+    };
+    var text = pages.map(function (pg) { return pg.map(toChars).join(nl); }).join(opts.formFeed === false ? nl + nl : nl + '\f');
+    var unicode = pages.map(function (pg) { return pg.map(function (cells) { return cells.map(function (d) { return String.fromCharCode(0x2800 + d); }).join(''); }).join('\n'); }).join('\n\n');
+    return { text: text + nl, unicode: unicode, pages: pages.length, warnings: warnings, percussion: true };
+  }
+  function numberUp(n) { return [NUM].concat(String(n).split('').map(function (d) { return DIGUP[+d]; })); }
+  function noteCell(step, sp) {
+    var k = TYPE_MX.indexOf(sp.type), cls = k >= 4 ? k - 4 : k;
+    return STEP_DOTS[step] | (cls === 0 ? 36 : cls === 1 ? 4 : cls === 2 ? 32 : 0);
+  }
+  function restCells(t) {
+    var out = [];
+    durParts(t).forEach(function (r) {
+      var k = TYPE_MX.indexOf(r.type), cls = k >= 4 ? k - 4 : k;
+      out.push([13, 37, 39, 45][cls]);
+      if (r.dots) out.push(DOT3);
+    });
+    return out;
+  }
+
+  return { detect: detect, parse: parse, render: render };
+})();
+</script>
 <script>
 (function () {
   'use strict';
@@ -5928,7 +6464,15 @@ var MSCZ = (function () {
     if (!text.trim()) { say('No hay texto braille para convertir. Abra un archivo o escriba la partitura.', true); setEnabled(false); return; }
     var R;
     $('bookbox').hidden = !$('bookmode').checked;
-    if ($('bookmode').checked) {
+    var pm = srcMode();
+    if (!$('bookmode').checked && PERCB.detect(text, pm === 'unicode' ? null : pm)) {
+      // batería en braille: partitura por instrumentos
+      var pc;
+      try { pc = PERCB.parse(text, { mode: pm === 'unicode' ? (srcTable || null) : pm }); } catch (e) { pc = null; }
+      if (pc) R = { mode: pm, pieces: [pc], percussion: true };
+    }
+    if (R) { /* batería */ }
+    else if ($('bookmode').checked) {
       // modo libro: el texto en ASCII de la tabla del archivo
       var bmode = srcMode(), btext = text;
       if (bmode === 'unicode') { bmode = srcTable || 'es'; btext = B2M.fromUnicode(text, bmode); }
@@ -6267,6 +6811,34 @@ var MSCZ = (function () {
     $('stop').disabled = true;
     var curLi = document.querySelector('ol.measures li[aria-current]'); if (curLi) curLi.removeAttribute('aria-current');
   }
+  // sonidos de batería sencillos: bombo (seno grave), caja y platillos (ruido filtrado), cencerro y toms
+  var noiseBuf = null;
+  function drumHit(midi, start, out) {
+    var g = ctx.createGain(); g.connect(out);
+    function tone(f0, f1, len, vol) {
+      var o = ctx.createOscillator(); o.type = 'sine';
+      o.frequency.setValueAtTime(f0, start); o.frequency.exponentialRampToValueAtTime(f1, start + len);
+      var gg = ctx.createGain(); gg.gain.setValueAtTime(vol, start); gg.gain.exponentialRampToValueAtTime(0.001, start + len);
+      o.connect(gg); gg.connect(g); o.start(start); o.stop(start + len + 0.05); voices.push(o);
+    }
+    function noise(type, freq, len, vol) {
+      if (!noiseBuf) { noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); var d = noiseBuf.getChannelData(0); for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+      var n = ctx.createBufferSource(); n.buffer = noiseBuf;
+      var f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq;
+      var gg = ctx.createGain(); gg.gain.setValueAtTime(vol, start); gg.gain.exponentialRampToValueAtTime(0.001, start + len);
+      n.connect(f); f.connect(gg); gg.connect(g); n.start(start); n.stop(start + len + 0.05); voices.push(n);
+    }
+    if (midi === 35 || midi === 36) tone(120, 45, 0.35, 2.2);
+    else if (midi === 38 || midi === 40 || midi === 37 || midi === 39) { noise('highpass', 1500, 0.18, 1.2); tone(220, 160, 0.1, 0.8); }
+    else if (midi === 42 || midi === 44) noise('highpass', 7000, 0.06, 0.8);
+    else if (midi === 46) noise('highpass', 6000, 0.35, 0.7);
+    else if (midi === 49 || midi === 52 || midi === 55 || midi === 57) noise('highpass', 4000, 1.2, 0.9);
+    else if (midi === 51 || midi === 53 || midi === 59) noise('bandpass', 5000, 0.5, 0.7);
+    else if (midi === 56) { tone(800, 780, 0.2, 0.6); tone(540, 530, 0.2, 0.4); }
+    else if (midi >= 41 && midi <= 50) tone([0, 90, 0, 110, 0, 130, 0, 150, 170, 0][midi - 41] || 140, 80, 0.3, 1.5);
+    else if (midi === 80 || midi === 81) tone(4000, 3990, 0.6, 0.3);
+    else noise('bandpass', 2500, 0.12, 0.8);
+  }
   function startPlay() {
     try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { say('Este navegador no puede reproducir sonido.', true); return; }
     if (ctx.state === 'suspended') ctx.resume();
@@ -6278,6 +6850,7 @@ var MSCZ = (function () {
     var evs = current.play.filter(function (ev) { return ev.t >= off; });
     evs.forEach(function (ev) {
       var start = t0 + (ev.t - off) * secPerTick, dur = Math.max(0.05, ev.d * secPerTick * 0.95);
+      if (ev.drum) { drumHit(ev.drum, start, master); return; }
       var o = ctx.createOscillator(), g = ctx.createGain();
       o.type = 'triangle'; o.frequency.value = 440 * Math.pow(2, (ev.midi - 69) / 12);
       g.gain.setValueAtTime(0, start); g.gain.linearRampToValueAtTime(1, start + 0.012);
