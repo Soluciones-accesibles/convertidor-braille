@@ -490,7 +490,7 @@ var MSCZ = (function () {
     var meta = {};
     kids(sc, 'metaTag').forEach(function (t) { meta[t.attrs.name] = t.text.trim(); });
     // partes
-    var parts = [], staffPart = {}, autoId = 0;
+    var parts = [], staffPart = {}, autoId = 0, tieEnds = {};
     kids(sc, 'Part').forEach(function (p) {
       var ins = kid(p, 'Instrument'), lab = kid(ins, 'InstrumentLabel') || ins;
       var name = plainText(kid(lab, 'longName')) || txt(p, 'trackName') || '';
@@ -539,7 +539,7 @@ var MSCZ = (function () {
       var clefOct = { cur: sp.part.defClef[String(sp.n)] || 'G' };
       var pendingSlurs = [], pendingWedges = [], voltas = [];
       kids(stEl, 'Measure').forEach(function (mEl, mi) {
-        var M = { len: null, voices: [[], [], [], []], key: null, mode: null, time: null, clefs: [], startRepeat: !!kid(mEl, 'startRepeat'), endRepeat: !!kid(mEl, 'endRepeat'), bar: null, dirs: [], tempos: [], irregular: !!kid(mEl, 'irregular') };
+        var M = { eid: txt(mEl, 'eid'), len: null, voices: [[], [], [], []], key: null, mode: null, time: null, clefs: [], startRepeat: !!kid(mEl, 'startRepeat'), endRepeat: !!kid(mEl, 'endRepeat'), bar: null, dirs: [], tempos: [], irregular: !!kid(mEl, 'irregular') };
         var lenAttr = mEl.attrs.len ? Math.round(parseFrac(mEl.attrs.len) * W) : null;
         var vEls = kids(mEl, 'voice');
         if (!vEls.length && (kid(mEl, 'Chord') || kid(mEl, 'Rest'))) vEls = [mEl]; // MuseScore 1.x
@@ -591,7 +591,7 @@ var MSCZ = (function () {
               case 'Chord': case 'Rest': {
                 var dtp = txt(el, 'durationType'), dots = parseInt(txt(el, 'dots') || '0', 10) || 0;
                 var grace = kid(el, 'acciaccatura') ? 'short' : (kid(el, 'appoggiatura') || kid(el, 'grace4') || kid(el, 'grace8') || kid(el, 'grace16') || kid(el, 'grace32') || kid(el, 'grace8after') || kid(el, 'grace16after') || kid(el, 'grace32after')) ? 'long' : null;
-                var ev = { kind: el.name === 'Rest' ? 'rest' : 'note', at: tick, type: dtp, dots: dots, pitches: [], grace: grace, lyrics: [], artic: [], orn: null, fermata: pendFermata, dyn: pendDyn, visible: txt(el, 'visible') !== '0' };
+                var ev = { eid: txt(el, 'eid'), kind: el.name === 'Rest' ? 'rest' : 'note', at: tick, type: dtp, dots: dots, pitches: [], grace: grace, lyrics: [], artic: [], orn: null, fermata: pendFermata, dyn: pendDyn, visible: txt(el, 'visible') !== '0' };
                 pendFermata = false; pendDyn = [];
                 var dur;
                 if (dtp === 'measure') { dur = Math.round(parseFrac(txt(el, 'duration')) * W) || (lenAttr || Math.round(curTime.n * W / curTime.d)); ev.measureRest = true; ev.type = null; }
@@ -630,7 +630,8 @@ var MSCZ = (function () {
                   else if (sp.part.tc && !hasTpc2) { tpc = tpc - sp.part.td * 0; } // sin tpc2 se escribe tal cual
                   var ps = tpcStep(tpc);
                   var oct = Math.round((written - SEMI[ps.step] - ps.alter) / 12) - 1;
-                  var p = { step: ps.step, alter: ps.alter, oct: oct, midi: written, tie: false, tieStop: false, fingers: [] };
+                  var p = { eid: txt(nEl, 'eid'), step: ps.step, alter: ps.alter, oct: oct, midi: written, tie: false, tieStop: false, fingers: [] };
+                  var tEl = kid(nEl, 'Tie'); if (tEl && kid(tEl, 'endElement')) tieEnds[txt(tEl, 'endElement')] = 1; // formato 5
                   kids(nEl, 'Spanner').forEach(function (s) { if (s.attrs.type === 'Tie') { if (kid(s, 'Tie') && kid(s, 'next')) p.tie = true; if (kid(s, 'prev')) p.tieStop = true; } });
                   if (kid(nEl, 'Tie')) p.tie = true;
                   if (kid(nEl, 'endSpanner')) p.tieStop = true;
@@ -674,6 +675,31 @@ var MSCZ = (function () {
         if (b) (b.wedgeStop = true);
       });
       perStaff[id] = { meas: meas, sp: sp, voltas: voltas };
+    });
+    // formato 5 de MuseScore: ligaduras por identificador y mapa de líneas (ligaduras de expresión, casillas, reguladores)
+    var byEid = {}, measEid = {};
+    Object.keys(perStaff).forEach(function (id) {
+      perStaff[id].meas.forEach(function (M, mi) {
+        if (M.eid) measEid[M.eid] = { id: id, mi: mi };
+        M.voices.forEach(function (v) { v.forEach(function (e) { if (e.eid) byEid[e.eid] = e; e.pitches.forEach(function (q) { if (q.eid && tieEnds[q.eid]) q.tieStop = true; if (q.eid) byEid[q.eid] = e; }); }); });
+      });
+    });
+    var smap = kid(sc, 'SpannerMap');
+    if (smap) kids(smap).forEach(function (el) {
+      var a = txt(el, 'startElement'), b = txt(el, 'endElement');
+      if (el.name === 'Slur' && byEid[a] && byEid[b] && byEid[a] !== byEid[b]) { byEid[a].slurStart = (byEid[a].slurStart || 0) + 1; byEid[b].slurStop = (byEid[b].slurStop || 0) + 1; }
+      else if (el.name === 'Volta' && measEid[a]) {
+        var ps = perStaff[measEid[a].id], end = measEid[b] ? measEid[b].mi : measEid[a].mi;
+        ps.voltas.push({ mi: measEid[a].mi, emi: end, endings: (txt(el, 'endings') || txt(el, 'beginText') || '1').replace(/[^\d,]/g, '').replace(/,+/g, ', ') || '1', open: txt(el, 'endHookType') !== '1' });
+      } else if (el.name === 'HairPin' && kid(el, 'startTick')) {
+        var tr = parseInt(txt(el, 'track') || '0', 10), sid = Object.keys(perStaff)[Math.floor(tr / 4)], vi = tr % 4;
+        var ps2 = sid && perStaff[sid]; if (!ps2) return;
+        var st0 = Math.round(parseFrac(txt(el, 'startTick')) * W), en0 = st0 + Math.round(parseFrac(txt(el, 'ticks')) * W), acc = 0, sN = null, eN = null;
+        ps2.meas.forEach(function (M) { (M.voices[vi] || []).forEach(function (e) { var at = acc + e.at; if (e.kind === 'note' && !e.grace) { if (!sN && at >= st0) sN = e; if (at <= en0) eN = e; } }); acc += M.len; });
+        var hs = parseInt(txt(el, 'subtype') || '0', 10);
+        if (sN) (sN.wedges = sN.wedges || []).push(hs % 2 ? 'diminuendo' : 'crescendo');
+        if (eN && eN !== sN) eN.wedgeStop = true;
+      }
     });
 
     // ---------- MusicXML
@@ -737,7 +763,7 @@ var MSCZ = (function () {
           if (c0 && curClef[si] !== c0) {
             curClef[si] = c0;
             var cm = CLEF_MX[c0] || CLEF_MX.G;
-            octaveClef[si] = cm[2] === -1 && cm[0] === 'G' && !p.tc;
+            octaveClef[si] = cm[2] === -1 && (cm[0] === 'G' || cm[0] === 'F') && !p.tc;
             attrs.push('<clef' + (nst > 1 ? ' number="' + (si + 1) + '"' : '') + '><sign>' + cm[0] + '</sign>' + (cm[0] !== 'percussion' ? '<line>' + cm[1] + '</line>' : '') + (cm[2] ? '<clef-octave-change>' + cm[2] + '</clef-octave-change>' : '') + '</clef>');
           }
         });
@@ -765,7 +791,7 @@ var MSCZ = (function () {
               midClefs.forEach(function (mc) {
                 if (mc.si === si && vi === 0 && !mc.done && mc.c.at <= e.at) {
                   mc.done = true; var cm = CLEF_MX[mc.c.type] || CLEF_MX.G;
-                  octaveClef[si] = cm[2] === -1 && cm[0] === 'G' && !p.tc;
+                  octaveClef[si] = cm[2] === -1 && (cm[0] === 'G' || cm[0] === 'F') && !p.tc;
                   xml.push('      <attributes><clef' + (nst > 1 ? ' number="' + (si + 1) + '"' : '') + '><sign>' + cm[0] + '</sign><line>' + cm[1] + '</line>' + (cm[2] ? '<clef-octave-change>' + cm[2] + '</clef-octave-change>' : '') + '</clef></attributes>');
                 }
               });
