@@ -5924,7 +5924,7 @@ var PERCB = (function () {
   var OCT_OF = { 8: 1, 24: 2, 56: 3, 16: 4, 40: 5, 48: 6, 32: 7 };
   var OCT_DOTS = { 1: 8, 2: 24, 3: 56, 4: 16, 5: 40, 6: 48, 7: 32 };
   var RESTS = { 13: 0, 37: 1, 39: 2, 45: 3 }; // redonda, blanca, negra, corchea (o semicorchea… en valores pequeños)
-  var REPEAT = 54, FINAL = [35, 5];
+  var REPEAT = 54, FINAL = [35, 5], REP_START = [35, 54], REP_END = [35, 6];
   var TPQ = 192; // como la interfaz
   var BIG = [TPQ * 4, TPQ * 2, TPQ, TPQ / 2], SMALL = [TPQ / 4, TPQ / 8, TPQ / 16, TPQ / 32];
   var NAMES = ['redonda', 'blanca', 'negra', 'corchea', 'semicorchea', 'fusa', 'semifusa', 'garrapatea'];
@@ -6082,7 +6082,14 @@ var PERCB = (function () {
       order.forEach(function (ab) { var m = inst[ab].measures[mi]; if (m) len = Math.max(len, real(m).len || 0); });
       lens.push(len || measureLen); mStart.push(t); t += lens[mi];
     }
+    var bars = [];
+    for (var bi = 0; bi < nMeas; bi++) {
+      var bb = { start: false, end: false, fin: false };
+      order.forEach(function (ab) { var m = inst[ab].measures[bi]; if (m && m.bars) { bb.start = bb.start || m.bars.start; bb.end = bb.end || m.bars.end; bb.fin = bb.fin || m.bars.fin; } });
+      bars.push(bb);
+    }
     var piece = {
+      bars: bars,
       percussion: true, title: title || 'Batería', composer: '', subtitle: '', measureCount: nMeas, warnings: warnings, lyricChunks: [],
       instruments: order.map(function (ab) { return inst[ab]; }), time: time, lens: lens, mStart: mStart, totalTicks: t,
       build: function (meta) { return build(piece, meta || {}); }
@@ -6093,9 +6100,17 @@ var PERCB = (function () {
 
   // un compás de una línea: notas y silencios
   function readMeasure(c, I, expected, line, col, warn) {
-    if (c.length === 1 && c[0] === REPEAT) return { repeat: true, len: expected };
+    var bars = { start: false, end: false, fin: false };
+    // signos de repetición: «<7» al comienzo, «<2» al final; y la doble barra final «<K»
+    while (c.length >= 2 && c[0] === REP_START[0] && c[1] === REP_START[1]) { bars.start = true; c = c.slice(2); col += 2; }
+    for (var guard = 0; guard < 3 && c.length >= 2; guard++) {
+      var a2 = c[c.length - 2], b2 = c[c.length - 1];
+      if (a2 === REP_END[0] && b2 === REP_END[1]) { bars.end = true; c = c.slice(0, -2); }
+      else if (a2 === FINAL[0] && b2 === FINAL[1]) { bars.fin = true; c = c.slice(0, -2); }
+      else break;
+    }
+    if (c.length === 1 && c[0] === REPEAT) return { repeat: true, len: expected, bars: bars };
     var items = [], k = 0, prev = I.prevDiat;
-    if (c.length >= 2 && c[c.length - 2] === FINAL[0] && c[c.length - 1] === FINAL[1]) c = c.slice(0, -2);
     var oct = null, tripLeft = 0;
     while (k < c.length) {
       var d = c[k];
@@ -6129,55 +6144,91 @@ var PERCB = (function () {
       k++;
     }
     I.prevDiat = prev;
-    // valores: grandes o pequeños, según lo que complete el compás
-    function sum(small) { return items.reduce(function (a, x) { return a + val(x, small); }, 0); }
-    function val(x, small) { var b = (small && small(x) ? SMALL : BIG)[x.cls]; return Math.round(b * (2 - Math.pow(0.5, x.dots)) * (x.trip ? 2 / 3 : 1)); }
-    var choice = null;
-    if (sum(null) > expected) {
-      // notas repetidas: dos cabezas iguales en un mismo acorde del original se exportan a veces como dos notas seguidas
-      var removed = [], runs = [];
-      for (var q = 1; q < items.length; q++) {
-        var x1 = items[q - 1], x2 = items[q];
-        if (x1.note && x2.note && x1.step === x2.step && x1.oct === x2.oct && x1.cls === x2.cls && x1.dots === x2.dots) {
-          if (runs.length && runs[runs.length - 1].end === q - 1) runs[runs.length - 1].end = q; else runs.push({ start: q - 1, end: q });
+    // valores: cada signo vale una figura grande (redonda a corchea) o pequeña (semicorchea a garrapatea);
+    // en un grupo, la primera nota lleva su valor y las siguientes se escriben como corcheas (agrupación braille)
+    function tv(x, t) { return Math.round(TPQ * 4 / Math.pow(2, t) * (2 - Math.pow(0.5, x.dots)) * (x.trip ? 2 / 3 : 1)); }
+    function solve(list) {
+      var n = list.length, res = new Array(n), grp = new Array(n), nodes = 0;
+      function rec(i, acc, gt) {
+        if (acc > expected || ++nodes > 300000) return false;
+        if (i === n) return acc === expected;
+        var x = list[i], opts = [];
+        if (gt !== null && x.note && x.cls === 3 && !x.dots && !x.trip) opts.push({ t: gt, g: true });
+        opts.push({ t: x.cls }, { t: x.cls + 4 });
+        for (var o = 0; o < opts.length; o++) {
+          var t = opts[o].t;
+          res[i] = t; grp[i] = !!opts[o].g;
+          var ng = opts[o].g ? gt : (x.note && t >= 4 && !x.dots ? t : null);
+          if (rec(i + 1, acc + tv(x, t), ng)) return true;
         }
+        return false;
       }
-      // se quita una nota de cada grupo de notas iguales, empezando por el primero, hasta que el compás cuadre
-      for (var r = runs.length - 1; r >= 0; r--) runs[r].x = items[runs[r].start + 1];
-      runs.sort(function (a2, b2) { return (b2.end - b2.start) - (a2.end - a2.start) || a2.start - b2.start; }); // primero los grupos más largos
-      runs.some(function (rn) { if (sum(null) <= expected) return true; removed.push(rn.x); items.splice(items.indexOf(rn.x), 1); return false; });
-      if (removed.length && sum(null) === expected) warn(line, col, 'En el compás de ' + I.name + (removed.length === 1 ? ' sobraba una nota repetida' : ' sobraban ' + removed.length + ' notas repetidas') + ' (en el original suele ser la misma nota escrita dos veces en un acorde); se ' + (removed.length === 1 ? 'quitó' : 'quitaron') + '.');
-      else if (removed.length) { removed.reverse().forEach(function (x) { var at = items.indexOf(items.filter(function (y) { return y.col > x.col; })[0]); items.splice(at < 0 ? items.length : at, 0, x); }); }
+      return rec(0, 0, null) ? { types: res, grouped: grp } : null;
     }
-    if (sum(null) > expected) {
+    function same(a, b) { return a.note === b.note && a.cls === b.cls && a.dots === b.dots && (!a.note || (a.step === b.step && a.oct === b.oct)); }
+    var sol = solve(items);
+    if (!sol) {
+      // notas repetidas: un mismo golpe escrito dos veces en el original (en un acorde o en otra voz)
+      // se exporta a veces como dos notas o dos grupos seguidos; se quita la copia
+      var removed = [];
+      for (var round = 0; round < 4 && !sol; round++) {
+        var found = null;
+        for (var kk = Math.floor(items.length / 2); kk >= 1 && !found; kk--) {
+          var cands = [];
+          for (var st = 0; st + 2 * kk <= items.length; st++) {
+            var ok = true, hasNote = false;
+            for (var q = 0; q < kk && ok; q++) { ok = same(items[st + q], items[st + kk + q]); if (items[st + q].note) hasNote = true; }
+            if (!ok || !hasNote) continue;
+            var run = 2; while (st + (run + 1) * kk <= items.length) { var ok2 = true; for (var q2 = 0; q2 < kk && ok2; q2++) ok2 = same(items[st + q2], items[st + run * kk + q2]); if (!ok2) break; run++; }
+            cands.push({ st: st, run: run });
+          }
+          cands.sort(function (a, b) { return b.run - a.run || a.st - b.st; });
+          for (var ci = 0; ci < cands.length && !found; ci++) {
+            var trial = items.slice(); trial.splice(cands[ci].st + kk, kk);
+            if (solve(trial)) found = { st: cands[ci].st + kk, k: kk };
+          }
+          if (!found && kk === 1 && cands.length) found = { st: cands[0].st + 1, k: 1, partial: true };
+        }
+        if (!found) break;
+        removed = removed.concat(items.splice(found.st, found.k));
+        sol = solve(items);
+      }
+      if (sol && removed.length) {
+        var nn = removed.filter(function (x) { return x.note; }).length;
+        warn(line, col, 'En el compás de ' + I.name + (nn === 1 ? ' sobraba una nota repetida' : ' sobraban ' + nn + ' notas repetidas') + ' (en el original suele ser el mismo golpe escrito dos veces, en un acorde o en otra voz); se ' + (nn === 1 ? 'quitó' : 'quitaron') + '.');
+      } else if (removed.length) {
+        removed.forEach(function (x) { var at = items.indexOf(items.filter(function (y) { return y.col > x.col; })[0]); items.splice(at < 0 ? items.length : at, 0, x); });
+      }
+    }
+    if (!sol) {
       // tresillos sin su signo: grupos de tres notas iguales seguidas
-      for (var g = 0; g + 2 < items.length && sum(null) > expected; g++) {
+      for (var g = 0; g + 2 < items.length; g++) {
         var a = items[g], b = items[g + 1], cc = items[g + 2];
         if (a.note && b.note && cc.note && !a.trip && !b.trip && !cc.trip && a.cls === b.cls && b.cls === cc.cls && !a.dots && !b.dots && !cc.dots) {
           a.trip = b.trip = cc.trip = a.guessed = b.guessed = cc.guessed = true; g += 2;
         }
       }
-      if (sum(null) === expected && items.some(function (x) { return x.guessed; })) warn(line, col, 'En el compás de ' + I.name + ' faltan los signos de tresillo; se leyeron como tresillos los grupos de tres notas iguales.');
+      sol = items.some(function (x) { return x.guessed; }) ? solve(items) : null;
+      if (sol) warn(line, col, 'En el compás de ' + I.name + ' faltan los signos de tresillo; se leyeron como tresillos los grupos de tres notas iguales.');
       else items.forEach(function (x) { if (x.guessed) { x.trip = false; x.guessed = false; } });
     }
-    if (sum(null) !== expected) {
-      [function (x) { return x.cls === 0; }, function (x) { return x.cls <= 1; }, function (x) { return true; }].some(function (f) { if (sum(f) === expected) { choice = f; return true; } return false; });
-      if (!choice && items.length === 1 && items[0].rest && items[0].cls === 0) { /* silencio de compás */ }
-      else if (!choice) warn(line, col, 'El compás de ' + I.name + ' no suma lo que indica el compás (' + fmtTicks(sum(null)) + ' en vez de ' + fmtTicks(expected) + ').');
-    }
+    var whole = !sol && items.length === 1 && items[0].rest && items[0].cls === 0; // silencio de compás
+    if (!sol && !whole) warn(line, col, 'El compás de ' + I.name + ' no suma lo que indica el compás (' + fmtTicks(items.reduce(function (a3, x) { return a3 + tv(x, x.cls); }, 0)) + ' en vez de ' + fmtTicks(expected) + ').');
     var on = 0;
-    items.forEach(function (x) {
-      x.ticks = items.length === 1 && x.rest && x.cls === 0 && !choice ? expected : val(x, choice);
-      x.small = !!(choice && choice(x));
+    items.forEach(function (x, xi) {
+      x.type = sol ? sol.types[xi] : x.cls;
+      x.grouped = sol ? sol.grouped[xi] : false;
+      x.ticks = whole ? expected : tv(x, x.type);
+      x.small = x.type >= 4;
       x.on = on; on += x.ticks;
     });
-    return { items: items, len: Math.max(on, expected), rest: items.every(function (x) { return x.rest; }) };
+    return { items: items, len: Math.max(on, expected), rest: items.every(function (x) { return x.rest; }), bars: bars };
   }
   function dotsName(d) { var s = ''; for (var b = 0; b < 6; b++) if (d & (1 << b)) s += (b + 1); return s || '0'; }
   function fmtTicks(t) { return (t / TPQ) + ' negras'; }
 
   // ---------------------------------------------------------------- pieza → MusicXML, lectura por compases y sonido
-  function typeOf(x) { return x.cls + (x.small ? 4 : 0); }
+  function typeOf(x) { return x.type !== undefined ? x.type : x.cls + (x.small ? 4 : 0); }
   function build(piece, meta) {
     var I = piece.instruments, real = piece.real, DIV = TPQ;
     var title = meta.title || piece.title;
@@ -6198,7 +6249,9 @@ var PERCB = (function () {
     var desc = [], play = [];
     for (var mi = 0; mi < piece.measureCount; mi++) {
       var len = piece.lens[mi];
+      var BB = piece.bars ? piece.bars[mi] : {};
       X.push('    <measure number="' + (mi + 1) + '">');
+      if (BB.start) X.push('      <barline location="left"><bar-style>heavy-light</bar-style><repeat direction="forward"/></barline>');
       if (mi === 0) X.push('      <attributes><divisions>' + DIV + '</divisions><key><fifths>0</fifths></key><time><beats>' + piece.time.beats + '</beats><beat-type>' + piece.time.type + '</beat-type></time><clef><sign>percussion</sign></clef></attributes>');
       var parts = [];
       // dos voces: manos (arriba) y pies (abajo)
@@ -6241,16 +6294,19 @@ var PERCB = (function () {
         if (cur < len) rest(len);
         pos = len;
       });
+      if (BB.end) X.push('      <barline location="right"><bar-style>light-heavy</bar-style><repeat direction="backward"/></barline>');
       X.push('    </measure>');
       // lectura
+      if (BB.start) parts.push({ label: 'Repetición', text: 'comienza aquí' });
       I.forEach(function (x) {
         var m = x.measures[mi]; if (!m) return;
         var txt = m.repeat ? 'repite el compás anterior' : real(m).rest ? 'silencio' : describe(real(m).items);
         parts.push({ label: x.name, text: txt });
       });
+      if (BB.end) parts.push({ label: 'Repetición', text: 'se repite desde el comienzo de la repetición' });
       desc.push({ n: mi + 1, parts: parts });
     }
-    X[X.length - 1] = X[X.length - 1].replace('</measure>', '<barline location="right"><bar-style>light-heavy</bar-style></barline></measure>');
+    if (!(piece.bars && piece.bars[piece.measureCount - 1].end)) X[X.length - 1] = X[X.length - 1].replace('</measure>', '<barline location="right"><bar-style>light-heavy</bar-style></barline></measure>');
     X.push('  </part>', '</score-partwise>');
     return { xml: X.join('\n'), desc: desc, play: play, mStart: piece.mStart, totalTicks: piece.totalTicks, title: title };
   }
@@ -6339,28 +6395,47 @@ var PERCB = (function () {
         if (!hits.length) { cells = [13]; key = 'rest'; }
         else {
           cells = []; var cur = 0, prev = null, trip = 0;
+          // figura de cada golpe
+          var plan = [], c0 = 0;
           hits.forEach(function (h, k) {
-            if (h.on < cur) return;
-            if (h.on > cur) cells = cells.concat(restCells(h.on - cur)), cur = h.on;
+            if (h.on < c0) return;
             var next = k + 1 < hits.length ? hits[k + 1].on : len;
             var dur = Math.min(h.dur, next - h.on);
-            var sp = durParts(dur)[0] || { t: dur, type: 'eighth', dots: 0 };
+            var sp0 = durParts(dur)[0] || { t: dur, type: 'eighth', dots: 0 };
+            plan.push({ h: h, sp: sp0 }); c0 = h.on + sp0.t;
+          });
+          // agrupación braille: semicorcheas (o figuras menores) que llenan un tiempo: la primera con su valor, las demás como corcheas
+          var beat = (m.time && m.time.type === 8 && m.time.beats % 3 === 0 && m.time.beats > 3) ? TPQ * 1.5 : TPQ * 4 / (m.time ? m.time.type : 4);
+          for (var pi = 0; pi < plan.length; pi++) {
+            var P = plan[pi], ty = TYPE_MX.indexOf(P.sp.type);
+            if (ty < 4 || P.sp.dots || P.sp.trip || P.h.on % beat !== 0) continue;
+            var pj = pi, end = P.h.on;
+            while (pj < plan.length && plan[pj].h.on === end && plan[pj].sp.type === P.sp.type && !plan[pj].sp.dots && !plan[pj].sp.trip && end < P.h.on + beat) { end += plan[pj].sp.t; pj++; }
+            if (end === P.h.on + beat && pj - pi >= 3) { for (var gq = pi + 1; gq < pj; gq++) plan[gq].grouped = true; pi = pj - 1; }
+          }
+          plan.forEach(function (P) {
+            var h = P.h, sp = P.sp;
+            if (h.on > cur) cells = cells.concat(restCells(h.on - cur)), cur = h.on;
             if (sp.trip) { if (trip % 3 === 0) cells.push(6); trip++; }
             var diat = h.oct * 7 + h.step;
             if (prev === null || Math.abs(diat - prev) > 4 || (Math.abs(diat - prev) > 2 && Math.floor(diat / 7) !== Math.floor(prev / 7))) cells.push(OCT_DOTS[h.oct] || 16);
-            cells.push(noteCell(h.step, sp));
+            cells.push(noteCell(h.step, P.grouped ? { type: 'eighth' } : sp));
             if (sp.dots) cells.push(DOT3);
             prev = diat; cur = h.on + sp.t;
           });
           if (cur < len) cells = cells.concat(restCells(len - cur));
           key = cells.join(',');
         }
-        if (key === prevKey && key !== 'rest') I.cells.push({ cells: [REPEAT], key: key });
-        else I.cells.push({ cells: cells, key: key });
+        var repL = m.barLeft === 'repeat', repR = m.barRight === 'repeat';
+        if (key === prevKey && key !== 'rest' && !repL && !(part.measures[mi - 1] && part.measures[mi - 1].barRight === 'repeat')) cells = [REPEAT];
+        if (repL) cells = REP_START.concat(cells);
+        if (repR) cells = cells.concat(REP_END);
+        I.cells.push({ cells: cells, key: key });
         prevKey = key;
       }
-      // la doble barra final
-      var lastM = I.cells[nMeas - 1]; if (lastM) lastM.cells = lastM.cells.concat(FINAL);
+      // la doble barra final (si el último compás no termina con un signo de repetición)
+      var lastM = I.cells[nMeas - 1], lm = part.measures[nMeas - 1];
+      if (lastM && !(lm && lm.barRight === 'repeat')) lastM.cells = lastM.cells.concat(FINAL);
     });
     // líneas de la página
     var out = [];
@@ -6386,6 +6461,7 @@ var PERCB = (function () {
       var cols = [], width = pre;
       while (mi + cols.length < nMeas) {
         var k = mi + cols.length;
+        if (cols.length && part.measures[k].barLeft === 'repeat') break; // cada repetición empieza un sistema nuevo
         var cw = Math.max.apply(null, list.map(function (I) { return I.cells[k].cells.length; }));
         if (cols.length && width + cw + (cols.length ? 1 : 0) > W) break;
         cols.push(cw); width += cw + (cols.length > 1 ? 1 : 0);
