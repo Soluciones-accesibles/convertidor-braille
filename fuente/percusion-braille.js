@@ -617,5 +617,50 @@ var PERCB = (function () {
     return out;
   }
 
-  return { detect: detect, parse: parse, render: render };
+  // ---------------------------------------------------------------- revisión: el mismo golpe (o la misma nota) escrito dos veces a la vez
+  // pasa al copiar y pegar, o al escribir en otra voz sin ver lo que ya había: suena doble y BrailleScore lo escribe dos veces
+  function lint(score) {
+    var out = [], NOTE = ['do', 're', 'mi', 'fa', 'sol', 'la', 'si'];
+    function when(m, onset) {
+      var tp = m.time ? m.time.type : 4, b = onset / (m.divisions || 1) * tp / 4 + 1, w = Math.floor(b), f = Math.round((b - w) * 1000) / 1000;
+      return 'tiempo ' + w + (f === 0 ? '' : f === 0.5 ? ' y medio' : f === 0.25 ? ' y cuarto' : f === 0.75 ? ' y tres cuartos' : ' (+' + String(f).replace('.', ',') + ')');
+    }
+    score.parts.forEach(function (part) {
+      part.measures.forEach(function (m, mi) {
+        var seen = {}, rep = {};
+        m.events.forEach(function (e) {
+          if (e.kind !== 'note' || e.grace || e.cue) return;
+          e.pitches.forEach(function (q) {
+            if (q.tieStop) return;
+            var drum = part.percussion || q.unpitched;
+            var id = drum ? 'd' + DRUMS.of(q).midi : 'n' + q.step + ':' + (q.alter || 0) + ':' + q.oct;
+            var key = (drum ? '' : (e.staff || 1) + '|') + Math.round(e.onset * 1000 / (m.divisions || 1)) + '|' + id;
+            var v = ((e.voice || 1) - 1) % 4 + 1;
+            if (!seen[key]) { seen[key] = { voices: [v], e: e, q: q, drum: drum }; return; }
+            seen[key].voices.push(v); rep[key] = seen[key];
+          });
+        });
+        // un aviso por instrumento (o nota) y compás, con los tiempos
+        var groups = {};
+        Object.keys(rep).forEach(function (k) {
+          var r = rep[k], nm0 = r.drum ? (r.q.inst || DRUMS.of(r.q).name) : NOTE[r.q.step] + (r.q.alter > 0 ? ' sostenido' : r.q.alter < 0 ? ' bemol' : '') + ' ' + r.q.oct;
+          var vs = r.voices.slice().sort(), same = vs.every(function (x) { return x === vs[0]; });
+          var where = same ? 'dos veces en el mismo acorde (voz ' + vs[0] + ')' : 'en las voces ' + vs.filter(function (x, i) { return vs.indexOf(x) === i; }).join(' y ');
+          var g = nm0 + '|' + where;
+          (groups[g] = groups[g] || { name: nm0, where: where, at: [] }).at.push({ o: r.e.onset, t: when(m, r.e.onset) });
+        });
+        Object.keys(groups).forEach(function (g) {
+          var G = groups[g]; G.at.sort(function (a, b) { return a.o - b.o; });
+          // por tiempo: «tiempo 3 (4 golpes)»; si es un solo golpe en el tiempo, su lugar exacto
+          var byBeat = [], idx = {};
+          G.at.forEach(function (x) { var bt = x.t.replace(/^tiempo (\d+).*$/, '$1'); if (idx[bt] === undefined) { idx[bt] = byBeat.length; byBeat.push({ bt: bt, n: 0, t: x.t }); } byBeat[idx[bt]].n++; });
+          var ts = byBeat.map(function (x) { return x.n > 1 ? 'tiempo ' + x.bt + ' (' + x.n + ' golpes)' : x.t; });
+          out.push({ measure: mi + 1, part: part.name, msg: 'Compás ' + (m.number || mi + 1) + (score.parts.length > 1 && part.name ? ' (' + part.name + ')' : '') + ': ' + G.name + ' está escrito ' + G.where + ', en ' + (ts.length > 1 ? 'los tiempos: ' + ts.slice(0, -1).join(', ') + ' y ' + ts[ts.length - 1] : 'el ' + ts[0]) + '. Suena doble; conviene borrar la copia.' });
+        });
+      });
+    });
+    return out;
+  }
+
+  return { detect: detect, parse: parse, render: render, lint: lint };
 })();
