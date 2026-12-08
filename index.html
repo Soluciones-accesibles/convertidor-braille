@@ -262,6 +262,8 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
           <li role="separator"></li>
           <li role="none"><button role="menuitem" tabindex="-1" data-cmd="volUp" aria-keyshortcuts="Control+Shift+ArrowUp"><span class="chk"></span><span id="volLbl">Subir el volumen (100 %)</span><span class="sc">Ctrl+Mayús+Arriba</span></button></li>
           <li role="none"><button role="menuitem" tabindex="-1" data-cmd="volDown" aria-keyshortcuts="Control+Shift+ArrowDown"><span class="chk"></span>Bajar el volumen<span class="sc">Ctrl+Mayús+Abajo</span></button></li>
+          <li role="none"><button role="menuitem" tabindex="-1" data-cmd="tempoUp" aria-keyshortcuts="Control+Shift+ArrowRight"><span class="chk"></span>Más rápido<span class="sc">Ctrl+Mayús+Derecha</span></button></li>
+          <li role="none"><button role="menuitem" tabindex="-1" data-cmd="tempoDown" aria-keyshortcuts="Control+Shift+ArrowLeft"><span class="chk"></span>Más lento<span class="sc">Ctrl+Mayús+Izquierda</span></button></li>
           <li role="none"><button role="menuitem" tabindex="-1" data-cmd="soundTest" ><span class="chk"></span>Probar el sonido</button></li>
           <li role="separator"></li>
           <li role="none"><button role="menuitemradio" tabindex="-1" data-cmd="soundPiano" aria-checked="false"><span class="chk"></span>Sonido: piano de cola</button></li>
@@ -404,6 +406,7 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
           <tr><td>Mayúsculas + F5 o Escape</td><td>Detener la reproducción</td></tr>
           <tr><td>Control + Mayúsculas + L</td><td>Braille en puntos para la línea braille, o con los caracteres del archivo</td></tr>
           <tr><td>Control + Mayúsculas + flecha arriba / abajo</td><td>Subir o bajar el volumen de la reproducción (de 10 a 200 %)</td></tr>
+          <tr><td>Control + Mayúsculas + flecha derecha / izquierda</td><td>Mientras suena o en pausa: más rápido o más lento, de 5 en 5 negras por minuto (de 30 a 240). Sin reproducir, seleccionan palabras como siempre; el tempo se cambia en Reproducir › Tempo.</td></tr>
           <tr><td>Control + Mayúsculas + P</td><td>Decir los puntos al mover el cursor (para quien no usa línea braille)</td></tr>
           <tr><td>Control + Mayúsculas + C</td><td>Fondo oscuro y letras blancas</td></tr>
           <tr><td>Control + Más / Control + Menos</td><td>Aumentar o reducir el zoom (de 100 a 200 %)</td></tr>
@@ -7863,7 +7866,7 @@ var PIANO = (function () {
     voices.forEach(function (o) { try { o.stop(); } catch (e) {} }); voices = [];
     if (timer) { clearInterval(timer); timer = null; }
     if (ctx && ctx.state === 'suspended') { try { ctx.resume(); } catch (e) {} }
-    playState = 'idle'; setPlayLabel();
+    playState = 'idle'; setPlayLabel(); retempo = null;
     var cur = document.querySelector('ol.measures li[aria-current]'); if (cur) cur.removeAttribute('aria-current');
   }
   function drumHit(midi, start, out) {
@@ -7892,7 +7895,13 @@ var PIANO = (function () {
     else if (midi === 80 || midi === 81) tone(4000, 3990, 0.6, 0.3);
     else noise('bandpass', 2500, 0.12, 0.8);
   }
-  var playFrom = 1, pianoWait = false;
+  var playFrom = 1, pianoWait = false, retempo = null;
+  function changeTempo(step, exact) {
+    var k = exact || Math.max(30, Math.min(240, (Math.round((+prefs.tempo || 96) / 5) * 5) + step));
+    prefs.tempo = k; savePrefs(); syncMenus();
+    if (retempo && playState !== 'idle') retempo(k);
+    announce('Tempo ' + k + (k === 240 ? ', el máximo.' : k === 30 ? ', el mínimo.' : '.'));
+  }
   function outBus() { // todo el sonido pasa por aquí: el volumen cambia también mientras suena
     if (!ctx.__vol) { ctx.__vol = ctx.createGain(); var lim = ctx.createDynamicsCompressor(); lim.threshold.value = -3; lim.ratio.value = 20; ctx.__vol.connect(lim); lim.connect(ctx.destination); } // el limitador evita que el volumen alto distorsione
     ctx.__vol.gain.setTargetAtTime(Math.max(0.1, Math.min(2, (+prefs.volume || 100) / 100)), ctx.currentTime, 0.02);
@@ -7954,7 +7963,11 @@ var PIANO = (function () {
     var bpm = Math.min(240, Math.max(30, +prefs.tempo || 96));
     var from = Math.min(cur.mStart.length, Math.max(1, playFrom));
     var off = cur.mStart[from - 1] || 0;
-    var secPerTick = 60 / bpm / 192, t0 = ctx.currentTime + 0.15;
+    var secPerTick = 60 / bpm / 192, t0 = ctx.currentTime + 0.15, marks, end;
+    function setMarks() {
+      marks = cur.mStart.map(function (st, k) { return { t: t0 + (st - off) * secPerTick, m: k + 1 }; }).filter(function (x) { return x.m >= from; });
+      end = t0 + (cur.totalTicks - off) * secPerTick;
+    }
     var bus = outBus();
     var master = ctx.createGain(); master.gain.value = 0.18; master.connect(bus);
     var pianoOut = null;
@@ -7982,9 +7995,15 @@ var PIANO = (function () {
       }
       if (voices.length > 400) { var nowT = ctx.currentTime; voices = voices.filter(function (v) { return !(v.__end < nowT); }); }
     }
-    scheduleAhead();
-    var marks = cur.mStart.map(function (st, k) { return { t: t0 + (st - off) * secPerTick, m: k + 1 }; }).filter(function (x) { return x.m >= from; });
-    var end = t0 + (cur.totalTicks - off) * secPerTick;
+    scheduleAhead(); setMarks();
+    // cambio de tempo mientras suena: se sigue desde el punto actual con la nueva velocidad
+    retempo = function (k) {
+      var now = ctx.currentTime, tick = Math.max(off, off + (now - t0) / secPerTick);
+      voices.forEach(function (o) { try { o.stop(now + 0.03); } catch (e) {} }); voices = [];
+      bpm = k; secPerTick = 60 / bpm / 192; t0 = now + 0.05; off = tick;
+      qi = 0; while (qi < queue.length && queue[qi].t < tick - 1e-6) qi++;
+      setMarks(); scheduleAhead();
+    };
     playState = 'playing'; setPlayLabel();
     announce('Reproduciendo desde el compás ' + from + ' a ' + bpm + ' negras por minuto.');
     var shown = 0;
@@ -8218,6 +8237,7 @@ var PIANO = (function () {
     showXml: function () { toggle('showXml', 'Se muestra el código MusicXML.', 'Se ocultó el código MusicXML.'); renderXml(); },
     play: function () { if (!need('score')) return; togglePlay(); },
     soundPiano: function () { prefs.sound = 'piano'; savePrefs(); syncMenus(); announce('Sonido: piano de cola.'); PIANO.load().catch(function () { prefs.sound = 'synth'; savePrefs(); syncMenus(); announce('No se pudo cargar el piano; se usa el sintetizador.'); }); },
+    tempoUp: function () { changeTempo(5); }, tempoDown: function () { changeTempo(-5); },
     volUp: function () { setVolume(10); }, volDown: function () { setVolume(-10); }, soundTest: soundTest,
     soundSynth: function () { prefs.sound = 'synth'; savePrefs(); syncMenus(); announce('Sonido: sintetizador.'); },
     stop: function () { if (playState === 'idle') { announce('No se está reproduciendo nada.'); return; } stopPlay(); announce('Reproducción detenida.'); },
@@ -8226,7 +8246,7 @@ var PIANO = (function () {
       askNumber('Reproducir desde el compás', 'Compás (1 a ' + n + ')', playFrom, 1, n, '', function (k) { playFrom = k; syncMenus(); announce('La reproducción empezará en el compás ' + k + '.'); });
     },
     tempo: function () {
-      askNumber('Tempo', 'Negras por minuto (30 a 240)', prefs.tempo, 30, 240, 'Se usa al reproducir, y al exportar MIDI o audio si la partitura no indica su tempo.', function (k) { prefs.tempo = k; savePrefs(); syncMenus(); announce('Tempo ' + k + ' negras por minuto.'); });
+      askNumber('Tempo', 'Negras por minuto (30 a 240)', prefs.tempo, 30, 240, 'Se usa al reproducir, y al exportar MIDI o audio si la partitura no indica su tempo.', function (k) { changeTempo(0, k); });
     },
     helpUse: function () { openHelp('hUse'); }, helpKeys: function () { openHelp('hKeys'); }, helpSigns: function () { openHelp('hSigns'); }, helpAbout: function () { openHelp('hAbout'); }
   };
@@ -8329,6 +8349,7 @@ var PIANO = (function () {
       if (e.shiftKey && e.code === 'KeyD') { e.preventDefault(); runCmd('meta'); return; }
       if (e.shiftKey && e.code === 'KeyL') { e.preventDefault(); runCmd('dots'); return; }
       if (e.shiftKey && e.code === 'KeyP') { e.preventDefault(); runCmd('sayDots'); return; }
+      if (e.shiftKey && (e.key === 'ArrowRight' || e.key === 'ArrowLeft') && playState !== 'idle') { e.preventDefault(); changeTempo(e.key === 'ArrowRight' ? 5 : -5); return; }
       if (e.shiftKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); setVolume(e.key === 'ArrowUp' ? 10 : -10); return; }
       if (e.shiftKey) return;
       if (e.key === '+' || e.key === '=' || e.code === 'NumpadAdd') { e.preventDefault(); setZoom(1); return; }
