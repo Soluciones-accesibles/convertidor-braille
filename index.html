@@ -233,24 +233,30 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
               <li role="none"><button role="menuitemradio" tabindex="-1" data-cmd="pageCustom" aria-checked="false"><span class="chk"></span><span id="pageCustomLbl">Personalizada…</span></button></li>
             </ul>
           </li>
-          <li role="separator"></li>
-          <li role="none"><button role="menuitemcheckbox" tabindex="-1" data-cmd="optLyrics" aria-checked="true"><span class="chk"></span>Incluir la letra de las obras vocales</button></li>
-          <li role="none"><button role="menuitemcheckbox" tabindex="-1" data-cmd="optHairpins" aria-checked="true"><span class="chk"></span>Incluir los reguladores</button></li>
-          <li role="none"><button role="menuitemcheckbox" tabindex="-1" data-cmd="optNumbers" aria-checked="true"><span class="chk"></span><span id="numLbl">Números de compás al comienzo de cada grupo</span></button></li>
-          <li role="separator"></li>
-          <li role="none"><button role="menuitemradio" tabindex="-1" data-cmd="clefsNone" aria-checked="false"><span class="chk"></span>Claves: no escribirlas</button></li>
-          <li role="none"><button role="menuitemradio" tabindex="-1" data-cmd="clefsStart" aria-checked="false"><span class="chk"></span>Claves: al comienzo de cada parte y en los cambios</button></li>
-          <li role="separator"></li>
-          <li role="none"><button role="menuitemcheckbox" tabindex="-1" data-cmd="optFacsimile" aria-checked="false"><span class="chk"></span>Copia facsimilar (sistemas, páginas y claves de la tinta)</button></li>
-          <li role="none" class="hassub"><button role="menuitem" tabindex="-1" aria-haspopup="menu" aria-expanded="false" data-sub="subRead"><span class="chk"></span>Lectura de archivos braille<span class="sc" aria-hidden="true">▸</span></button>
-            <ul class="menu sub" role="menu" id="subRead" aria-label="Lectura de archivos braille" hidden>
-              <li role="none"><button role="menuitemradio" tabindex="-1" data-cmd="intAuto" aria-checked="false"><span class="chk"></span>Intervalos de los acordes: según la mano</button></li>
-              <li role="none"><button role="menuitemradio" tabindex="-1" data-cmd="intDown" aria-checked="false"><span class="chk"></span>Intervalos de los acordes: siempre hacia abajo</button></li>
-              <li role="none"><button role="menuitemradio" tabindex="-1" data-cmd="intUp" aria-checked="false"><span class="chk"></span>Intervalos de los acordes: siempre hacia arriba</button></li>
-              <li role="separator"></li>
-              <li role="none"><button role="menuitemcheckbox" tabindex="-1" data-cmd="bookmode" aria-checked="false"><span class="chk"></span>Modo libro (texto con ejemplos musicales)</button></li>
+          <li role="none" class="hassub"><button role="menuitem" tabindex="-1" aria-haspopup="menu" aria-expanded="false" data-sub="subContent"><span class="chk"></span>Qué incluir<span class="sc" aria-hidden="true">▸</span></button>
+            <ul class="menu sub" role="menu" id="subContent" aria-label="Qué incluir" hidden>
+              <li role="none"><button role="menuitemcheckbox" tabindex="-1" data-cmd="optLyrics" aria-checked="true"><span class="chk"></span>La letra de las obras vocales</button></li>
+              <li role="none"><button role="menuitemcheckbox" tabindex="-1" data-cmd="optHairpins" aria-checked="true"><span class="chk"></span>Los reguladores</button></li>
+              <li role="none"><button role="menuitemcheckbox" tabindex="-1" data-cmd="optNumbers" aria-checked="true"><span class="chk"></span><span id="numLbl">Los números de compás al comienzo de cada grupo</span></button></li>
             </ul>
           </li>
+          <li role="none" class="hassub"><button role="menuitem" tabindex="-1" aria-haspopup="menu" aria-expanded="false" data-sub="subClefs"><span class="chk"></span>Claves<span class="sc" aria-hidden="true">▸</span></button>
+            <ul class="menu sub" role="menu" id="subClefs" aria-label="Claves" hidden>
+              <li role="none"><button role="menuitemradio" tabindex="-1" data-cmd="clefsNone" aria-checked="false"><span class="chk"></span>No escribirlas</button></li>
+              <li role="none"><button role="menuitemradio" tabindex="-1" data-cmd="clefsStart" aria-checked="false"><span class="chk"></span>Al comienzo de cada parte y en los cambios</button></li>
+            </ul>
+          </li>
+          <li role="separator"></li>
+          <li role="none"><button role="menuitemcheckbox" tabindex="-1" data-cmd="optFacsimile" aria-checked="false"><span class="chk"></span>Copia facsimilar (sistemas, páginas y claves de la tinta)</button></li>
+          <li role="separator"></li>
+          <li role="none" class="hassub"><button role="menuitem" tabindex="-1" aria-haspopup="menu" aria-expanded="false" data-sub="subInt"><span class="chk"></span>Intervalos de los acordes, al leer braille<span class="sc" aria-hidden="true">▸</span></button>
+            <ul class="menu sub" role="menu" id="subInt" aria-label="Intervalos de los acordes, al leer braille" hidden>
+              <li role="none"><button role="menuitemradio" tabindex="-1" data-cmd="intAuto" aria-checked="false"><span class="chk"></span>Según la mano</button></li>
+              <li role="none"><button role="menuitemradio" tabindex="-1" data-cmd="intDown" aria-checked="false"><span class="chk"></span>Siempre hacia abajo</button></li>
+              <li role="none"><button role="menuitemradio" tabindex="-1" data-cmd="intUp" aria-checked="false"><span class="chk"></span>Siempre hacia arriba</button></li>
+            </ul>
+          </li>
+          <li role="none"><button role="menuitemcheckbox" tabindex="-1" data-cmd="bookmode" aria-checked="false"><span class="chk"></span>Modo libro (texto con ejemplos musicales)</button></li>
         </ul>
       </li>
       <li role="none"><button class="mb" role="menuitem" id="mbView" aria-haspopup="menu" aria-expanded="false" aria-controls="mView" aria-keyshortcuts="Alt+V" tabindex="-1"><span><u>V</u>er</span></button>
@@ -398,7 +404,7 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
         <li><b>Revisar:</b> la línea de estado dice cuántos compases tiene y si hay avisos. La lectura por compases cuenta las notas de cada compás. F8 lleva al aviso siguiente y Mayúsculas + F8 al anterior; si el aviso tiene un lugar en el braille, el cursor queda ahí.</li>
         <li><b>Corregir:</b> el braille de la hoja se puede editar con el teclado (o con la escritura de seis teclas de Edición). Control + Intro vuelve a convertir. Si la partitura vino en tinta y se corrige el braille, desde ese momento manda el braille corregido.</li>
         <li><b>Completar los datos:</b> Edición › Datos de la partitura (Control + Mayúsculas + D) pone el título, el compositor y otros datos que falten en el archivo.</li>
-        <li><b>Formato:</b> primero la norma (Manual Internacional de Musicografía Braille con archivos .bra en braille español, o BANA 2015 con archivos .brf); el submenú Tamaño de página; qué se incluye (letra, reguladores, números de compás); las claves; la copia facsimilar; y el submenú Lectura de archivos braille, con la dirección de los intervalos de los acordes y el modo libro, que solo afectan a la lectura de un .bra o .brf abierto. Los submenús se abren con flecha derecha o Intro y se cierran con flecha izquierda o Escape.</li>
+        <li><b>Formato:</b> primero la norma (Manual Internacional de Musicografía Braille con archivos .bra en braille español, o BANA 2015 con archivos .brf); los submenús Tamaño de página, Qué incluir (la letra, los reguladores y los números de compás) y Claves; la copia facsimilar; el submenú Intervalos de los acordes, que indica cómo leer los acordes de un .bra o .brf abierto; y el modo libro, para leer libros braille con texto y ejemplos musicales. Los submenús se abren con flecha derecha o Intro y se cierran con flecha izquierda o Escape.</li>
         <li><b>Claves:</b> la copia facsimilar las lleva siempre, en cada sistema, como la tinta. En las partituras comunes, en Formato se elige no escribirlas o escribirlas al comienzo de cada parte y en cada cambio de clave, según la tabla 2 del Manual Internacional (también las claves en otras líneas y con 8 o 15). En braille no determinan la altura de las notas, pero ayudan a entender la partitura en tinta.</li>
         <li><b>Copia facsimilar:</b> Formato › Copia facsimilar respeta la disposición de la tinta: cada sistema de la partitura impresa empieza una sección en braille, con la clave de cada pentagrama al comienzo (y los cambios de clave donde ocurren), y antes de cada página impresa va una línea de puntos 3 6 con el número de esa página a la derecha. Necesita los saltos de sistema de la tinta: los traen los MusicXML exportados por MuseScore, Finale o Sibelius, y los archivos de MuseScore con saltos de línea o de página. Los MIDI no los traen.</li>
         <li><b>Escuchar:</b> Control + Mayúsculas + R reproduce, pausa o continúa; Escape detiene. En el menú Reproducir se elige desde qué compás y el tempo.</li>
@@ -8553,7 +8559,7 @@ var PIANO = (function () {
     check('tableEs', curTable() === 'es'); check('tableAscii', curTable() === 'ascii');
     check('page4025', prefs.page === '40x25'); check('page3027', prefs.page === '30x27'); check('pageCustom', prefs.page === 'custom');
     $('pageCustomLbl').textContent = prefs.page === 'custom' ? 'Personalizada… (' + pageSize().w + ' × ' + pageSize().h + ')' : 'Personalizada…';
-    check('optLyrics', prefs.lyrics); check('optFacsimile', prefs.facsimile); check('clefsNone', prefs.clefs !== 'start'); check('clefsStart', prefs.clefs === 'start'); check('optNumbers', prefs.numbers && !onceNorm()); $('numLbl').textContent = onceNorm() ? 'Números de compás al comienzo de cada grupo (solo con BANA 2015)' : 'Números de compás al comienzo de cada grupo'; check('optHairpins', prefs.hairpins);
+    check('optLyrics', prefs.lyrics); check('optFacsimile', prefs.facsimile); check('clefsNone', prefs.clefs !== 'start'); check('clefsStart', prefs.clefs === 'start'); check('optNumbers', prefs.numbers && !onceNorm()); $('numLbl').textContent = onceNorm() ? 'Los números de compás al comienzo de cada grupo (solo con BANA 2015)' : 'Los números de compás al comienzo de cada grupo'; check('optHairpins', prefs.hairpins);
     check('intAuto', prefs.intervals === 'auto'); check('intDown', prefs.intervals === 'down'); check('intUp', prefs.intervals === 'up');
     check('bookmode', D.book); check('sixkey', prefs.sixkey);
     check('contrast', prefs.contrast); check('dots', prefs.dots); check('sayDots', prefs.sayDots); check('choirAah', prefs.choir !== 'ooh'); check('choirOoh', prefs.choir === 'ooh'); check('soundPiano', usePiano()); $('volLbl').textContent = 'Subir el volumen (' + (prefs.volume || 100) + ' %)'; check('soundSynth', !usePiano()); check('showMeasures', prefs.showMeasures); check('showInk', prefs.showInk); check('showXml', prefs.showXml);
