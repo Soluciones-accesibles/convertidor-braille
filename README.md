@@ -21,4 +21,5 @@ En desarrollo (`fuente/`): modo libro (separa texto y ejemplos musicales de un l
 Software libre bajo la licencia GNU GPL 3.0 (ver `LICENSE`). Desarrollado por Soluciones Accesibles.
 
 El sonido de piano es el Salamander Grand Piano V2 (Yamaha C5), grabado por Alexander Holm, licencia CC BY 3.0.
+Cuerdas, maderas, metales, arpa, timbales y percusión: VSCO 2 Community Edition (Versilian Studios), dominio público (CC0); órgano grabado por Simon Dalzell (Ivy Audio). Son las mismas grabaciones del Anotador Musical Braille.
 El sonido de guitarra clásica son muestras de «quartertone» (Freesound), tomadas de tonejs-instruments (Nicholaus Brosowsky), licencia CC BY 3.0.
