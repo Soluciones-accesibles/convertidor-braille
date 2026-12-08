@@ -147,6 +147,8 @@ var LY = (function () {
     if (score.subtitle) out += '  subtitle = ' + lyStr(score.subtitle) + '\n';
     if (score.composer) out += '  composer = ' + lyStr(score.composer) + '\n';
     if (score.lyricist) out += '  poet = ' + lyStr('Letra: ' + score.lyricist) + '\n';
+    if (score.arranger) out += '  arranger = ' + lyStr(score.arranger) + '\n';
+    if (score.rights) out += '  copyright = ' + lyStr(score.rights) + '\n';
     out += '  tagline = ##f\n}\n\n';
     out += 'global = {\n  ' + keyLy(key0, m0.mode) + '\n';
     if (time0) out += '  \\time ' + time0.beats + '/' + time0.type + '\n';
@@ -1371,6 +1373,7 @@ var LY = (function () {
     if (hdr.composer) xml.push('    <creator type="composer">' + xesc(hdr.composer) + '</creator>');
     if (hdr.poet || hdr.lyricist) xml.push('    <creator type="lyricist">' + xesc(String(hdr.poet || hdr.lyricist).replace(/^Letra:\s*/i, '')) + '</creator>');
     if (hdr.arranger) xml.push('    <creator type="arranger">' + xesc(hdr.arranger) + '</creator>');
+    if (hdr.copyright) xml.push('    <rights>' + xesc(hdr.copyright) + '</rights>');
     xml.push('    <encoding><software>Convertidor de partituras braille (LilyPond)</software></encoding>');
     xml.push('  </identification>');
     xml.push('  <part-list>');

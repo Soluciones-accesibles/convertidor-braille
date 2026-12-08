@@ -316,7 +316,9 @@ var MSCZ = (function () {
       '    <showUnprintable>1</showUnprintable>',
       '    <showFrames>1</showFrames>',
       '    <showMargins>0</showMargins>',
+      '    <metaTag name="arranger">' + esc(meta.arranger || '') + '</metaTag>',
       '    <metaTag name="composer">' + esc(meta.composer || '') + '</metaTag>',
+      '    <metaTag name="copyright">' + esc(meta.rights || '') + '</metaTag>',
       '    <metaTag name="lyricist">' + esc(meta.lyricist || '') + '</metaTag>',
       '    <metaTag name="platform">Convertidor de partituras braille</metaTag>',
       '    <metaTag name="workTitle">' + esc(meta.title || '') + '</metaTag>'
@@ -412,7 +414,7 @@ var MSCZ = (function () {
       writeSection(sec, g, ls, {}, warn);
       staffLines.push(ls);
     }
-    return { mscx: document({ title: meta.title || score.title, composer: meta.composer || score.composer, lyricist: score.lyricist }, layout, staffLines, insts), warnings: warnings };
+    return { mscx: document({ title: meta.title || score.title, composer: meta.composer || score.composer, lyricist: score.lyricist, arranger: score.arranger, rights: score.rights }, layout, staffLines, insts), warnings: warnings };
   }
 
   // libro: un pentagrama; texto en marcos; cada ejemplo, una sección con su marca de ensayo (E1, E2…)
@@ -712,6 +714,8 @@ var MSCZ = (function () {
     xml.push('  <identification>');
     if (composer) xml.push('    <creator type="composer">' + esc(composer) + '</creator>');
     if (lyricist) xml.push('    <creator type="lyricist">' + esc(lyricist) + '</creator>');
+    if (meta.arranger) xml.push('    <creator type="arranger">' + esc(meta.arranger) + '</creator>');
+    if (meta.copyright) xml.push('    <rights>' + esc(meta.copyright) + '</rights>');
     xml.push('    <encoding><software>Convertidor de partituras braille (MuseScore)</software></encoding>');
     xml.push('  </identification>');
     xml.push('  <part-list>');

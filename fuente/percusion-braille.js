@@ -535,9 +535,9 @@ var PERCB = (function () {
     var out = [];
     function push(cells, keep) { out.push({ cells: cells, keep: keep || 1 }); }
     function txt(s) { return M2B.textCells(s, table); }
-    if (score.title) push(centre(txt(score.title)));
-    if (score.composer) push(centre(txt(score.composer)));
-    if (score.title || score.composer) push([]);
+    var heads = [score.title, score.subtitle, score.composer, score.arranger ? (table === 'es' ? 'Arreglo: ' : 'Arranged by ') + score.arranger : '', score.rights].filter(Boolean);
+    heads.forEach(function (h) { push(centre(txt(h))); });
+    if (heads.length) push([]);
     // leyenda
     list.forEach(function (I) {
       var name = txt(I.name), ab = [PFX].concat(I.abbr.split('').map(function (l) { return LETDOTS[l]; })).concat([DOT3]);
@@ -662,5 +662,72 @@ var PERCB = (function () {
     return out;
   }
 
-  return { detect: detect, parse: parse, render: render, lint: lint };
+  // quita del MusicXML las notas repetidas que encuentra lint: la copia que viene después.
+  // En un acorde se borra la nota; si el golpe estaba solo en su voz, queda un silencio del mismo valor.
+  function dedupeXML(xml) {
+    var removed = 0;
+    function keyOf(n) {
+      var st = (/<staff>(\d+)<\/staff>/.exec(n) || [0, '1'])[1];
+      var ins = /<instrument\s+id="([^"]+)"/.exec(n);
+      var u = /<unpitched>[\s\S]*?<display-step>(\w)<\/display-step>[\s\S]*?<display-octave>(\d+)<\/display-octave>/.exec(n);
+      var pt = /<pitch>[\s\S]*?<step>(\w)<\/step>(?:\s*<alter>([-\d.]+)<\/alter>)?[\s\S]*?<octave>(\d+)<\/octave>/.exec(n);
+      if (ins && u) return 'i' + ins[1];
+      if (u) return st + '|u' + u[1] + u[2];
+      if (pt) return st + '|p' + pt[1] + (pt[2] || 0) + pt[3];
+      return null;
+    }
+    function toRest(n) {
+      n = n.replace(/<(pitch|unpitched)>[\s\S]*?<\/\1>/, '<rest/>')
+        .replace(/\s*<instrument\b[^>]*\/>/g, '').replace(/\s*<notehead\b[^>]*>[\s\S]*?<\/notehead>/g, '').replace(/\s*<notehead\b[^>]*\/>/g, '')
+        .replace(/\s*<stem\b[^>]*>[\s\S]*?<\/stem>/g, '').replace(/\s*<beam\b[^>]*>[\s\S]*?<\/beam>/g, '').replace(/\s*<tie\b[^>]*\/>/g, '')
+        .replace(/\s*<accidental\b[^>]*>[\s\S]*?<\/accidental>/g, '').replace(/\s*<lyric\b[\s\S]*?<\/lyric>/g, '').replace(/\s*<play\b[\s\S]*?<\/play>/g, '');
+      return n.replace(/<notations>([\s\S]*?)<\/notations>/g, function (all, inner) { var t = inner.match(/<tuplet\b[^>]*\/>/g); return t ? '<notations>' + t.join('') + '</notations>' : ''; });
+    }
+    var out = xml.replace(/<measure\b[^>]*>[\s\S]*?<\/measure>/g, function (meas) {
+      var toks = [], re = /<note\b[\s\S]*?<\/note>|<backup>[\s\S]*?<\/backup>|<forward>[\s\S]*?<\/forward>/g, mt;
+      while ((mt = re.exec(meas))) toks.push({ s: mt[0], at: mt.index });
+      var pos = 0, last = 0, seen = {}, groups = [], cur = null;
+      toks.forEach(function (t) {
+        var d = +((/<duration>([\d.]+)<\/duration>/.exec(t.s) || [0, 0])[1]);
+        if (/^<backup/.test(t.s)) { pos -= d; cur = null; return; }
+        if (/^<forward/.test(t.s)) { pos += d; cur = null; return; }
+        if (/<grace\b/.test(t.s) || /<cue\/>/.test(t.s)) return;
+        var chord = /<chord\s*\/>/.test(t.s), on = chord ? last : pos;
+        if (!chord) { last = pos; pos += d; cur = { notes: [] }; groups.push(cur); }
+        if (!cur) { cur = { notes: [] }; groups.push(cur); }
+        t.rest = /<rest\b/.test(t.s);
+        if (!t.rest && !/<tie\s+type="stop"/.test(t.s)) {
+          var k = keyOf(t.s);
+          if (k) { var key = on + '|' + k; if (seen[key]) t.dup = true; else seen[key] = 1; }
+        }
+        cur.notes.push(t);
+      });
+      var rep = [];
+      groups.forEach(function (g) {
+        var dups = g.notes.filter(function (t) { return t.dup; }); if (!dups.length) return;
+        removed += dups.length;
+        var keep = g.notes.filter(function (t) { return !t.dup; });
+        if (!keep.length) { // todo el acorde era copia: silencio
+          rep.push({ t: g.notes[0], s: toRest(g.notes[0].s) });
+          g.notes.slice(1).forEach(function (t) { rep.push({ t: t, s: '' }); });
+          return;
+        }
+        g.notes.forEach(function (t, i) {
+          if (t.dup) rep.push({ t: t, s: '' });
+          else if (i > 0 && t === keep[0] && g.notes[0].dup) rep.push({ t: t, s: t.s.replace(/\s*<chord\s*\/>/, '') });
+        });
+      });
+      if (!rep.length) return meas;
+      rep.sort(function (a, b) { return b.t.at - a.t.at; });
+      rep.forEach(function (r) {
+        var a = r.t.at, b = a + r.t.s.length;
+        if (!r.s) { var ws = a; while (ws > 0 && /\s/.test(meas.charAt(ws - 1))) ws--; a = ws; }
+        meas = meas.slice(0, a) + r.s + meas.slice(b);
+      });
+      return meas;
+    });
+    return { xml: out, removed: removed };
+  }
+
+  return { detect: detect, parse: parse, render: render, lint: lint, dedupeXML: dedupeXML };
 })();

@@ -295,6 +295,21 @@ td code, li code { font-family: var(--font-mono); background: var(--bg); padding
         <input type="number" id="bheight" min="10" max="60" step="1" value="25">
       </div>
     </div>
+    <details id="bmeta">
+      <summary>Datos de la partitura: título, compositor y otros (opcional)</summary>
+      <p class="hint" id="bmeta-hint">Al abrir la partitura se llenan con lo que trae el archivo. Si falta algo o está mal, escríbalo aquí: va al braille y a los archivos que guarde (MusicXML, MuseScore, LilyPond, MIDI). Si el archivo ya trae todo, no hace falta tocar nada.</p>
+      <div class="grid2">
+        <div class="field"><label for="mtitle">Título</label><input type="text" id="mtitle" aria-describedby="bmeta-hint" disabled></div>
+        <div class="field"><label for="msubtitle">Subtítulo</label><input type="text" id="msubtitle" disabled></div>
+        <div class="field"><label for="mcomposer">Compositor</label><input type="text" id="mcomposer" disabled></div>
+        <div class="field"><label for="mlyricist">Letra (autor del texto)</label><input type="text" id="mlyricist" disabled></div>
+        <div class="field"><label for="marranger">Arreglo</label><input type="text" id="marranger" disabled></div>
+        <div class="field"><label for="mrights">Derechos o fuente</label><input type="text" id="mrights" disabled></div>
+      </div>
+      <div class="row">
+        <button type="button" id="mreset" disabled>Volver a los datos del archivo</button>
+      </div>
+    </details>
     <label class="check" for="blyrics"><input type="checkbox" id="blyrics" checked> Incluir la letra de las obras vocales</label>
     <label class="check" for="bnumbers"><input type="checkbox" id="bnumbers" checked> Escribir el número de compás al empezar cada grupo de compases</label>
     <label class="check" for="bhairpins"><input type="checkbox" id="bhairpins" checked> Incluir reguladores de crescendo y diminuendo</label>
@@ -333,6 +348,9 @@ td code, li code { font-family: var(--font-mono); background: var(--bg); padding
     <div class="field" id="bwarnbox" hidden>
       <h3 id="h-bavisos">Avisos</h3>
       <ul class="warns" id="bwarns" aria-labelledby="h-bavisos"></ul>
+      <div class="row" id="bdupbox" hidden>
+        <button type="button" id="bdedupe">Quitar las notas repetidas</button>
+      </div>
     </div>
   </section>
 
@@ -2361,8 +2379,8 @@ var M2B = (function () {
     var work = kid(sc, 'work'), ident = kid(sc, 'identification'), movement = txt(sc, 'movement-title');
     var title = txt(work, 'work-title') || movement, subtitle = txt(work, 'work-number');
     if (movement && title && movement !== title) subtitle = subtitle ? subtitle + ' · ' + movement : movement;
-    var composer = '', lyricist = '';
-    kids(ident, 'creator').forEach(function (c) { var t = c.attrs.type; if (t === 'composer' && !composer) composer = c.text.trim(); if ((t === 'lyricist' || t === 'poet') && !lyricist) lyricist = c.text.trim(); });
+    var composer = '', lyricist = '', arranger = '', rights = kids(ident, 'rights').map(function (r) { return r.text.trim(); }).filter(Boolean).join(' · ');
+    kids(ident, 'creator').forEach(function (c) { var t = c.attrs.type; if (t === 'composer' && !composer) composer = c.text.trim(); if ((t === 'lyricist' || t === 'poet') && !lyricist) lyricist = c.text.trim(); if (t === 'arranger' && !arranger) arranger = c.text.trim(); });
     // credits as a fallback for title and composer
     if (!title || !composer) {
       var credits = kids(sc, 'credit').map(function (c) { return { type: txt(c, 'credit-type'), words: kids(c, 'credit-words').map(function (w) { return w.text.trim(); }).join(' ').trim(), el: c }; }).filter(function (c) { return c.words; });
@@ -2376,7 +2394,7 @@ var M2B = (function () {
       partNames[sp.attrs.id] = { name: txt(sp, 'part-name'), abbr: txt(sp, 'part-abbreviation'), instruments: ins };
     });
     var parts = kids(sc, 'part').map(function (p) { return readPart(p, partNames[p.attrs.id] || { name: '' }); });
-    return { title: title, subtitle: subtitle, composer: composer, lyricist: lyricist, parts: parts };
+    return { title: title, subtitle: subtitle, composer: composer, lyricist: lyricist, arranger: arranger, rights: rights, parts: parts };
   }
 
   function readPart(pel, info) {
@@ -2785,6 +2803,8 @@ var M2B = (function () {
     if (score.subtitle) L.centred(textCells(score.subtitle, table));
     if (score.composer) L.centred(textCells(score.composer, table));
     if (score.lyricist && opts.lyrics !== false) L.centred(textCells((table === 'es' ? 'Letra: ' : 'Words: ') + score.lyricist, table));
+    if (score.arranger) L.centred(textCells((table === 'es' ? 'Arreglo: ' : 'Arranged by ') + score.arranger, table));
+    if (score.rights) L.centred(textCells(score.rights, table));
     var multiPart = score.parts.length > 1;
     score.parts.forEach(function (part, pi) {
       L.blank();
@@ -3020,7 +3040,40 @@ var M2B = (function () {
     return res;
   }
 
-  return { check: check, parseXML: parseXML, readScore: readScore, decodeFile: decodeFile, render: render, compare: compare, textCells: textCells };
+  // datos de la partitura en un MusicXML: título, subtítulo, compositor, letra, arreglo y derechos (h: {title, subtitle, composer, lyricist, arranger, rights})
+  function setHeader(xml, h) {
+    function e(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+    var m = /<score-partwise\b[^>]*>/.exec(xml); if (!m) return xml;
+    var head = xml.slice(0, m.index + m[0].length), rest = xml.slice(m.index + m[0].length);
+    var pl = rest.search(/<part-list\b/); if (pl < 0) return xml;
+    var pre = rest.slice(0, pl), post = rest.slice(pl);
+    pre = pre.replace(/\s*<work>[\s\S]*?<\/work>/, '').replace(/\s*<movement-title>[\s\S]*?<\/movement-title>/, '');
+    // los textos de la página con esos datos se quitan: MuseScore los vuelve a armar con los datos nuevos
+    pre = pre.replace(/\s*<credit\b[^>]*>[\s\S]*?<\/credit>/g, function (c) { var t = /<credit-type>\s*([^<]*?)\s*<\/credit-type>/.exec(c); return t && /^(title|subtitle|composer|lyricist|poet|arranger|rights)$/.test(t[1]) ? '' : c; });
+    var ids = [];
+    if (h.composer) ids.push('<creator type="composer">' + e(h.composer) + '</creator>');
+    if (h.lyricist) ids.push('<creator type="lyricist">' + e(h.lyricist) + '</creator>');
+    if (h.arranger) ids.push('<creator type="arranger">' + e(h.arranger) + '</creator>');
+    if (h.rights) ids.push('<rights>' + e(h.rights) + '</rights>');
+    if (/<identification>/.test(pre)) {
+      pre = pre.replace(/<identification>([\s\S]*?)<\/identification>/, function (all, inner) {
+        inner = inner.replace(/\s*<creator\s+type="(composer|lyricist|poet|arranger)"[^>]*>[\s\S]*?<\/creator>/g, '').replace(/\s*<rights\b[^>]*>[\s\S]*?<\/rights>/g, '');
+        return '<identification>' + (ids.length ? '\n    ' + ids.join('\n    ') : '') + inner + '</identification>';
+      });
+    } else if (ids.length) {
+      var at = pre.search(/<(defaults|credit)\b/); if (at < 0) at = pre.length;
+      pre = pre.slice(0, at) + '\n  <identification>\n    ' + ids.join('\n    ') + '\n  </identification>' + pre.slice(at);
+    }
+    if (h.subtitle) {
+      var mn = pre.indexOf('</movement-number>');
+      var mt = '\n  <movement-title>' + e(h.subtitle) + '</movement-title>';
+      pre = mn >= 0 ? pre.slice(0, mn + 18) + mt + pre.slice(mn + 18) : mt + pre;
+    }
+    if (h.title) pre = '\n  <work><work-title>' + e(h.title) + '</work-title></work>' + pre;
+    return head + pre + post;
+  }
+
+  return { check: check, parseXML: parseXML, readScore: readScore, decodeFile: decodeFile, render: render, compare: compare, textCells: textCells, setHeader: setHeader };
 })();
 
 </script>
@@ -3263,6 +3316,8 @@ var LY = (function () {
     if (score.subtitle) out += '  subtitle = ' + lyStr(score.subtitle) + '\n';
     if (score.composer) out += '  composer = ' + lyStr(score.composer) + '\n';
     if (score.lyricist) out += '  poet = ' + lyStr('Letra: ' + score.lyricist) + '\n';
+    if (score.arranger) out += '  arranger = ' + lyStr(score.arranger) + '\n';
+    if (score.rights) out += '  copyright = ' + lyStr(score.rights) + '\n';
     out += '  tagline = ##f\n}\n\n';
     out += 'global = {\n  ' + keyLy(key0, m0.mode) + '\n';
     if (time0) out += '  \\time ' + time0.beats + '/' + time0.type + '\n';
@@ -4487,6 +4542,7 @@ var LY = (function () {
     if (hdr.composer) xml.push('    <creator type="composer">' + xesc(hdr.composer) + '</creator>');
     if (hdr.poet || hdr.lyricist) xml.push('    <creator type="lyricist">' + xesc(String(hdr.poet || hdr.lyricist).replace(/^Letra:\s*/i, '')) + '</creator>');
     if (hdr.arranger) xml.push('    <creator type="arranger">' + xesc(hdr.arranger) + '</creator>');
+    if (hdr.copyright) xml.push('    <rights>' + xesc(hdr.copyright) + '</rights>');
     xml.push('    <encoding><software>Convertidor de partituras braille (LilyPond)</software></encoding>');
     xml.push('  </identification>');
     xml.push('  <part-list>');
@@ -5359,7 +5415,9 @@ var MSCZ = (function () {
       '    <showUnprintable>1</showUnprintable>',
       '    <showFrames>1</showFrames>',
       '    <showMargins>0</showMargins>',
+      '    <metaTag name="arranger">' + esc(meta.arranger || '') + '</metaTag>',
       '    <metaTag name="composer">' + esc(meta.composer || '') + '</metaTag>',
+      '    <metaTag name="copyright">' + esc(meta.rights || '') + '</metaTag>',
       '    <metaTag name="lyricist">' + esc(meta.lyricist || '') + '</metaTag>',
       '    <metaTag name="platform">Convertidor de partituras braille</metaTag>',
       '    <metaTag name="workTitle">' + esc(meta.title || '') + '</metaTag>'
@@ -5455,7 +5513,7 @@ var MSCZ = (function () {
       writeSection(sec, g, ls, {}, warn);
       staffLines.push(ls);
     }
-    return { mscx: document({ title: meta.title || score.title, composer: meta.composer || score.composer, lyricist: score.lyricist }, layout, staffLines, insts), warnings: warnings };
+    return { mscx: document({ title: meta.title || score.title, composer: meta.composer || score.composer, lyricist: score.lyricist, arranger: score.arranger, rights: score.rights }, layout, staffLines, insts), warnings: warnings };
   }
 
   // libro: un pentagrama; texto en marcos; cada ejemplo, una sección con su marca de ensayo (E1, E2…)
@@ -5755,6 +5813,8 @@ var MSCZ = (function () {
     xml.push('  <identification>');
     if (composer) xml.push('    <creator type="composer">' + esc(composer) + '</creator>');
     if (lyricist) xml.push('    <creator type="lyricist">' + esc(lyricist) + '</creator>');
+    if (meta.arranger) xml.push('    <creator type="arranger">' + esc(meta.arranger) + '</creator>');
+    if (meta.copyright) xml.push('    <rights>' + esc(meta.copyright) + '</rights>');
     xml.push('    <encoding><software>Convertidor de partituras braille (MuseScore)</software></encoding>');
     xml.push('  </identification>');
     xml.push('  <part-list>');
@@ -6441,9 +6501,9 @@ var PERCB = (function () {
     var out = [];
     function push(cells, keep) { out.push({ cells: cells, keep: keep || 1 }); }
     function txt(s) { return M2B.textCells(s, table); }
-    if (score.title) push(centre(txt(score.title)));
-    if (score.composer) push(centre(txt(score.composer)));
-    if (score.title || score.composer) push([]);
+    var heads = [score.title, score.subtitle, score.composer, score.arranger ? (table === 'es' ? 'Arreglo: ' : 'Arranged by ') + score.arranger : '', score.rights].filter(Boolean);
+    heads.forEach(function (h) { push(centre(txt(h))); });
+    if (heads.length) push([]);
     // leyenda
     list.forEach(function (I) {
       var name = txt(I.name), ab = [PFX].concat(I.abbr.split('').map(function (l) { return LETDOTS[l]; })).concat([DOT3]);
@@ -6568,7 +6628,74 @@ var PERCB = (function () {
     return out;
   }
 
-  return { detect: detect, parse: parse, render: render, lint: lint };
+  // quita del MusicXML las notas repetidas que encuentra lint: la copia que viene después.
+  // En un acorde se borra la nota; si el golpe estaba solo en su voz, queda un silencio del mismo valor.
+  function dedupeXML(xml) {
+    var removed = 0;
+    function keyOf(n) {
+      var st = (/<staff>(\d+)<\/staff>/.exec(n) || [0, '1'])[1];
+      var ins = /<instrument\s+id="([^"]+)"/.exec(n);
+      var u = /<unpitched>[\s\S]*?<display-step>(\w)<\/display-step>[\s\S]*?<display-octave>(\d+)<\/display-octave>/.exec(n);
+      var pt = /<pitch>[\s\S]*?<step>(\w)<\/step>(?:\s*<alter>([-\d.]+)<\/alter>)?[\s\S]*?<octave>(\d+)<\/octave>/.exec(n);
+      if (ins && u) return 'i' + ins[1];
+      if (u) return st + '|u' + u[1] + u[2];
+      if (pt) return st + '|p' + pt[1] + (pt[2] || 0) + pt[3];
+      return null;
+    }
+    function toRest(n) {
+      n = n.replace(/<(pitch|unpitched)>[\s\S]*?<\/\1>/, '<rest/>')
+        .replace(/\s*<instrument\b[^>]*\/>/g, '').replace(/\s*<notehead\b[^>]*>[\s\S]*?<\/notehead>/g, '').replace(/\s*<notehead\b[^>]*\/>/g, '')
+        .replace(/\s*<stem\b[^>]*>[\s\S]*?<\/stem>/g, '').replace(/\s*<beam\b[^>]*>[\s\S]*?<\/beam>/g, '').replace(/\s*<tie\b[^>]*\/>/g, '')
+        .replace(/\s*<accidental\b[^>]*>[\s\S]*?<\/accidental>/g, '').replace(/\s*<lyric\b[\s\S]*?<\/lyric>/g, '').replace(/\s*<play\b[\s\S]*?<\/play>/g, '');
+      return n.replace(/<notations>([\s\S]*?)<\/notations>/g, function (all, inner) { var t = inner.match(/<tuplet\b[^>]*\/>/g); return t ? '<notations>' + t.join('') + '</notations>' : ''; });
+    }
+    var out = xml.replace(/<measure\b[^>]*>[\s\S]*?<\/measure>/g, function (meas) {
+      var toks = [], re = /<note\b[\s\S]*?<\/note>|<backup>[\s\S]*?<\/backup>|<forward>[\s\S]*?<\/forward>/g, mt;
+      while ((mt = re.exec(meas))) toks.push({ s: mt[0], at: mt.index });
+      var pos = 0, last = 0, seen = {}, groups = [], cur = null;
+      toks.forEach(function (t) {
+        var d = +((/<duration>([\d.]+)<\/duration>/.exec(t.s) || [0, 0])[1]);
+        if (/^<backup/.test(t.s)) { pos -= d; cur = null; return; }
+        if (/^<forward/.test(t.s)) { pos += d; cur = null; return; }
+        if (/<grace\b/.test(t.s) || /<cue\/>/.test(t.s)) return;
+        var chord = /<chord\s*\/>/.test(t.s), on = chord ? last : pos;
+        if (!chord) { last = pos; pos += d; cur = { notes: [] }; groups.push(cur); }
+        if (!cur) { cur = { notes: [] }; groups.push(cur); }
+        t.rest = /<rest\b/.test(t.s);
+        if (!t.rest && !/<tie\s+type="stop"/.test(t.s)) {
+          var k = keyOf(t.s);
+          if (k) { var key = on + '|' + k; if (seen[key]) t.dup = true; else seen[key] = 1; }
+        }
+        cur.notes.push(t);
+      });
+      var rep = [];
+      groups.forEach(function (g) {
+        var dups = g.notes.filter(function (t) { return t.dup; }); if (!dups.length) return;
+        removed += dups.length;
+        var keep = g.notes.filter(function (t) { return !t.dup; });
+        if (!keep.length) { // todo el acorde era copia: silencio
+          rep.push({ t: g.notes[0], s: toRest(g.notes[0].s) });
+          g.notes.slice(1).forEach(function (t) { rep.push({ t: t, s: '' }); });
+          return;
+        }
+        g.notes.forEach(function (t, i) {
+          if (t.dup) rep.push({ t: t, s: '' });
+          else if (i > 0 && t === keep[0] && g.notes[0].dup) rep.push({ t: t, s: t.s.replace(/\s*<chord\s*\/>/, '') });
+        });
+      });
+      if (!rep.length) return meas;
+      rep.sort(function (a, b) { return b.t.at - a.t.at; });
+      rep.forEach(function (r) {
+        var a = r.t.at, b = a + r.t.s.length;
+        if (!r.s) { var ws = a; while (ws > 0 && /\s/.test(meas.charAt(ws - 1))) ws--; a = ws; }
+        meas = meas.slice(0, a) + r.s + meas.slice(b);
+      });
+      return meas;
+    });
+    return { xml: out, removed: removed };
+  }
+
+  return { detect: detect, parse: parse, render: render, lint: lint, dedupeXML: dedupeXML };
 })();
 </script>
 <script>/* MIDI y audio para el Convertidor de partituras braille. Sin dependencias (el MP3 usa lamejs desde cdnjs, si hay conexión).
@@ -7736,7 +7863,7 @@ var MIDI = (function () {
   function setConv(on) {
     ['bsavexml', 'bsavely', 'bcopyly', 'bsavemscz', 'bsavemid', 'bsavemp3'].forEach(function (id) { $(id).disabled = !on; });
     $('bsavemid').hidden = srcKind === 'midi';
-    $('bsavexml').hidden = srcKind === 'xml'; $('bsavely').hidden = $('bcopyly').hidden = srcKind === 'ly'; $('bsavemscz').hidden = srcKind === 'mscz';
+    $('bsavexml').hidden = $('bsavely').hidden = $('bcopyly').hidden = $('bsavemscz').hidden = false; // también en el mismo formato del original: sirve para guardar los datos completados o la partitura corregida
   }
   setConv(false);
   function showText() {
@@ -7776,6 +7903,7 @@ var MIDI = (function () {
     var dups = [];
     try { dups = PERCB.lint(score); } catch (e) { dups = []; }
     renderWarnings(dups.map(function (w) { return { msg: 'Nota repetida: ' + w.msg }; }).concat(lyWarnings, rendered.warnings));
+    $('bdupbox').hidden = !dups.length;
     var dtext = dups.length ? ' Hay ' + (dups.length === 1 ? 'una nota repetida' : dups.length + ' avisos de notas repetidas') + '; vea los avisos.' : '';
     say((announce ? 'Listo. ' : '') + head + (chk && !chk.error ? (chk.bad ? ' La comprobación encontró diferencias.' : ' Comprobación correcta.') : '') + dtext, !!(chk && chk.bad));
   }
@@ -7793,10 +7921,11 @@ var MIDI = (function () {
           lyWarnings = r.warnings.map(function (w) { return { msg: 'MIDI: ' + w.msg }; });
           srcKind = 'midi'; srcText = r.xml;
           score = M2B.readScore(r.xml);
-          if (!score.title) score.title = fileBase;
+          fillMeta(score);
+          if (!score.title) { score.title = fileBase; $('mtitle').value = fileBase; }
           return r.xml;
         }).then(function () { convert(true); $('bconvert').disabled = false; setEnabled(true); })
-          .catch(function (e) { score = null; rendered = null; srcText = ''; showText(); setEnabled(false); $('bconvert').disabled = true; say('No se pudo leer el archivo MIDI: ' + (e && e.message ? e.message : e), true); });
+          .catch(function (e) { score = null; rendered = null; srcText = ''; fillMeta(null); showText(); setEnabled(false); $('bconvert').disabled = true; say('No se pudo leer el archivo MIDI: ' + (e && e.message ? e.message : e), true); });
         return;
       }
       var isLy = /\.(ly|ily)$/i.test(f.name) || (/\.txt$/i.test(f.name) && /\\(version|relative|score|new|fixed)\b/.test(new TextDecoder('utf-8').decode(new Uint8Array(rd.result).slice(0, 20000))));
@@ -7818,9 +7947,10 @@ var MIDI = (function () {
       p.then(function (text) {
         score = M2B.readScore(text);
         if (!score.parts.length || !score.parts.some(function (p) { return p.measures.length; })) throw new Error('El archivo no tiene compases.');
+        fillMeta(score);
         $('bconvert').disabled = false;
         convert(true);
-      }).catch(function (e) { score = null; rendered = null; srcText = ''; showText(); setEnabled(false); $('bconvert').disabled = true; say('No se pudo leer ' + f.name + ': ' + (e && e.message ? e.message : e), true); });
+      }).catch(function (e) { score = null; rendered = null; srcText = ''; fillMeta(null); showText(); setEnabled(false); $('bconvert').disabled = true; say('No se pudo leer ' + f.name + ': ' + (e && e.message ? e.message : e), true); });
     };
     rd.onerror = function () { say('No se pudo leer el archivo ' + f.name + '.', true); };
     rd.readAsArrayBuffer(f);
@@ -7857,7 +7987,47 @@ var MIDI = (function () {
     var fallback = function () { out.focus(); out.select(); say('Se seleccionó el braille. Cópielo con Control más C.'); };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, fallback); else fallback();
   });
-  function xmlText() { return srcKind === 'ly' ? LY.toMusicXML(srcText, { title: fileBase }).xml : srcText; }
+  function rawXmlText() { return srcKind === 'ly' ? LY.toMusicXML(srcText, { title: fileBase }).xml : srcText; }
+  function xmlText() { return metaChanged() ? M2B.setHeader(rawXmlText(), currentMeta()) : rawXmlText(); }
+
+  // datos de la partitura (título, compositor…): se llenan con los del archivo y se pueden completar
+  var META = { title: 'mtitle', subtitle: 'msubtitle', composer: 'mcomposer', lyricist: 'mlyricist', arranger: 'marranger', rights: 'mrights' };
+  var fileMeta = {};
+  function currentMeta() { var h = {}; Object.keys(META).forEach(function (k) { h[k] = $(META[k]).value.trim(); }); return h; }
+  function metaChanged() { var h = currentMeta(); return Object.keys(META).some(function (k) { return h[k] !== (fileMeta[k] || ''); }); }
+  function fillMeta(sc) {
+    fileMeta = {};
+    Object.keys(META).forEach(function (k) { fileMeta[k] = sc ? String(sc[k] || '').trim() : ''; $(META[k]).value = fileMeta[k]; $(META[k]).disabled = !sc; });
+    $('mtitle').placeholder = sc && !fileMeta.title ? 'El archivo no trae título (se llama «' + fileBase + '»)' : '';
+    $('mreset').disabled = !sc;
+  }
+  function applyMeta(sc) { var h = currentMeta(); Object.keys(META).forEach(function (k) { sc[k] = h[k]; }); }
+  Object.keys(META).forEach(function (k) {
+    $(META[k]).addEventListener('change', function () {
+      if (!score) return;
+      applyMeta(score); convert(false);
+      say('Se actualizaron los datos de la partitura. El braille ya los incluye.');
+    });
+  });
+  $('mreset').addEventListener('click', function () {
+    if (!score) return;
+    Object.keys(META).forEach(function (k) { $(META[k]).value = fileMeta[k] || ''; });
+    applyMeta(score); convert(false);
+    say('Se volvió a los datos del archivo.');
+  });
+
+  // quitar las notas repetidas: se corrige la partitura abierta; para conservarlo hay que guardarla
+  $('bdedupe').addEventListener('click', function () {
+    if (!score) return;
+    try {
+      var r = PERCB.dedupeXML(rawXmlText());
+      if (!r.removed) { say('No se encontraron notas repetidas para quitar.'); return; }
+      srcKind = 'xml'; srcText = r.xml;
+      score = M2B.readScore(r.xml); applyMeta(score);
+      convert(false);
+      say('Se ' + (r.removed === 1 ? 'quitó una nota repetida' : 'quitaron ' + r.removed + ' notas repetidas') + '. Si la copia estaba sola en su voz, quedó un silencio. Para conservar la corrección, guarde la partitura para MuseScore o como MusicXML.');
+    } catch (e) { say('No se pudieron quitar las notas repetidas: ' + (e && e.message ? e.message : e), true); }
+  });
   $('bsavemid').addEventListener('click', function () {
     if (!score || !(window.B2MUI && window.B2MUI.getDownloads())) return;
     try { window.B2MUI.saveMidi(score, safeName(fileBase || score.title), say); } catch (e) { say('No se pudo crear el MIDI: ' + (e && e.message ? e.message : e), true); }
