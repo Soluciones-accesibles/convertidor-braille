@@ -229,6 +229,8 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
           <li role="separator"></li>
           <li role="none"><button role="menuitemcheckbox" tabindex="-1" data-cmd="optLyrics" aria-checked="true"><span class="chk"></span>Incluir la letra de las obras vocales</button></li>
           <li role="none"><button role="menuitemcheckbox" tabindex="-1" data-cmd="optNumbers" aria-checked="true"><span class="chk"></span><span id="numLbl">Números de compás al empezar cada grupo</span></button></li>
+          <li role="none"><button role="menuitemradio" tabindex="-1" data-cmd="clefsNone" aria-checked="false"><span class="chk"></span>Claves: no escribirlas</button></li>
+          <li role="none"><button role="menuitemradio" tabindex="-1" data-cmd="clefsStart" aria-checked="false"><span class="chk"></span>Claves: al comienzo de cada parte y en los cambios</button></li>
           <li role="none"><button role="menuitemcheckbox" tabindex="-1" data-cmd="optFacsimile" aria-checked="false"><span class="chk"></span>Copia facsimilar (sistemas y páginas de la tinta)</button></li>
           <li role="none"><button role="menuitemcheckbox" tabindex="-1" data-cmd="optHairpins" aria-checked="true"><span class="chk"></span>Incluir reguladores</button></li>
           <li role="separator"></li>
@@ -384,7 +386,8 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
         <li><b>Revisar:</b> la línea de estado dice cuántos compases tiene y si hay avisos. La lectura por compases cuenta las notas de cada compás. F8 lleva al aviso siguiente y Mayúsculas + F8 al anterior; si el aviso tiene un lugar en el braille, el cursor queda ahí.</li>
         <li><b>Corregir:</b> el braille de la hoja se puede editar con el teclado (o con la escritura de seis teclas de Edición). Control + Intro vuelve a convertir. Si la partitura vino en tinta y se corrige el braille, desde ese momento manda el braille corregido.</li>
         <li><b>Completar los datos:</b> Edición › Datos de la partitura (Control + Mayúsculas + D) pone el título, el compositor y otros datos que falten en el archivo.</li>
-        <li><b>Copia facsimilar:</b> Formato › Copia facsimilar respeta la disposición de la tinta: cada sistema de la partitura impresa empieza una sección en braille, con la clave de cada pentagrama al comienzo (y los cambios de clave donde ocurren, según la tabla 2 del Manual Internacional), y antes de cada página impresa va una línea de puntos 3 6 con el número de esa página a la derecha. Necesita los saltos de sistema de la tinta: los traen los MusicXML exportados por MuseScore, Finale o Sibelius, y los archivos de MuseScore con saltos de línea o de página. Los MIDI no los traen.</li>
+        <li><b>Claves:</b> en Formato se elige no escribirlas o escribirlas al comienzo de cada parte y en cada cambio de clave, según la tabla 2 del Manual Internacional (también las claves en otras líneas y con 8 o 15). En braille no determinan la altura de las notas, pero ayudan a entender la partitura en tinta.</li>
+        <li><b>Copia facsimilar:</b> Formato › Copia facsimilar respeta la disposición de la tinta: cada sistema de la partitura impresa empieza una sección en braille, y antes de cada página impresa va una línea de puntos 3 6 con el número de esa página a la derecha. Necesita los saltos de sistema de la tinta: los traen los MusicXML exportados por MuseScore, Finale o Sibelius, y los archivos de MuseScore con saltos de línea o de página. Los MIDI no los traen.</li>
         <li><b>Escuchar:</b> Control + Mayúsculas + R reproduce, pausa o continúa; Escape detiene. En el menú Reproducir se elige desde qué compás y el tempo.</li>
         <li><b>Guardar:</b> Control + S guarda el braille en la tabla elegida en Formato (.bra o .brf). En Archivo › Exportar están MusicXML, MuseScore, LilyPond, MIDI y el audio en MP3.</li>
       </ol>
@@ -3023,7 +3026,11 @@ var M2B = (function () {
       var ctxs = {};
       staffNos.forEach(function (sn) { ctxs[sn] = { prev: null, fifths: m.key, down: down[sn] }; Object.keys(slurCtx[sn]).forEach(function (k) { ctxs[sn][k] = slurCtx[sn][k]; }); });
       var lyr = [];
-      var lens = {}; staffNos.forEach(function (sn) { lens[sn] = numCells.length + (two ? 2 : 0); });
+      var lens = {}; staffNos.forEach(function (sn) {
+        lens[sn] = numCells.length + (two ? 2 : 0);
+        // la clave al comienzo del sistema también ocupa la línea (con su punto 3 si hace falta)
+        if (opts.clefs === 'start' && !part.percussion && (mi === 0 || (m.clefChanges || []).some(function (ch) { return ch.staff === sn && !ch.at; }))) lens[sn] += clefCells(clefAtMeasure(sn, mi), sn).length + 1;
+      });
       for (var j = mi; j < n; j++) {
         var mj = part.measures[j];
         if (j > mi && (mj.keyChange !== null || mj.timeChange)) break;
@@ -3035,7 +3042,7 @@ var M2B = (function () {
         staffNos.forEach(function (sn) {
           var cx = clone(ctxs[sn]);
           var vs = measureVoices(mj, sn, homeStaff, target);
-          cx.clefMarks = opts.facsimile && !part.percussion ? (mj.clefChanges || []).filter(function (ch) { return ch.staff === sn && (j > mi || ch.at); })
+          cx.clefMarks = opts.clefs === 'start' && !part.percussion ? (mj.clefChanges || []).filter(function (ch) { return ch.staff === sn && (j > mi || ch.at); })
             .map(function (ch) { return { at: ch.at || 0, cells: clefCells({ sign: ch.sign, line: +ch.line || 0, oct: +ch.oct || 0 }, sn) }; }) : null;
           var atoms = staffMeasureAtoms(vs, cx, opts);
           delete cx.clefMarks;
@@ -3069,7 +3076,9 @@ var M2B = (function () {
       staffNos.forEach(function (sn, si) {
         var prefix = hasLyrics ? [] : (si === 0 ? numCells.slice() : spaces(numCells.length));
         if (two || part.staves > 2) prefix = prefix.concat(HAND[sn] || []);
-        if (opts.facsimile && !part.percussion) { // la tinta muestra la clave en cada sistema
+        // claves (Formato › Claves): al comienzo de la parte y donde cambian (Manual Internacional, 2-1)
+        var clefHere = opts.clefs === 'start' && !part.percussion && (mi === 0 || (m.clefChanges || []).some(function (ch) { return ch.staff === sn && !ch.at; }));
+        if (clefHere) {
           var cc = clefCells(clefAtMeasure(sn, mi), sn), first = perStaff[sn][0] && perStaff[sn][0].cells[0];
           if (cc.length && first && (first & 7)) cc.push(DOT); // regla 2-4: punto 3 si lo que sigue tiene los puntos 1, 2 o 3
           prefix = prefix.concat(cc);
@@ -7587,7 +7596,7 @@ var PIANO = (function () {
   // ---------------------------------------------------------------- preferencias
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { if (v === null || v === undefined) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
-  var prefs = { table: 'es', page: '40x25', pw: 40, ph: 25, lyrics: true, numbers: true, hairpins: true, intervals: 'auto', dots: true, sayDots: false, facsimile: false, sound: 'piano', choir: 'aah', volume: 100, sixkey: false,
+  var prefs = { table: 'es', page: '40x25', pw: 40, ph: 25, lyrics: true, numbers: true, hairpins: true, intervals: 'auto', dots: true, sayDots: false, facsimile: false, clefs: 'none', sound: 'piano', choir: 'aah', volume: 100, sixkey: false,
     showMeasures: true, showInk: false, showXml: false, tempo: 96, contrast: false, zoom: 1, v: 2 };
   (function () {
     var saved = null; try { saved = JSON.parse(lsGet('conv-prefs') || 'null'); } catch (e) {}
@@ -7649,7 +7658,7 @@ var PIANO = (function () {
     if (prefs.page === 'custom') return { w: Math.max(20, Math.min(60, +prefs.pw || 40)), h: Math.max(10, Math.min(60, +prefs.ph || 25)) };
     return { w: 40, h: 25 };
   }
-  function renderOpts() { var p = pageSize(); return { table: prefs.table, width: p.w, height: p.h, lyrics: prefs.lyrics, numbers: prefs.numbers, facsimile: prefs.facsimile, norm: onceNorm() ? 'once' : 'bana', hairpins: prefs.hairpins }; }
+  function renderOpts() { var p = pageSize(); return { table: prefs.table, width: p.w, height: p.h, lyrics: prefs.lyrics, numbers: prefs.numbers, facsimile: prefs.facsimile, clefs: prefs.clefs, norm: onceNorm() ? 'once' : 'bana', hairpins: prefs.hairpins }; }
   // norma de transcripción: con la tabla española (.bra) se sigue el Nuevo Manual Internacional de Musicografía Braille (ONCE); con la norteamericana (.brf), BANA 2015
   function onceNorm() { return prefs.table === 'es'; }
 
@@ -8465,6 +8474,8 @@ var PIANO = (function () {
       });
     },
     optLyrics: function () { prefs.lyrics = !prefs.lyrics; reformat(prefs.lyrics ? 'Se incluye la letra' : 'Se omite la letra'); },
+    clefsNone: function () { prefs.clefs = 'none'; reformat('Sin claves'); },
+    clefsStart: function () { prefs.clefs = 'start'; reformat('Claves al comienzo de cada parte y en los cambios de clave'); },
     optFacsimile: function () {
       prefs.facsimile = !prefs.facsimile;
       var hasBreaks = D.score && D.score.parts.some(function (pt) { return pt.measures.some(function (m) { return m.newSystem || m.newPage; }); });
@@ -8523,7 +8534,7 @@ var PIANO = (function () {
     check('tableEs', curTable() === 'es'); check('tableAscii', curTable() === 'ascii');
     check('page4025', prefs.page === '40x25'); check('page3027', prefs.page === '30x27'); check('pageCustom', prefs.page === 'custom');
     $('pageCustomLbl').textContent = prefs.page === 'custom' ? 'Página personalizada… (' + pageSize().w + ' × ' + pageSize().h + ')' : 'Página personalizada…';
-    check('optLyrics', prefs.lyrics); check('optFacsimile', prefs.facsimile); check('optNumbers', prefs.numbers && !onceNorm()); $('numLbl').textContent = onceNorm() ? 'Números de compás al empezar cada grupo (con la norma BANA)' : 'Números de compás al empezar cada grupo'; check('optHairpins', prefs.hairpins);
+    check('optLyrics', prefs.lyrics); check('optFacsimile', prefs.facsimile); check('clefsNone', prefs.clefs !== 'start'); check('clefsStart', prefs.clefs === 'start'); check('optNumbers', prefs.numbers && !onceNorm()); $('numLbl').textContent = onceNorm() ? 'Números de compás al empezar cada grupo (con la norma BANA)' : 'Números de compás al empezar cada grupo'; check('optHairpins', prefs.hairpins);
     check('intAuto', prefs.intervals === 'auto'); check('intDown', prefs.intervals === 'down'); check('intUp', prefs.intervals === 'up');
     check('bookmode', D.book); check('sixkey', prefs.sixkey);
     check('contrast', prefs.contrast); check('dots', prefs.dots); check('sayDots', prefs.sayDots); check('choirAah', prefs.choir !== 'ooh'); check('choirOoh', prefs.choir === 'ooh'); check('soundPiano', usePiano()); $('volLbl').textContent = 'Subir el volumen (' + (prefs.volume || 100) + ' %)'; check('soundSynth', !usePiano()); check('showMeasures', prefs.showMeasures); check('showInk', prefs.showInk); check('showXml', prefs.showXml);
