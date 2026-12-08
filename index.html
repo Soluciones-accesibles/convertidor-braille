@@ -181,6 +181,7 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
       <li role="none"><button class="mb" role="menuitem" id="mbFile" aria-haspopup="menu" aria-expanded="false" aria-controls="mFile" aria-keyshortcuts="Alt+A" tabindex="0"><span><u>A</u>rchivo</span></button>
         <ul class="menu" role="menu" id="mFile" aria-label="Archivo" hidden>
           <li role="none"><button role="menuitem" tabindex="-1" data-cmd="open" aria-keyshortcuts="Control+O"><span class="chk"></span>Abrir…<span class="sc">Ctrl+O</span></button></li>
+          <li role="none" data-show="recover" hidden><button role="menuitem" tabindex="-1" data-cmd="recover"><span class="chk"></span><span id="recoverLbl">Recuperar la última partitura</span></button></li>
           <li role="none"><button role="menuitem" tabindex="-1" data-cmd="example"><span class="chk"></span>Abrir el ejemplo</button></li>
           <li role="separator"></li>
           <li role="none"><button role="menuitem" tabindex="-1" data-cmd="saveBrl" aria-keyshortcuts="Control+S" data-need="doc"><span class="chk"></span><span id="saveBrlLbl">Guardar braille (.bra)</span><span class="sc">Ctrl+S</span></button></li>
@@ -273,7 +274,7 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
 </header>
 
 <main id="main">
-  <div id="status" class="status" role="status" aria-live="polite">Abra una partitura con Control + O (Archivo › Abrir), o escriba el braille en la hoja.</div>
+  <div id="status" class="status" role="status" aria-live="polite">No hay ninguna partitura abierta.</div>
   <div class="piecebar" id="piecebar" hidden>
     <label for="piece">Pieza</label>
     <select id="piece"></select>
@@ -282,7 +283,7 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
   <section class="sheet" aria-labelledby="h-brl">
     <h2 id="h-brl">Partitura en braille</h2>
     <textarea id="brl" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="brl-hint"></textarea>
-    <p class="hint" id="brl-hint">Puede escribir o corregir el braille aquí. Control + Intro vuelve a convertir. F10 o Alt abren el menú.</p>
+    <p class="hint" id="brl-hint">Convierte y exporta partituras braille desde distintos formatos. Control + O abre una partitura; Alt o F10, el menú.</p>
   </section>
 
   <section class="sheet" id="warnbox" aria-labelledby="h-avisos" hidden>
@@ -374,7 +375,7 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
       </ol>
       <p>La barra de menús se abre con Alt o con F10; las flechas recorren los menús, Intro elige y Escape vuelve a la hoja. Alt con la letra subrayada abre cada menú: Alt + A Archivo, Alt + E Edición, Alt + O Formato, Alt + V Ver, Alt + R Reproducir, Alt + Y Ayuda.</p>
       <p><b>Línea braille:</b> con Ver › Braille en puntos (Control + Mayúsculas + L, activado al empezar) la hoja muestra los puntos braille mismos, y NVDA los lleva a la línea braille tal cual, con cualquier tabla de salida. Con la página de 40 × 25, cada línea de la partitura ocupa una línea braille de 40 celdas. Guardar braille sigue guardando el archivo .bra o .brf.</p>
-      <p>La aplicación recuerda en este navegador la última partitura en braille, la tabla, la página y la visualización.</p>
+      <p>La aplicación empieza con la hoja vacía. Recuerda en este navegador la tabla, la página y la visualización, y guarda la última partitura: se vuelve a abrir con Archivo › Recuperar la última partitura.</p>
     </section>
     <section>
       <h3 id="hKeys" tabindex="-1">Atajos de teclado</h3>
@@ -8042,6 +8043,7 @@ var MIDI = (function () {
     var many = !!(D.result && D.result.pieces.length > 1);
     document.querySelectorAll('[data-show="pieces"]').forEach(function (li) { li.hidden = !many; });
     document.querySelectorAll('[data-show="book"]').forEach(function (li) { li.hidden = !D.book; });
+    if (typeof syncRecover === 'function' && typeof recovered !== 'undefined') syncRecover();
     $('expAllLbl').textContent = D.book ? 'Exportar todos los ejemplos (ZIP con MusicXML)' : 'Exportar todas las piezas (ZIP con MusicXML)';
     var ok = { doc: !!D.source, score: !!D.current, dups: D.source === 'score' && D.dups.length > 0 };
     document.querySelectorAll('[data-need]').forEach(function (b) { if (ok[b.dataset.need]) b.removeAttribute('aria-disabled'); else b.setAttribute('aria-disabled', 'true'); });
@@ -8134,14 +8136,25 @@ var MIDI = (function () {
 
   // ---------------------------------------------------------------- inicio
   applyView(); syncMenus();
-  (function () {
-    var saved = lsGet('conv-brl'), tbl = lsGet('conv-tbl'), name = lsGet('conv-name') || '';
-    if (saved === null) { saved = lsGet('b2m-src'); name = lsGet('b2m-name') || ''; tbl = null; } // versión anterior
-    if (saved && saved.trim() && saved.replace(/\s+/g, '') !== EXAMPLE.replace(/\s+/g, '')) {
-      loadBraille(saved, name, { table: tbl === 'es' || tbl === 'ascii' ? tbl : null, quiet: true });
-      say('Se recuperó la última partitura en braille' + (name ? ' («' + name + '»)' : '') + '. ' + statusEl.textContent);
-    }
+  // inicio: la hoja empieza vacía; la última partitura se recupera desde Archivo › Recuperar la última partitura
+  ['b2m-src', 'b2m-name', 'b2m-srctable', 'b2m-book'].forEach(function (k) { lsSet(k, null); }); // datos de la versión anterior
+  var recovered = (function () {
+    var t = lsGet('conv-brl'), tbl = lsGet('conv-tbl');
+    if (!t || !t.trim() || (tbl !== 'es' && tbl !== 'ascii')) return null;
+    if (B2M.toUnicode(t, tbl).replace(/\s+/g, '') === B2M.toUnicode(EXAMPLE, 'ascii').replace(/\s+/g, '')) return null; // el ejemplo no se ofrece
+    return { text: t, table: tbl, name: lsGet('conv-name') || '' };
   })();
+  function syncRecover() {
+    document.querySelectorAll('[data-show="recover"]').forEach(function (li) { li.hidden = !recovered || !!D.source; });
+    if (recovered) $('recoverLbl').textContent = 'Recuperar la última partitura' + (recovered.name ? ' (' + recovered.name + ')' : '');
+  }
+  CMD.recover = function () {
+    if (!recovered) { announce('No hay ninguna partitura para recuperar.'); return; }
+    loadBraille(recovered.text, recovered.name, { table: recovered.table, quiet: true });
+    say('Se recuperó la última partitura' + (recovered.name ? ' («' + recovered.name + '»)' : '') + '. ' + statusEl.textContent);
+    recovered = null; syncRecover();
+  };
+  syncRecover();
   setTimeout(focusEditor, 0);
 })();
 </script>
