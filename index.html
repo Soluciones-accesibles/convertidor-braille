@@ -384,7 +384,7 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
         <li><b>Revisar:</b> la línea de estado dice cuántos compases tiene y si hay avisos. La lectura por compases cuenta las notas de cada compás. F8 lleva al aviso siguiente y Mayúsculas + F8 al anterior; si el aviso tiene un lugar en el braille, el cursor queda ahí.</li>
         <li><b>Corregir:</b> el braille de la hoja se puede editar con el teclado (o con la escritura de seis teclas de Edición). Control + Intro vuelve a convertir. Si la partitura vino en tinta y se corrige el braille, desde ese momento manda el braille corregido.</li>
         <li><b>Completar los datos:</b> Edición › Datos de la partitura (Control + Mayúsculas + D) pone el título, el compositor y otros datos que falten en el archivo.</li>
-        <li><b>Copia facsimilar:</b> Formato › Copia facsimilar respeta la disposición de la tinta: cada sistema de la partitura impresa empieza una sección en braille, con la clave de cada pentagrama al comienzo, y antes de cada página impresa va una línea de puntos 3 6 con el número de esa página a la derecha. Necesita los saltos de sistema de la tinta: los traen los MusicXML exportados por MuseScore, Finale o Sibelius, y los archivos de MuseScore con saltos de línea o de página. Los MIDI no los traen.</li>
+        <li><b>Copia facsimilar:</b> Formato › Copia facsimilar respeta la disposición de la tinta: cada sistema de la partitura impresa empieza una sección en braille, con la clave de cada pentagrama al comienzo (y los cambios de clave donde ocurren, según la tabla 2 del Manual Internacional), y antes de cada página impresa va una línea de puntos 3 6 con el número de esa página a la derecha. Necesita los saltos de sistema de la tinta: los traen los MusicXML exportados por MuseScore, Finale o Sibelius, y los archivos de MuseScore con saltos de línea o de página. Los MIDI no los traen.</li>
         <li><b>Escuchar:</b> Control + Mayúsculas + R reproduce, pausa o continúa; Escape detiene. En el menú Reproducir se elige desde qué compás y el tempo.</li>
         <li><b>Guardar:</b> Control + S guarda el braille en la tabla elegida en Formato (.bra o .brf). En Archivo › Exportar están MusicXML, MuseScore, LilyPond, MIDI y el audio en MP3.</li>
       </ol>
@@ -478,7 +478,7 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
       <li>Al guardar, la batería va en \drummode con una pequeña tabla de estilos para que cada instrumento quede en su lugar del pentagrama.</li>
       <li>No se leen los cifrados americanos (\chordmode), el bajo cifrado ni el código Scheme. Lo que no se entiende se pasa por alto y se avisa con el número de línea.</li>
     </ul>
-    <p class="hint">Al convertir, el braille se vuelve a leer con este mismo programa y se compara nota por nota con el MusicXML: el resultado aparece en la línea de estado. Todavía no escribe: casillas de primera y segunda vez, cambios de clave, ni el formato compás sobre compás para canto y piano.</p>
+    <p class="hint">Al convertir, el braille se vuelve a leer con este mismo programa y se compara nota por nota con el MusicXML: el resultado aparece en la línea de estado. Todavía no escribe: casillas de primera y segunda vez, cambios de clave (salvo en la copia facsimilar), ni el formato compás sobre compás para canto y piano.</p>
     <p class="hint">Todavía no reconoce: acordes de parte de compás, notas de adorno como tales, casillas de primera y segunda vez, ni repeticiones de fragmentos con números. Las líneas de texto antes de cada indicación de compás se toman como título de la pieza; los números de página se ignoran.</p>
 
     </section>
@@ -1384,10 +1384,20 @@ var B2M = (function () {
             var wt = d1 === 9 ? 'crescendo' : d1 === 25 ? 'diminuendo' : 'stop';
             push(cur, { kind: 'wedge', text: wt, line: lineNo, col: c.col }, lineNo); i += 2; continue;
           }
-          if (d1 === 12 && d2 === 7) { clefAt[cur.n] = clefAt[cur.n] || 'G'; i += 3; continue; }
-          if (d1 === 60 && d2 === 7) { clefAt[cur.n] = clefAt[cur.n] || 'F'; i += 3; continue; }
-          if ((d1 === 12 || d1 === 60) && d2 === 5) { clefAt[cur.n] = clefAt[cur.n] || (d1 === 12 ? 'G' : 'F'); i += 3; continue; } // clave de sol (mano izq.) o de fa (mano der.)
-          if (d1 === 44 && d2 === 7) { clefAt[cur.n] = clefAt[cur.n] || 'C'; i += 3; continue; } // clave de do
+          // claves (tabla 2 del Manual Internacional): 345 + 34 (sol), 3456 (fa) o 346 (do), [signo de octava = línea],
+          // 123 o 13 (variantes de teclado), [número 8 o 15 en cifras superiores o inferiores], [punto 3]
+          if (d1 === 12 || d1 === 60 || d1 === 44) {
+            var q = i + 2, cv = function (k) { return cells[k] && k < end ? cells[k].d : null; };
+            if ([8, 24, 56, 16, 40].indexOf(cv(q)) >= 0 && (cv(q + 1) === 7 || cv(q + 1) === 5)) q++;
+            if (cv(q) === 7 || cv(q) === 5) {
+              q++;
+              var DIG = [1, 3, 9, 25, 17, 11, 27, 19, 10, 26, 2, 6, 18, 50, 34, 22, 54, 38, 20, 52];
+              if (cv(q) === 60 && DIG.indexOf(cv(q + 1)) >= 0) { q++; while (DIG.indexOf(cv(q)) >= 0) q++; }
+              if (cv(q) === 4) q++;
+              clefAt[cur.n] = clefAt[cur.n] || (d1 === 12 ? 'G' : d1 === 60 ? 'F' : 'C');
+              i = q; continue;
+            }
+          }
           if (mode0 === 'es') {
             // ONCE: words written in full after the word sign (crescendo, decrescendo, dolce...)
             var wl = '', k3 = i + 1;
@@ -2712,7 +2722,11 @@ var M2B = (function () {
       if (vi > 0) { atoms.push({ cells: [D('126'), D('345')], inaccord: true }); ctx.prev = null; }
       var tupLeft = 0, slurOpen = ctx['slur' + vi] || 0;
       evs.forEach(function (ev, ei) {
-        var c = [];
+        var c = [], clefEnd = -1;
+        // cambio de clave dentro del sistema (copia facsimilar): la clave va antes de la nota y esta lleva signo de octava
+        if (vi === 0 && ctx.clefMarks) ctx.clefMarks.forEach(function (cm) {
+          if (!cm.used && cm.at <= (ev.onset || 0) + 1e-9) { cm.used = true; c = c.concat(cm.cells); clefEnd = c.length; ctx.prev = null; }
+        });
         // dynamics and hairpins before the note
         ev.dyn.forEach(function (d) {
           if (d.wedge) {
@@ -2738,6 +2752,7 @@ var M2B = (function () {
           c.push(ev.measureRest ? REST.whole : REST[ev.type] || REST.quarter);
           for (var dr = 0; dr < ev.dots; dr++) c.push(DOT);
           if (ev.fermata) c.push(D('126'), D('123'));
+          if (clefEnd >= 0 && c[clefEnd] & 7) c.splice(clefEnd, 0, DOT); // regla 2-4
           atoms.push({ cells: c, ev: ev });
           return;
         }
@@ -2783,6 +2798,7 @@ var M2B = (function () {
         slurOpen += ev.slurStart - ev.slurStop;
         if (slurOpen < 0) slurOpen = 0;
         if (slurOpen > 0 && !tied.length) c.push(D('14'));
+        if (clefEnd >= 0 && c[clefEnd] & 7) { c.splice(clefEnd, 0, DOT); if (octAt >= clefEnd) octAt++; } // regla 2-4
         atoms.push({ cells: c, ev: ev, main: main, octAt: octAt, hasOct: hasOct });
         ctx.prev = main;
       });
@@ -2935,17 +2951,25 @@ var M2B = (function () {
     var down = {};
     staffNos.forEach(function (sn) { var cl = part.clefs[sn] || (sn === 1 ? 'G2' : 'F4'); down[sn] = two ? sn === 1 : !/^F/.test(cl); });
     var HAND = { 1: [D('46'), D('345')], 2: [D('456'), D('345')] };
-    // claves (copia facsimilar): sol 345-34-123, fa 345-3456-123, do 345-346-123; en música para teclado,
-    // la clave de sol en la mano izquierda y la de fa en la derecha terminan en 13
+    // claves (copia facsimilar), según la tabla 2 del Nuevo Manual Internacional de Musicografía Braille:
+    // sol 345-34-123, fa 345-3456-123, do 345-346-123; en teclado, sol en la mano izquierda y fa en la derecha
+    // terminan en 13; en otra línea, un signo de octava (= número de línea) va antes del último carácter;
+    // con un 8 o un 15 encima o debajo, el número sigue a la clave en cifras superiores (encima) o inferiores (debajo)
     function clefAtMeasure(sn, mi) {
-      var c = part.clefs[sn] || (sn === 1 ? 'G2' : 'F4');
-      for (var k = 0; k <= mi && k < part.measures.length; k++) (part.measures[k].clefChanges || []).forEach(function (ch) { if (ch.staff === sn && (k < mi || !ch.at)) c = ch.sign + ch.line; });
+      var c0 = String(part.clefs[sn] || (sn === 1 ? 'G2' : 'F4')), c = { sign: c0.charAt(0), line: +c0.slice(1) || 0, oct: 0 };
+      for (var k = 0; k <= mi && k < part.measures.length; k++) (part.measures[k].clefChanges || []).forEach(function (ch) { if (ch.staff === sn && (k < mi || !ch.at)) c = { sign: ch.sign, line: +ch.line || 0, oct: +ch.oct || 0 }; });
       return c;
     }
+    var LINE_OCT = { 1: D('4'), 2: D('45'), 3: D('456'), 4: D('5'), 5: D('46') };
     function clefCells(c, sn) {
-      var t = String(c || 'G2').charAt(0), other = two && ((t === 'G' && sn === 2) || (t === 'F' && sn === 1));
-      if (t !== 'G' && t !== 'F' && t !== 'C') return [];
-      return [D('345'), D(t === 'G' ? '34' : t === 'F' ? '3456' : '346'), D(other ? '13' : '123')];
+      var t = c.sign, home = { G: 2, F: 4, C: 3 }[t];
+      if (!home) return [];
+      var other = two && ((t === 'G' && sn === 2) || (t === 'F' && sn === 1));
+      var out = [D('345'), D(t === 'G' ? '34' : t === 'F' ? '3456' : '346')];
+      if (c.line && c.line !== home && LINE_OCT[c.line]) out.push(LINE_OCT[c.line]);
+      out.push(D(other ? '13' : '123'));
+      if (c.oct) { var n = Math.abs(c.oct) >= 2 ? '15' : '8'; out.push(NUMSIGN); n.split('').forEach(function (dg) { out.push(c.oct > 0 ? UPPER[+dg] : LOWER[+dg]); }); }
+      return out;
     }
 
     // signature line
@@ -3011,7 +3035,10 @@ var M2B = (function () {
         staffNos.forEach(function (sn) {
           var cx = clone(ctxs[sn]);
           var vs = measureVoices(mj, sn, homeStaff, target);
+          cx.clefMarks = opts.facsimile && !part.percussion ? (mj.clefChanges || []).filter(function (ch) { return ch.staff === sn && (j > mi || ch.at); })
+            .map(function (ch) { return { at: ch.at || 0, cells: clefCells({ sign: ch.sign, line: +ch.line || 0, oct: +ch.oct || 0 }, sn) }; }) : null;
           var atoms = staffMeasureAtoms(vs, cx, opts);
+          delete cx.clefMarks;
           var cells = [];
           if (mj.barLeft === 'repeat') cells.push(D('126'), D('2356'));
           atoms.forEach(function (a) { cells = cells.concat(a.cells); });
@@ -3042,7 +3069,11 @@ var M2B = (function () {
       staffNos.forEach(function (sn, si) {
         var prefix = hasLyrics ? [] : (si === 0 ? numCells.slice() : spaces(numCells.length));
         if (two || part.staves > 2) prefix = prefix.concat(HAND[sn] || []);
-        if (opts.facsimile && !part.percussion) prefix = prefix.concat(clefCells(clefAtMeasure(sn, mi), sn)); // la tinta muestra la clave en cada sistema
+        if (opts.facsimile && !part.percussion) { // la tinta muestra la clave en cada sistema
+          var cc = clefCells(clefAtMeasure(sn, mi), sn), first = perStaff[sn][0] && perStaff[sn][0].cells[0];
+          if (cc.length && first && (first & 7)) cc.push(DOT); // regla 2-4: punto 3 si lo que sigue tiene los puntos 1, 2 o 3
+          prefix = prefix.concat(cc);
+        }
         var rows = layoutMeasures(perStaff[sn], prefix, W, numCells.length + (two ? 2 : 0), staffContinuation(perStaff[sn], ctxs[sn]));
         rows.forEach(function (r) { group.push(r); });
       });
