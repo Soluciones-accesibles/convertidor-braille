@@ -460,6 +460,7 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
       <li>Voces en acorde de compás completo y de parte de compás, y notas de una voz que pasan a la otra mano a mitad de compás.</li>
       <li>Repetición de compás, de medio compás y de una voz del compás anterior.</li>
       <li>Acordes escritos con intervalos (2.ª a 8.ª), con alteraciones, signo de octava en el intervalo e intervalos duplicados (que se mantienen en las notas siguientes).</li>
+      <li>Duplicación («regla de los 4»): intervalos (también la octava), tresillos y articulaciones (staccato, acento, tenuto, staccatissimo, picado-ligado) escritos dobles en la primera nota valen para las siguientes hasta que aparecen sencillos en la última.</li>
       <li>Letra de las obras vocales: se divide en sílabas según el idioma (español, inglés, alemán, latín o italiano) y se coloca bajo las notas; las notas ligadas alargan la sílaba. En inglés se lee también el braille contraído.</li>
       <li>Signos de mano derecha e izquierda y de canto, números de compás al inicio de línea o en el margen, formato compás sobre compás, guion musical al final de línea. En canciones, el canto y el piano salen como dos partes.</li>
       <li>Matices (<code>&gt;P</code>, <code>&gt;MF</code>, <code>&gt;CRESC</code>) y reguladores, doble barra final, barras de repetición y repetición de compás.</li>
@@ -1451,8 +1452,15 @@ var B2M = (function () {
         if ((mode0 === 'ascii' || mode0 === 'es') && !opts.guitar && d === 24 && d1 === 6) { var lnP = lastNote(cur); if (lnP) lnP.phraseEnd = true; i += 2; continue; }
         if ((mode0 === 'ascii' || mode0 === 'es') && d === 8 && d1 === 9) { var lnT = lastNote(cur); if (lnT) { lnT.tie = true; lnT.chord.forEach(function (x) { x.tie = true; }); } i += 2; continue; }
         // articulations (written before the note): staccato 236, accent 46-236, mezzo-staccato 5-236, staccatissimo 6-236, tenuto 456-236
-        if (d === 38 && (d1 === null || isNoteCell(d1) || OCT_SINGLE.hasOwnProperty(d1) || d1 === SHARP || d1 === FLAT || d1 === NATURAL || d1 === 38)) { artic = 'staccato'; i++; continue; }
-        if ((d === 40 || d === 16 || d === 32 || d === 56 || d === 48 || d === 8) && d1 === 38) { artic = { 40: 'accent', 16: 'detached-legato', 32: 'staccatissimo', 56: 'tenuto', 48: 'strong-accent', 8: 'accent' }[d]; i += 2; continue; }
+        // duplicación (Manual Internacional A-8, «regla de los 4»): el signo doble en la primera nota vale para las
+        // siguientes hasta que aparece sencillo en la última
+        if (d === 38 && d1 === 38) { artic = 'staccato'; cur.articDbl = 'staccato'; i += 2; continue; }
+        if (d === 38 && (d1 === null || isNoteCell(d1) || OCT_SINGLE.hasOwnProperty(d1) || d1 === SHARP || d1 === FLAT || d1 === NATURAL)) { artic = 'staccato'; if (cur.articDbl === 'staccato') cur.articEnd = true; i++; continue; }
+        if ((d === 40 || d === 16 || d === 32 || d === 56 || d === 48 || d === 8) && d1 === 38) {
+          var an = { 40: 'accent', 16: 'detached-legato', 32: 'staccatissimo', 56: 'tenuto', 48: 'strong-accent', 8: 'accent' }[d];
+          if (d2 === d && cells[i + 3] && cells[i + 3].d === 38) { artic = an; cur.articDbl = an; i += 4; continue; }
+          artic = an; if (cur.articDbl === an) cur.articEnd = true; i += 2; continue;
+        }
         if (opts.guitar && d === 16 && d1 === 2) { i += 2; continue; } // 5,2 (breath / comma) — no effect on the reading
         if (opts.guitar && d === 9) { i++; continue; } // loose slur sign
         // grace notes: 5,26 short (acciaccatura), 26 long (appoggiatura)
@@ -1517,7 +1525,8 @@ var B2M = (function () {
           }
           var note = { kind: 'note', step: stepIdx, oct: oct, acc: accFromCells(accList), cls: cls, dots: 0, triplet: triplet > 0 || !!(cur.tupDoubled && !(cur.cur && cur.cur.v > 0)), tup: triplet > 0 ? tupN : cur.tupDoubled || 3, forced: forced, chord: [], tie: false, slur: false, finger: null, orn: orn, ornEd: !!(orn && ornEd), line: lineNo, col: cells[p].col };
           orn = null; ornEd = false;
-          if (artic) { note.artic = artic; artic = null; }
+          if (artic) { note.artic = artic; artic = null; } else if (cur.articDbl) note.artic = cur.articDbl;
+          if (cur.articEnd) { cur.articDbl = null; cur.articEnd = false; }
           if (phraseOpen) { note.phraseStart = true; phraseOpen = false; }
           if (grace === 'maybe' && cls === 3) { note.graceMaybe = true; grace = null; }
           if (grace) { note.grace = grace; grace = null; if (note.triplet) { note.triplet = false; triplet++; } }
@@ -8300,7 +8309,13 @@ var PIANO = (function () {
     if (e.kind === 'rest') return 'silencio' + (fig ? ' de ' + fig : '') + dots + tup;
     var alt = e.alterOut != null ? e.alterOut : 0, nat = e.acc === 'natural' || e.acc === 0 && alt === 0 && e.acc !== null;
     var w = pitchWords(e.step, e.oct, alt, nat) + ' ' + fig + dots + tup + ' ' + octWords(e.oct);
-    if (e.chord && e.chord.length) w += ', acorde con ' + e.chord.map(function (c) { return NAME_ES[c.step] + (ALT_ES[c.alter] || '') + (c.oct != null && c.oct !== e.oct ? ' ' + octWords(c.oct) : ''); }).join(', ');
+    // acordes: como en braille, por sus intervalos («con octava», «con tercera y quinta»)
+    if (e.chord && e.chord.length) {
+      var IV = ['unísono', 'segunda', 'tercera', 'cuarta', 'quinta', 'sexta', 'séptima', 'octava', 'novena', 'décima', 'undécima', 'duodécima', 'decimotercera', 'decimocuarta', 'doble octava'];
+      var base = e.oct * 7 + e.step, ivs = e.chord.map(function (c) { var n = Math.abs((c.oct != null ? c.oct : e.oct) * 7 + c.step - base); return IV[n] || (n + 1) + '.ª'; });
+      w += ', con ' + (ivs.length > 1 ? ivs.slice(0, -1).join(', ') + ' y ' + ivs[ivs.length - 1] : ivs[0]);
+    }
+    if (e.artic) w += ', ' + ({ staccato: 'picado', accent: 'acentuada', 'detached-legato': 'picado-ligado', staccatissimo: 'staccatissimo', tenuto: 'tenuto', 'strong-accent': 'marcato' })[e.artic];
     if (e.tie) w += ', ligada';
     return w.replace(/\s+/g, ' ').trim();
   }
