@@ -260,6 +260,10 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
           <li role="none"><button role="menuitem" tabindex="-1" data-cmd="playFrom"><span class="chk"></span><span id="fromLbl">Desde el compás… (1)</span></button></li>
           <li role="none"><button role="menuitem" tabindex="-1" data-cmd="tempo"><span class="chk"></span><span id="tempoLbl">Tempo… (96)</span></button></li>
           <li role="separator"></li>
+          <li role="none"><button role="menuitem" tabindex="-1" data-cmd="volUp" aria-keyshortcuts="Control+Shift+ArrowUp"><span class="chk"></span><span id="volLbl">Subir el volumen (100 %)</span><span class="sc">Ctrl+Mayús+Arriba</span></button></li>
+          <li role="none"><button role="menuitem" tabindex="-1" data-cmd="volDown" aria-keyshortcuts="Control+Shift+ArrowDown"><span class="chk"></span>Bajar el volumen<span class="sc">Ctrl+Mayús+Abajo</span></button></li>
+          <li role="none"><button role="menuitem" tabindex="-1" data-cmd="soundTest" aria-keyshortcuts="Control+Shift+T"><span class="chk"></span>Probar el sonido<span class="sc">Ctrl+Mayús+T</span></button></li>
+          <li role="separator"></li>
           <li role="none"><button role="menuitemradio" tabindex="-1" data-cmd="soundPiano" aria-checked="false"><span class="chk"></span>Sonido: piano de cola</button></li>
           <li role="none"><button role="menuitemradio" tabindex="-1" data-cmd="soundSynth" aria-checked="false"><span class="chk"></span>Sonido: sintetizador</button></li>
         </ul>
@@ -399,6 +403,8 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
           <tr><td>F5</td><td>Reproducir, pausar o continuar</td></tr>
           <tr><td>Mayúsculas + F5 o Escape</td><td>Detener la reproducción</td></tr>
           <tr><td>Control + Mayúsculas + L</td><td>Braille en puntos para la línea braille, o con los caracteres del archivo</td></tr>
+          <tr><td>Control + Mayúsculas + flecha arriba / abajo</td><td>Subir o bajar el volumen de la reproducción (de 10 a 200 %)</td></tr>
+          <tr><td>Control + Mayúsculas + T</td><td>Probar el sonido: toca un acorde y dice si el navegador entrega el audio</td></tr>
           <tr><td>Control + Mayúsculas + P</td><td>Decir los puntos al mover el cursor (para quien no usa línea braille)</td></tr>
           <tr><td>Control + Mayúsculas + C</td><td>Fondo oscuro y letras blancas</td></tr>
           <tr><td>Control + Más / Control + Menos</td><td>Aumentar o reducir el zoom (de 100 a 200 %)</td></tr>
@@ -7376,7 +7382,7 @@ var PIANO = (function () {
   // ---------------------------------------------------------------- preferencias
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { if (v === null || v === undefined) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
-  var prefs = { table: 'es', page: '40x25', pw: 40, ph: 25, lyrics: true, numbers: true, hairpins: true, intervals: 'auto', dots: true, sayDots: false, sound: 'piano', sixkey: false,
+  var prefs = { table: 'es', page: '40x25', pw: 40, ph: 25, lyrics: true, numbers: true, hairpins: true, intervals: 'auto', dots: true, sayDots: false, sound: 'piano', volume: 100, sixkey: false,
     showMeasures: true, showInk: false, showXml: false, tempo: 96, contrast: false, zoom: 1, v: 2 };
   (function () {
     var saved = null; try { saved = JSON.parse(lsGet('conv-prefs') || 'null'); } catch (e) {}
@@ -7888,6 +7894,38 @@ var PIANO = (function () {
     else noise('bandpass', 2500, 0.12, 0.8);
   }
   var playFrom = 1, pianoWait = false;
+  function outBus() { // todo el sonido pasa por aquí: el volumen cambia también mientras suena
+    if (!ctx.__vol) { ctx.__vol = ctx.createGain(); var lim = ctx.createDynamicsCompressor(); lim.threshold.value = -3; lim.ratio.value = 20; ctx.__vol.connect(lim); lim.connect(ctx.destination); } // el limitador evita que el volumen alto distorsione
+    ctx.__vol.gain.setTargetAtTime(Math.max(0.1, Math.min(2, (+prefs.volume || 100) / 100)), ctx.currentTime, 0.02);
+    return ctx.__vol;
+  }
+  function setVolume(step) {
+    prefs.volume = Math.max(10, Math.min(200, (Math.round((+prefs.volume || 100) / 10) * 10) + step));
+    savePrefs(); syncMenus(); if (ctx) outBus();
+    announce('Volumen ' + prefs.volume + ' por ciento' + (prefs.volume === 200 ? ', el máximo.' : prefs.volume === 10 ? ', el mínimo.' : '.'));
+  }
+  function soundTest() {
+    try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { say('Este navegador no puede reproducir sonido.', true); announce(statusEl.textContent); return; }
+    var done = false, tm = setTimeout(function () { if (done) return; done = true; say('Prueba de sonido: el navegador no habilitó el audio (estado: ' + ctx.state + '). El problema está en el navegador, no en la partitura.', true); announce(statusEl.textContent); }, 1500);
+    (ctx.state === 'running' ? Promise.resolve() : ctx.resume()).then(function () {
+      return usePiano() ? PIANO.load().catch(function () {}) : null;
+    }).then(function () {
+      if (done) return; done = true; clearTimeout(tm);
+      if (ctx.state !== 'running') { say('Prueba de sonido: el navegador no habilitó el audio (estado: ' + ctx.state + ').', true); announce(statusEl.textContent); return; }
+      var bus = outBus(), t = ctx.currentTime + 0.1, piano = usePiano() && PIANO.ok;
+      var syn = ctx.createGain(); syn.gain.value = 0.18; syn.connect(bus);
+      var pOut = ctx.createGain(); pOut.gain.value = 0.9; pOut.connect(bus);
+      [60, 64, 67, 72].forEach(function (m, i) {
+        var st = t + i * 0.25;
+        if (piano && PIANO.note(ctx, pOut, m, st, 1.2 - i * 0.25, 0.8)) return;
+        var o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'triangle'; o.frequency.value = 440 * Math.pow(2, (m - 69) / 12);
+        g.gain.setValueAtTime(0, st); g.gain.linearRampToValueAtTime(1, st + 0.012); g.gain.setTargetAtTime(0, t + 1.2, 0.05);
+        o.connect(g); g.connect(syn); o.start(st); o.stop(t + 1.6);
+      });
+      say('Prueba de sonido: sonó un acorde de do mayor con ' + (piano ? 'el piano de cola' : 'el sintetizador') + ', volumen ' + prefs.volume + ' %. El navegador entrega el audio (' + ctx.sampleRate + ' Hz). Si no lo oyó, revise el volumen de Edge o Chrome en el mezclador de volumen de Windows.');
+      announce(statusEl.textContent);
+    });
+  }
   function usePiano() { return prefs.sound !== 'synth'; }
   function startPlay() {
     var cur = D.current;
@@ -7918,11 +7956,12 @@ var PIANO = (function () {
     var from = Math.min(cur.mStart.length, Math.max(1, playFrom));
     var off = cur.mStart[from - 1] || 0;
     var secPerTick = 60 / bpm / 192, t0 = ctx.currentTime + 0.15;
-    var master = ctx.createGain(); master.gain.value = 0.18; master.connect(ctx.destination);
+    var bus = outBus();
+    var master = ctx.createGain(); master.gain.value = 0.18; master.connect(bus);
     var pianoOut = null;
     if (usePiano() && PIANO.ok) {
       pianoOut = ctx.createGain(); pianoOut.gain.value = 0.9;
-      var comp = ctx.createDynamicsCompressor(); pianoOut.connect(comp); comp.connect(ctx.destination);
+      var comp = ctx.createDynamicsCompressor(); pianoOut.connect(comp); comp.connect(bus);
     }
     cur.play.filter(function (ev) { return ev.t >= off; }).forEach(function (ev) {
       var start = t0 + (ev.t - off) * secPerTick, dur = Math.max(0.05, ev.d * secPerTick * 0.95);
@@ -8168,6 +8207,7 @@ var PIANO = (function () {
     showXml: function () { toggle('showXml', 'Se muestra el código MusicXML.', 'Se ocultó el código MusicXML.'); renderXml(); },
     play: function () { if (!need('score')) return; togglePlay(); },
     soundPiano: function () { prefs.sound = 'piano'; savePrefs(); syncMenus(); announce('Sonido: piano de cola.'); PIANO.load().catch(function () { prefs.sound = 'synth'; savePrefs(); syncMenus(); announce('No se pudo cargar el piano; se usa el sintetizador.'); }); },
+    volUp: function () { setVolume(10); }, volDown: function () { setVolume(-10); }, soundTest: soundTest,
     soundSynth: function () { prefs.sound = 'synth'; savePrefs(); syncMenus(); announce('Sonido: sintetizador.'); },
     stop: function () { if (playState === 'idle') { announce('No se está reproduciendo nada.'); return; } stopPlay(); announce('Reproducción detenida.'); },
     playFrom: function () {
@@ -8199,7 +8239,7 @@ var PIANO = (function () {
     check('optLyrics', prefs.lyrics); check('optNumbers', prefs.numbers); check('optHairpins', prefs.hairpins);
     check('intAuto', prefs.intervals === 'auto'); check('intDown', prefs.intervals === 'down'); check('intUp', prefs.intervals === 'up');
     check('bookmode', D.book); check('sixkey', prefs.sixkey);
-    check('contrast', prefs.contrast); check('dots', prefs.dots); check('sayDots', prefs.sayDots); check('soundPiano', usePiano()); check('soundSynth', !usePiano()); check('showMeasures', prefs.showMeasures); check('showInk', prefs.showInk); check('showXml', prefs.showXml);
+    check('contrast', prefs.contrast); check('dots', prefs.dots); check('sayDots', prefs.sayDots); check('soundPiano', usePiano()); $('volLbl').textContent = 'Subir el volumen (' + (prefs.volume || 100) + ' %)'; check('soundSynth', !usePiano()); check('showMeasures', prefs.showMeasures); check('showInk', prefs.showInk); check('showXml', prefs.showXml);
     $('saveBrlLbl').textContent = 'Guardar braille (' + (curTable() === 'es' ? '.bra' : '.brf') + ')';
     $('fromLbl').textContent = 'Desde el compás… (' + playFrom + ')'; $('tempoLbl').textContent = 'Tempo… (' + prefs.tempo + ')';
     var many = !!(D.result && D.result.pieces.length > 1);
@@ -8278,6 +8318,8 @@ var PIANO = (function () {
       if (e.shiftKey && e.code === 'KeyD') { e.preventDefault(); runCmd('meta'); return; }
       if (e.shiftKey && e.code === 'KeyL') { e.preventDefault(); runCmd('dots'); return; }
       if (e.shiftKey && e.code === 'KeyP') { e.preventDefault(); runCmd('sayDots'); return; }
+      if (e.shiftKey && e.code === 'KeyT') { e.preventDefault(); runCmd('soundTest'); return; }
+      if (e.shiftKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); setVolume(e.key === 'ArrowUp' ? 10 : -10); return; }
       if (e.shiftKey) return;
       if (e.key === '+' || e.key === '=' || e.code === 'NumpadAdd') { e.preventDefault(); setZoom(1); return; }
       if (e.key === '-' || e.code === 'NumpadSubtract' || e.code === 'Minus') { e.preventDefault(); setZoom(-1); return; }
