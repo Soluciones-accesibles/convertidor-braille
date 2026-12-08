@@ -273,6 +273,7 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
           <li role="none"><button role="menuitem" tabindex="-1" data-cmd="play" aria-keyshortcuts="Control+Shift+R" data-need="score"><span class="chk"></span><span id="playLbl">Reproducir</span><span class="sc">Ctrl+Mayús+R</span></button></li>
           <li role="none"><button role="menuitem" tabindex="-1" data-cmd="stop" aria-keyshortcuts="Escape"><span class="chk"></span>Detener<span class="sc">Escape</span></button></li>
           <li role="none"><button role="menuitemcheckbox" tabindex="-1" data-cmd="readMode" aria-checked="false" aria-keyshortcuts="F4" data-need="score"><span class="chk"></span>Lectura con sonido (flechas)<span class="sc">F4</span></button></li>
+          <li role="none"><button role="menuitemcheckbox" tabindex="-1" data-cmd="readSpeak" aria-checked="false"><span class="chk"></span>Lectura con sonido: decir las notas con la voz de la aplicación</button></li>
           <li role="separator"></li>
           <li role="none"><button role="menuitem" tabindex="-1" data-cmd="playFrom"><span class="chk"></span><span id="fromLbl">Desde el compás… (1)</span></button></li>
           <li role="none"><button role="menuitem" tabindex="-1" data-cmd="tempo"><span class="chk"></span><span id="tempoLbl">Tempo… (96)</span></button></li>
@@ -402,7 +403,7 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
         <li><b>Formato:</b> primero la norma (Manual Internacional de Musicografía Braille con archivos .bra en braille español, o BANA 2015 con archivos .brf); los submenús Tamaño de página y Qué incluir (la letra, los reguladores, los números de compás y las claves); la copia facsimilar; el submenú Intervalos de los acordes, que indica cómo leer los acordes de un .bra o .brf abierto; y el modo libro, para leer libros braille con texto y ejemplos musicales. Los submenús se abren con flecha derecha o Intro y se cierran con flecha izquierda o Escape.</li>
         <li><b>Claves:</b> la copia facsimilar las lleva siempre, en cada sistema, como la tinta. En las partituras comunes, en Formato › Qué incluir se elige si se escriben al comienzo de cada parte y en cada cambio de clave, según la tabla 2 del Manual Internacional (también las claves en otras líneas y con 8 o 15). En braille no determinan la altura de las notas, pero ayudan a entender la partitura en tinta.</li>
         <li><b>Copia facsimilar:</b> Formato › Copia facsimilar respeta la disposición de la tinta: cada sistema de la partitura impresa empieza una sección en braille, con la clave de cada pentagrama al comienzo (y los cambios de clave donde ocurren), y antes de cada página impresa va una línea de puntos 3 6 con el número de esa página a la derecha. Necesita los saltos de sistema de la tinta: los traen los MusicXML exportados por MuseScore, Finale o Sibelius, y los archivos de MuseScore con saltos de línea o de página. Los MIDI no los traen.</li>
-        <li><b>Leer escuchando:</b> F4 (o Reproducir › Lectura con sonido) deja la hoja en solo lectura: al moverte con las flechas suena la nota o el acorde bajo el cursor y NVDA dice cuál es (por ejemplo, «do negra en cuarta octava»; los silencios se dicen pero no suenan), y con Control + flechas, el compás entero con todas sus partes, al tempo elegido y con el instrumento de cada parte. La línea braille sigue mostrando la hoja. Escape o F4 vuelven a la vista normal.</li>
+        <li><b>Leer escuchando:</b> F4 (o Reproducir › Lectura con sonido) deja la hoja en solo lectura: al moverte con las flechas suena la nota o el acorde bajo el cursor y la voz de la aplicación dice cuál es (por ejemplo, «do negra en cuarta octava»; los silencios se dicen pero no suenan). Esa voz es la del navegador, no la de NVDA, así que la línea braille no recibe mensajes y sigue mostrando la hoja; se puede apagar en Reproducir, y con Control + flechas, el compás entero con todas sus partes, al tempo elegido y con el instrumento de cada parte. La línea braille sigue mostrando la hoja. Escape o F4 vuelven a la vista normal.</li>
         <li><b>Corregir:</b> Control + I lleva el cursor al comienzo del compás que indiques. Con F8 vas al siguiente aviso, también en la hoja. Activa la escritura de seis teclas con Control + Mayúsculas + K, borra el signo equivocado, escribe el correcto y pulsa Intro: la escritura de seis teclas se desactiva y el braille se vuelve a convertir (sin seis teclas, se convierte con Control + Intro). Escape cancela: la hoja vuelve a como estaba en la última conversión: se actualizan la lectura por compases, la reproducción y lo que exportes. Si la partitura vino en tinta, desde ese momento manda el braille corregido.</li>
         <li><b>Escuchar:</b> Control + Mayúsculas + R reproduce, pausa o continúa; Escape detiene. En el menú Reproducir se elige desde qué compás y el tempo.</li>
         <li><b>Guardar:</b> Control + S guarda el braille en el formato de la norma elegida en Formato: .bra (braille español) con el Manual Internacional, o .brf con BANA 2015. En Archivo › Exportar están MusicXML, MuseScore, LilyPond, MIDI y el audio en MP3.</li>
@@ -7621,7 +7622,7 @@ var PIANO = (function () {
   // ---------------------------------------------------------------- preferencias
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { if (v === null || v === undefined) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
-  var prefs = { table: 'es', page: '40x25', pw: 40, ph: 25, lyrics: true, numbers: true, hairpins: true, intervals: 'auto', dots: true, sayDots: false, facsimile: false, clefs: 'none', sound: 'piano', choir: 'aah', volume: 100, sixkey: false,
+  var prefs = { table: 'es', page: '40x25', pw: 40, ph: 25, lyrics: true, numbers: true, hairpins: true, intervals: 'auto', dots: true, sayDots: false, readSpeak: true, facsimile: false, clefs: 'none', sound: 'piano', choir: 'aah', volume: 100, sixkey: false,
     showMeasures: true, showInk: false, showXml: false, tempo: 96, contrast: false, zoom: 1, v: 2 };
   (function () {
     var saved = null; try { saved = JSON.parse(lsGet('conv-prefs') || 'null'); } catch (e) {}
@@ -8276,6 +8277,24 @@ var PIANO = (function () {
     return NAME_ES[step] + (ALT_ES[alter] || (natural ? ' becuadro' : ''));
   }
   function octWords(oct) { return OCT_ES[oct] != null ? 'en ' + OCT_ES[oct] + ' octava' : ''; }
+  // la descripción de la lectura con sonido la dice la voz del navegador, no NVDA: así no llega a la línea braille
+  var appVoice = null;
+  function pickVoice() {
+    if (!window.speechSynthesis) return null;
+    var vs = speechSynthesis.getVoices() || [];
+    appVoice = vs.filter(function (v) { return /^es[-_](PE|419|MX|US|CO|AR|CL)/i.test(v.lang); })[0] || vs.filter(function (v) { return /^es/i.test(v.lang); })[0] || null;
+    return appVoice;
+  }
+  if (window.speechSynthesis) { pickVoice(); try { speechSynthesis.addEventListener('voiceschanged', pickVoice); } catch (e) {} }
+  function sayApp(text) {
+    if (!prefs.readSpeak || !text) return;
+    if (!window.speechSynthesis) { announce(text); return; }
+    try {
+      speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(text); u.lang = (appVoice && appVoice.lang) || 'es-ES'; if (appVoice) u.voice = appVoice; u.rate = 1.25;
+      speechSynthesis.speak(u);
+    } catch (e) { announce(text); }
+  }
   function describeEvent(e) {
     var fig = FIG_ES[e.type] || '', dots = e.dots === 1 ? ' con puntillo' : e.dots === 2 ? ' con doble puntillo' : '', tup = e.triplet ? ' de tresillo' : '';
     if (e.kind === 'rest') return 'silencio' + (fig ? ' de ' + fig : '') + dots + tup;
@@ -8321,7 +8340,7 @@ var PIANO = (function () {
       var m = inWord.length ? inWord[0].m : srcWord.length ? srcWord[0].m : null;
       if (m == null) { stopPreview(); return; }
       previewEvents(D.current.play.filter(function (e) { return e.m === m && !e.drum; }), true);
-      announce('Compás ' + m);
+      sayApp('Compás ' + m);
       return;
     }
     // la nota o el silencio del cursor: el último que empieza antes o en la posición del cursor dentro del compás
@@ -8330,7 +8349,7 @@ var PIANO = (function () {
     var hit = null; inWord.forEach(function (e) { if (e.col <= c.col) hit = e; });
     if (!hit) hit = inWord[0];
     if (sh) {
-      announce(describeEvent(sh.ev));
+      sayApp(describeEvent(sh.ev));
       if (sh.ev.kind === 'rest') { stopPreview(); return; }
       hit = list.filter(function (e) { return e.col === sh.col; })[0] || hit;
     }
@@ -8346,9 +8365,9 @@ var PIANO = (function () {
       if (D.dirty && D.source) CMD.convert(); // lo escrito y sin convertir también se oye
       brl.readOnly = true; focusEditor();
       if (usePiano()) { var need = {}, bankOf = bankFor(D.current); D.current.play.forEach(function (ev) { if (!ev.drum) need[bankOf(ev)] = true; }); Object.keys(need).forEach(function (b) { PIANO.load(b).catch(function () {}); }); }
-      announce('Lectura con sonido. Las flechas mueven el cursor: suena la nota y se dice cuál es; Control y flechas, el compás. Escape para salir.');
+      announce('Lectura con sonido. Las flechas mueven el cursor y suena la nota' + (prefs.readSpeak ? '; la voz de la aplicación dice cuál es' : '') + '. Control y flechas, el compás. Escape para salir.');
     } else {
-      brl.readOnly = false; stopPreview();
+      brl.readOnly = false; stopPreview(); try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
       announce('Lectura con sonido terminada.');
     }
     syncMenus();
@@ -8692,6 +8711,7 @@ var PIANO = (function () {
     choirOoh: function () { prefs.choir = 'ooh'; PIANO.setVoice('ooh'); savePrefs(); syncMenus(); announce('Las voces cantan «Ooh».'); },
     volUp: function () { setVolume(10); }, volDown: function () { setVolume(-10); }, soundTest: soundTest,
     readMode: function () { setReadMode(!readMode); },
+    readSpeak: function () { prefs.readSpeak = !prefs.readSpeak; savePrefs(); syncMenus(); announce(prefs.readSpeak ? 'En la lectura con sonido, la voz de la aplicación dice cada nota.' : 'En la lectura con sonido solo suenan las notas.'); },
     soundSynth: function () { prefs.sound = 'synth'; savePrefs(); syncMenus(); announce('Sonido: sintetizador.'); },
     stop: function () { if (playState === 'idle') { announce('No se está reproduciendo nada.'); return; } stopPlay(); announce('Reproducción detenida.'); },
     playFrom: function () {
@@ -8720,7 +8740,7 @@ var PIANO = (function () {
     check('tableEs', curTable() === 'es'); check('tableAscii', curTable() === 'ascii');
     check('page4025', prefs.page === '40x25'); check('page3027', prefs.page === '30x27'); check('pageCustom', prefs.page === 'custom');
     $('pageCustomLbl').textContent = prefs.page === 'custom' ? 'Personalizada… (' + pageSize().w + ' × ' + pageSize().h + ')' : 'Personalizada…';
-    check('optLyrics', prefs.lyrics); check('optFacsimile', prefs.facsimile); check('readMode', readMode); check('optClefs', prefs.clefs === 'start'); check('optNumbers', prefs.numbers && !onceNorm()); $('numLbl').textContent = onceNorm() ? 'Los números de compás al comienzo de cada grupo (solo con BANA 2015)' : 'Los números de compás al comienzo de cada grupo'; check('optHairpins', prefs.hairpins);
+    check('optLyrics', prefs.lyrics); check('optFacsimile', prefs.facsimile); check('readMode', readMode); check('readSpeak', prefs.readSpeak); check('optClefs', prefs.clefs === 'start'); check('optNumbers', prefs.numbers && !onceNorm()); $('numLbl').textContent = onceNorm() ? 'Los números de compás al comienzo de cada grupo (solo con BANA 2015)' : 'Los números de compás al comienzo de cada grupo'; check('optHairpins', prefs.hairpins);
     check('intAuto', prefs.intervals === 'auto'); check('intDown', prefs.intervals === 'down'); check('intUp', prefs.intervals === 'up');
     check('bookmode', D.book); check('sixkey', prefs.sixkey);
     check('contrast', prefs.contrast); check('dots', prefs.dots); check('sayDots', prefs.sayDots); check('choirAah', prefs.choir !== 'ooh'); check('choirOoh', prefs.choir === 'ooh'); check('soundPiano', usePiano()); $('volLbl').textContent = 'Subir el volumen (' + (prefs.volume || 100) + ' %)'; check('soundSynth', !usePiano()); check('showMeasures', prefs.showMeasures); check('showInk', prefs.showInk); check('showXml', prefs.showXml);
