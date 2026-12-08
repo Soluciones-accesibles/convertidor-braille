@@ -298,7 +298,7 @@ td code, li code { font-family: var(--font-mono); background: var(--bg); padding
     <div class="field">
       <label for="xmlfile">Abrir archivo MusicXML, LilyPond, MuseScore o MIDI</label>
       <input type="file" id="xmlfile" accept=".musicxml,.xml,.mxl,.ly,.ily,.mscz,.mscx,.mid,.midi,.kar,.rmi,.txt,audio/midi,audio/x-midi,application/vnd.recordare.musicxml+xml,application/vnd.recordare.musicxml,text/xml,text/x-lilypond,text/plain">
-      <p class="hint">Archivos .musicxml, .xml o .mxl (comprimido), .ly de LilyPond, .mscz y .mscx de MuseScore (versiones 2 a 4), o .mid de MIDI. Además del braille, puede guardar la partitura en los otros formatos y como audio.</p>
+      <p class="hint">Archivos .musicxml, .xml o .mxl (comprimido), .ly de LilyPond, .mscz y .mscx de MuseScore (versiones 2 a 4 y MuseScore Studio), o .mid de MIDI. Además del braille, puede guardar la partitura en los otros formatos y como audio.</p>
     </div>
     <div class="grid2">
       <div class="field">
@@ -404,6 +404,8 @@ td code, li code { font-family: var(--font-mono); background: var(--bg); padding
       <li>Matices (<code>&gt;P</code>, <code>&gt;MF</code>, <code>&gt;CRESC</code>) y reguladores, doble barra final, barras de repetición y repetición de compás.</li>
       <li>Guitarra (código BANA): cuerdas, digitación de mano izquierda (con cuerda al aire) y derecha (p, i, m, a), posiciones y cejillas, plicas de otra voz (por ejemplo, el bajo de un trémolo), números de compás en el margen, repetición de compases por número, notas de adorno y articulaciones.</li>
       <li>Las figuras ambiguas (por ejemplo, redonda o semicorchea) se deciden según la indicación de compás. También se respetan los signos de valores grandes y pequeños.</li>
+      <li>Batería en partitura por instrumentos, compás sobre compás (como la exporta BrailleScore): leyenda con el nombre de cada instrumento, puntos guía y abreviatura (por ejemplo <code>&gt;BD'</code>), una línea por instrumento, grupos de semicorcheas, repetición de compás, silencios de compás, barras de repetición (<code>&lt;7</code> y <code>&lt;2</code>, aunque falten en alguna línea) y números de compás y de página. Reconoce unos 47 instrumentos por su nombre en inglés o en español; si no reconoce uno, lo toma por su lugar en el pentagrama y avisa.</li>
+      <li>Errores típicos de las exportaciones de BrailleScore: un golpe escrito dos veces seguidas (el mismo golpe en un acorde o en otra voz del original) se quita, y tres notas iguales que no caben en el tiempo se leen como tresillo sin su signo. En los dos casos se avisa.</li>
     </ul>
     <h3>De MusicXML a braille</h3>
     <ul class="reflist">
@@ -413,11 +415,16 @@ td code, li code { font-family: var(--font-mono); background: var(--bg); padding
       <li>Ligaduras de unión y de expresión, tresillos y otros grupos irregulares, digitación, picado, acento, tenuto, calderón, trino, mordentes, grupeto, arpegio, notas de adorno, matices y reguladores.</li>
       <li>Barras de repetición y doble barra final. Un compás que no cabe en la línea se parte con el guion musical (punto 5).</li>
       <li>Letra en braille integral (sin contracciones), antes de la música de cada grupo de compases.</li>
+      <li>Encabezado centrado con el título, el subtítulo, el compositor, el autor de la letra, el arreglo y los derechos o la fuente. Si el archivo no los trae, se completan en «Datos de la partitura» y van también a los archivos que se guarden.</li>
+      <li>Batería: partitura por instrumentos compás sobre compás, como la de BrailleScore, con la leyenda de instrumentos, puntos guía y abreviaturas; grupos de semicorcheas que llenan un tiempo, repetición de compás, barras de repetición en todas las líneas (cada repetición empieza un sistema nuevo) y doble barra final. Todavía no escribe los números de página.</li>
+      <li>Notas repetidas: si un golpe o una nota está escrito dos veces a la vez (en un acorde o en dos voces), se avisa con el compás, el instrumento y los tiempos, y el botón «Quitar las notas repetidas» lo corrige; después hay que guardar la partitura para conservar la corrección.</li>
     </ul>
     <h3>MuseScore</h3>
     <ul class="reflist">
       <li>Se guardan archivos .mscz que MuseScore 3 y 4 abren directamente; MuseScore 4 avisa que el archivo es de una versión anterior y lo actualiza al aceptar. Llevan las notas, voces, tresillos, ligaduras, digitación, letra, matices, armadura, compás, claves y repeticiones.</li>
-      <li>Se abren archivos .mscz y .mscx de MuseScore 2, 3 y 4 para pasarlos a braille, MusicXML o LilyPond. No se leen la percusión, los cifrados ni la tablatura.</li>
+      <li>Se abren archivos .mscz y .mscx de MuseScore 2, 3 y 4, también los guardados con las versiones más nuevas de MuseScore Studio, para pasarlos a braille, MusicXML o LilyPond. No se leen los cifrados ni la tablatura.</li>
+      <li>Batería: se lee con la tabla de instrumentos del propio archivo (o la de General MIDI si no la trae) y se guarda con su pentagrama de percusión y los nombres de los instrumentos.</li>
+      <li>Los datos de la partitura (título, compositor, letra, arreglo y derechos) se leen de las propiedades y del marco del título, y se guardan en ellos.</li>
       <li>Modo libro: en un libro braille con texto y ejemplos (por ejemplo, un método de guitarra), el texto va a marcos de texto y cada ejemplo a una sección con la marca E y su número.</li>
     </ul>
     <h3>MIDI y audio</h3>
@@ -429,8 +436,9 @@ td code, li code { font-family: var(--font-mono); background: var(--bg); padding
     <h3>LilyPond</h3>
     <ul class="reflist">
       <li>Al guardar en LilyPond se escribe un archivo .ly legible, con los nombres de notas en español (do, re, mi; sostenido «s», bemol «b»), en modo relativo, un compás por línea con su número, una variable por voz y otra por cada estrofa de la letra. Se compila con LilyPond 2.20 o posterior.</li>
-      <li>Al abrir un archivo .ly se reconocen: los nombres de notas en neerlandés (el de LilyPond por defecto), inglés, español, italiano, alemán, catalán, portugués y francés; modo absoluto, \relative, \fixed y \transpose; variables; acordes y «q»; ligaduras de unión y de expresión; tresillos (\tuplet y \times); notas de adorno; armadura, compás, anacrusa, claves y tempo; repeticiones con casillas (\repeat volta y \alternative) y repeticiones desplegadas; varias voces (&lt;&lt; … \\ … &gt;&gt; y \new Voice); pentagramas, piano (PianoStaff) y coro (ChoirStaff); articulaciones, adornos, calderones, digitación, matices y reguladores; y la letra con \addlyrics o \lyricsto, con varias estrofas y melismas.</li>
-      <li>No se leen los cifrados americanos (\chordmode), el bajo cifrado, la percusión (\drummode) ni el código Scheme. Lo que no se entiende se pasa por alto y se avisa con el número de línea.</li>
+      <li>Al abrir un archivo .ly se reconocen: los nombres de notas en neerlandés (el de LilyPond por defecto), inglés, español, italiano, alemán, catalán, portugués y francés; modo absoluto, \relative, \fixed y \transpose; variables; acordes y «q»; ligaduras de unión y de expresión; tresillos (\tuplet y \times); notas de adorno; armadura, compás, anacrusa, claves y tempo; batería (\drummode y DrumStaff); repeticiones con casillas (\repeat volta y \alternative) y repeticiones desplegadas; varias voces (&lt;&lt; … \\ … &gt;&gt; y \new Voice); pentagramas, piano (PianoStaff) y coro (ChoirStaff); articulaciones, adornos, calderones, digitación, matices y reguladores; y la letra con \addlyrics o \lyricsto, con varias estrofas y melismas.</li>
+      <li>Al guardar, la batería va en \drummode con una pequeña tabla de estilos para que cada instrumento quede en su lugar del pentagrama.</li>
+      <li>No se leen los cifrados americanos (\chordmode), el bajo cifrado ni el código Scheme. Lo que no se entiende se pasa por alto y se avisa con el número de línea.</li>
     </ul>
     <p class="hint">Al convertir, el braille se vuelve a leer con este mismo programa y se compara nota por nota con el MusicXML: el resultado aparece en «Comprobación». Todavía no escribe: casillas de primera y segunda vez, cambios de clave, ni el formato compás sobre compás para canto y piano.</p>
     <p class="hint">Todavía no reconoce: acordes de parte de compás, notas de adorno como tales, casillas de primera y segunda vez, ni repeticiones de fragmentos con números. Las líneas de texto antes de cada indicación de compás se toman como título de la pieza; los números de página se ignoran.</p>
