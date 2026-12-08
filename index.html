@@ -402,7 +402,7 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
         <li><b>Formato:</b> primero la norma (Manual Internacional de Musicografía Braille con archivos .bra en braille español, o BANA 2015 con archivos .brf); los submenús Tamaño de página y Qué incluir (la letra, los reguladores, los números de compás y las claves); la copia facsimilar; el submenú Intervalos de los acordes, que indica cómo leer los acordes de un .bra o .brf abierto; y el modo libro, para leer libros braille con texto y ejemplos musicales. Los submenús se abren con flecha derecha o Intro y se cierran con flecha izquierda o Escape.</li>
         <li><b>Claves:</b> la copia facsimilar las lleva siempre, en cada sistema, como la tinta. En las partituras comunes, en Formato › Qué incluir se elige si se escriben al comienzo de cada parte y en cada cambio de clave, según la tabla 2 del Manual Internacional (también las claves en otras líneas y con 8 o 15). En braille no determinan la altura de las notas, pero ayudan a entender la partitura en tinta.</li>
         <li><b>Copia facsimilar:</b> Formato › Copia facsimilar respeta la disposición de la tinta: cada sistema de la partitura impresa empieza una sección en braille, con la clave de cada pentagrama al comienzo (y los cambios de clave donde ocurren), y antes de cada página impresa va una línea de puntos 3 6 con el número de esa página a la derecha. Necesita los saltos de sistema de la tinta: los traen los MusicXML exportados por MuseScore, Finale o Sibelius, y los archivos de MuseScore con saltos de línea o de página. Los MIDI no los traen.</li>
-        <li><b>Corregir:</b> Control + I lleva el cursor al comienzo del compás que indiques. Borra el signo equivocado, escribe el correcto (con la escritura de seis teclas, que se activa con Control + Mayúsculas + K, o con los caracteres del archivo) y pulsa Control + Intro para volver a convertir: se actualizan la lectura por compases, la reproducción y lo que exportes.</li>
+        <li><b>Corregir:</b> Control + I lleva el cursor al comienzo del compás que indiques. Con F8 vas al siguiente aviso, también en la hoja. Activa la escritura de seis teclas con Control + Mayúsculas + K, borra el signo equivocado, escribe el correcto y pulsa Intro: la escritura de seis teclas se desactiva y el braille se vuelve a convertir (sin seis teclas, se convierte con Control + Intro): se actualizan la lectura por compases, la reproducción y lo que exportes.</li>
         <li><b>Escuchar:</b> Control + Mayúsculas + R reproduce, pausa o continúa; Escape detiene. En el menú Reproducir se elige desde qué compás y el tempo.</li>
         <li><b>Guardar:</b> Control + S guarda el braille en el formato de la norma elegida en Formato: .bra (braille español) con el Manual Internacional, o .brf con BANA 2015. En Archivo › Exportar están MusicXML, MuseScore, LilyPond, MIDI y el audio en MP3.</li>
       </ol>
@@ -430,7 +430,7 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
           <tr><td>Control + Mayúsculas + L</td><td>Braille en puntos para la línea braille, o con los caracteres del archivo</td></tr>
           <tr><td>Control + Mayúsculas + flecha arriba / abajo</td><td>Subir o bajar el volumen de la reproducción (de 10 a 200 %)</td></tr>
           <tr><td>Control + Mayúsculas + flecha derecha / izquierda</td><td>Mientras suena o en pausa: más rápido o más lento, de 5 en 5 negras por minuto (de 30 a 240). Sin reproducir, seleccionan palabras como siempre; el tempo se cambia en Reproducir › Tempo.</td></tr>
-          <tr><td>Control + Mayúsculas + K</td><td>Activar o desactivar la escritura de seis teclas (F D S, J K L); empieza desactivada</td></tr>
+          <tr><td>Control + Mayúsculas + K</td><td>Activar o desactivar la escritura de seis teclas (F D S, J K L); empieza desactivada. Con ella activada, Intro termina la corrección: la desactiva y vuelve a convertir</td></tr>
           <tr><td>Control + Mayúsculas + P</td><td>Decir los puntos al mover el cursor (para quien no usa línea braille)</td></tr>
           <tr><td>Control + Mayúsculas + C</td><td>Fondo oscuro y letras blancas</td></tr>
           <tr><td>Control + Más / Control + Menos</td><td>Aumentar o reducir el zoom (de 100 a 200 %)</td></tr>
@@ -7965,6 +7965,18 @@ var PIANO = (function () {
   var down = {}, chord = 0;
   brl.addEventListener('keydown', function (e) {
     if (!prefs.sixkey || e.ctrlKey || e.metaKey || e.altKey) return;
+    // Intro termina la corrección: se apaga la escritura de seis teclas y se vuelve a convertir (Mayúsculas + Intro: salto de línea)
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault(); down = {}; chord = 0;
+      prefs.sixkey = false; savePrefs(); syncMenus();
+      var pos = brl.selectionStart;
+      if (D.dirty || !D.source) { CMD.convert(); try { brl.setSelectionRange(pos, pos); } catch (er) {} }
+      setTimeout(function () {
+        var n = D.warnings ? D.warnings.length : 0;
+        announce('Corrección terminada; escritura de seis teclas desactivada. ' + (D.current ? 'Se volvió a convertir: ' + (n ? plural(n, 'aviso', 'avisos') + ' (F8 para recorrerlos).' : 'sin avisos.') : ''));
+      }, 150);
+      return;
+    }
     if (KEYS[e.code]) { e.preventDefault(); down[e.code] = true; chord |= KEYS[e.code]; }
   });
   brl.addEventListener('keyup', function (e) {
