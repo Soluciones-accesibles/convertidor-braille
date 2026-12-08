@@ -262,7 +262,7 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
           <li role="separator"></li>
           <li role="none"><button role="menuitem" tabindex="-1" data-cmd="volUp" aria-keyshortcuts="Control+Shift+ArrowUp"><span class="chk"></span><span id="volLbl">Subir el volumen (100 %)</span><span class="sc">Ctrl+Mayús+Arriba</span></button></li>
           <li role="none"><button role="menuitem" tabindex="-1" data-cmd="volDown" aria-keyshortcuts="Control+Shift+ArrowDown"><span class="chk"></span>Bajar el volumen<span class="sc">Ctrl+Mayús+Abajo</span></button></li>
-          <li role="none"><button role="menuitem" tabindex="-1" data-cmd="soundTest" aria-keyshortcuts="Control+Shift+T"><span class="chk"></span>Probar el sonido<span class="sc">Ctrl+Mayús+T</span></button></li>
+          <li role="none"><button role="menuitem" tabindex="-1" data-cmd="soundTest" ><span class="chk"></span>Probar el sonido</button></li>
           <li role="separator"></li>
           <li role="none"><button role="menuitemradio" tabindex="-1" data-cmd="soundPiano" aria-checked="false"><span class="chk"></span>Sonido: piano de cola</button></li>
           <li role="none"><button role="menuitemradio" tabindex="-1" data-cmd="soundSynth" aria-checked="false"><span class="chk"></span>Sonido: sintetizador</button></li>
@@ -404,7 +404,6 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
           <tr><td>Mayúsculas + F5 o Escape</td><td>Detener la reproducción</td></tr>
           <tr><td>Control + Mayúsculas + L</td><td>Braille en puntos para la línea braille, o con los caracteres del archivo</td></tr>
           <tr><td>Control + Mayúsculas + flecha arriba / abajo</td><td>Subir o bajar el volumen de la reproducción (de 10 a 200 %)</td></tr>
-          <tr><td>Control + Mayúsculas + T</td><td>Probar el sonido: toca un acorde y dice si el navegador entrega el audio</td></tr>
           <tr><td>Control + Mayúsculas + P</td><td>Decir los puntos al mover el cursor (para quien no usa línea braille)</td></tr>
           <tr><td>Control + Mayúsculas + C</td><td>Fondo oscuro y letras blancas</td></tr>
           <tr><td>Control + Más / Control + Menos</td><td>Aumentar o reducir el zoom (de 100 a 200 %)</td></tr>
@@ -8318,7 +8317,6 @@ var PIANO = (function () {
       if (e.shiftKey && e.code === 'KeyD') { e.preventDefault(); runCmd('meta'); return; }
       if (e.shiftKey && e.code === 'KeyL') { e.preventDefault(); runCmd('dots'); return; }
       if (e.shiftKey && e.code === 'KeyP') { e.preventDefault(); runCmd('sayDots'); return; }
-      if (e.shiftKey && e.code === 'KeyT') { e.preventDefault(); runCmd('soundTest'); return; }
       if (e.shiftKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); setVolume(e.key === 'ArrowUp' ? 10 : -10); return; }
       if (e.shiftKey) return;
       if (e.key === '+' || e.key === '=' || e.code === 'NumpadAdd') { e.preventDefault(); setZoom(1); return; }
