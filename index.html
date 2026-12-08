@@ -2965,7 +2965,9 @@ var M2B = (function () {
         if (cs.length) L.centred(cs);
       }
       // one system: as many measures as fit in every staff line
-      var numCells = opts.numbers === false ? [] : numberCells(numbers[mi]).concat([SPACE]);
+      // número de compás al comienzo del sistema: BANA, signo de número y cifras; Manual Internacional (ONCE), ninguno
+      // (en los .bra de la ONCE las paralelas empiezan directamente con el signo de mano)
+      var numCells = opts.norm === 'once' || opts.numbers === false ? [] : numberCells(numbers[mi]).concat([SPACE]);
       var lineStart = {}, chosen = 0, perStaff = {};
       staffNos.forEach(function (sn) { perStaff[sn] = []; });
       var ctxs = {};
@@ -3007,7 +3009,7 @@ var M2B = (function () {
       var group = [];
       if (hasLyrics) {
         var words = joinLyrics(lyr);
-        if (opts.numbers !== false) group.push(numberCells(numbers[mi]));
+        if (opts.numbers !== false && opts.norm !== 'once') group.push(numberCells(numbers[mi]));
         if (words) { var tmp = new Layout(opts); tmp.wrapText(textCells(words, table), 2); tmp.lines.forEach(function (l) { group.push(l); }); }
       }
       staffNos.forEach(function (sn, si) {
@@ -7585,7 +7587,7 @@ var PIANO = (function () {
     if (prefs.page === 'custom') return { w: Math.max(20, Math.min(60, +prefs.pw || 40)), h: Math.max(10, Math.min(60, +prefs.ph || 25)) };
     return { w: 40, h: 25 };
   }
-  function renderOpts() { var p = pageSize(); return { table: prefs.table, width: p.w, height: p.h, lyrics: prefs.lyrics, numbers: prefs.numbers && !onceNorm(), norm: onceNorm() ? 'once' : 'bana', hairpins: prefs.hairpins }; }
+  function renderOpts() { var p = pageSize(); return { table: prefs.table, width: p.w, height: p.h, lyrics: prefs.lyrics, numbers: prefs.numbers, norm: onceNorm() ? 'once' : 'bana', hairpins: prefs.hairpins }; }
   // norma de transcripción: con la tabla española (.bra) se sigue el Nuevo Manual Internacional de Musicografía Braille (ONCE); con la norteamericana (.brf), BANA 2015
   function onceNorm() { return prefs.table === 'es'; }
 
@@ -8401,7 +8403,7 @@ var PIANO = (function () {
       });
     },
     optLyrics: function () { prefs.lyrics = !prefs.lyrics; reformat(prefs.lyrics ? 'Se incluye la letra' : 'Se omite la letra'); },
-    optNumbers: function () { if (onceNorm()) { announce('Con la tabla española se sigue el Manual Internacional, que no lleva números de compás al comienzo de las líneas. Para usarlos, elija la tabla norteamericana.'); return; } prefs.numbers = !prefs.numbers; reformat(prefs.numbers ? 'Con números de compás' : 'Sin números de compás'); },
+    optNumbers: function () { if (onceNorm()) { announce('Con la tabla española se sigue el Manual Internacional, que no lleva números de compás al comienzo de las líneas. Esta opción es para la norma BANA, con la tabla norteamericana.'); return; } prefs.numbers = !prefs.numbers; reformat(prefs.numbers ? 'Con números de compás' : 'Sin números de compás'); },
     optHairpins: function () { prefs.hairpins = !prefs.hairpins; reformat(prefs.hairpins ? 'Se incluyen los reguladores' : 'Se omiten los reguladores'); },
     intAuto: function () { setIntervals('auto', 'Intervalos según la mano: hacia abajo en la derecha y hacia arriba en la izquierda'); },
     intDown: function () { setIntervals('down', 'Intervalos siempre hacia abajo'); },
@@ -8454,7 +8456,7 @@ var PIANO = (function () {
     check('tableEs', curTable() === 'es'); check('tableAscii', curTable() === 'ascii');
     check('page4025', prefs.page === '40x25'); check('page3027', prefs.page === '30x27'); check('pageCustom', prefs.page === 'custom');
     $('pageCustomLbl').textContent = prefs.page === 'custom' ? 'Página personalizada… (' + pageSize().w + ' × ' + pageSize().h + ')' : 'Página personalizada…';
-    check('optLyrics', prefs.lyrics); check('optNumbers', prefs.numbers && !onceNorm()); $('numLbl').textContent = onceNorm() ? 'Números de compás al empezar cada grupo (solo con la norma BANA)' : 'Números de compás al empezar cada grupo'; check('optHairpins', prefs.hairpins);
+    check('optLyrics', prefs.lyrics); check('optNumbers', prefs.numbers && !onceNorm()); $('numLbl').textContent = onceNorm() ? 'Números de compás al empezar cada grupo (con la norma BANA)' : 'Números de compás al empezar cada grupo'; check('optHairpins', prefs.hairpins);
     check('intAuto', prefs.intervals === 'auto'); check('intDown', prefs.intervals === 'down'); check('intUp', prefs.intervals === 'up');
     check('bookmode', D.book); check('sixkey', prefs.sixkey);
     check('contrast', prefs.contrast); check('dots', prefs.dots); check('sayDots', prefs.sayDots); check('choirAah', prefs.choir !== 'ooh'); check('choirOoh', prefs.choir === 'ooh'); check('soundPiano', usePiano()); $('volLbl').textContent = 'Subir el volumen (' + (prefs.volume || 100) + ' %)'; check('soundSynth', !usePiano()); check('showMeasures', prefs.showMeasures); check('showInk', prefs.showInk); check('showXml', prefs.showXml);
