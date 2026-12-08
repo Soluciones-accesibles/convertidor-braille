@@ -262,7 +262,6 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
           <li role="none"><button role="menuitem" tabindex="-1" data-cmd="zoomReset" aria-keyshortcuts="Control+0"><span class="chk"></span><span id="zoomLbl">Zoom normal (100 %)</span><span class="sc">Ctrl+0</span></button></li>
           <li role="separator"></li>
           <li role="none"><button role="menuitemcheckbox" tabindex="-1" data-cmd="dots" aria-checked="false" aria-keyshortcuts="Control+Shift+L"><span class="chk"></span>Braille en puntos (para la línea braille)<span class="sc">Ctrl+Mayús+L</span></button></li>
-          <li role="none"><button role="menuitemcheckbox" tabindex="-1" data-cmd="sayLine" aria-checked="false"><span class="chk"></span>Decir el número de línea al cambiar de línea</button></li>
           <li role="none"><button role="menuitemcheckbox" tabindex="-1" data-cmd="sayDots" aria-checked="false" aria-keyshortcuts="Control+Shift+P"><span class="chk"></span>Decir los puntos al mover el cursor<span class="sc">Ctrl+Mayús+P</span></button></li>
           <li role="none"><button role="menuitemcheckbox" tabindex="-1" data-cmd="showMeasures" aria-checked="true"><span class="chk"></span>Lectura por compases</button></li>
           <li role="none"><button role="menuitemcheckbox" tabindex="-1" data-cmd="showInk" aria-checked="false"><span class="chk"></span>Vista en tinta (para personas videntes)</button></li>
@@ -408,7 +407,6 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
       </ol>
       <p>La barra de menús se abre con Alt o con F10; las flechas recorren los menús, Intro elige y Escape vuelve a la hoja. Alt con la letra subrayada abre cada menú: Alt + A Archivo, Alt + E Edición, Alt + O Formato, Alt + V Ver, Alt + R Reproducir, Alt + Y Ayuda.</p>
       <p><b>Línea braille:</b> con Ver › Braille en puntos (Control + Mayúsculas + L, activado al empezar) la hoja muestra los puntos braille mismos, y NVDA los lleva a la línea braille tal cual, con cualquier tabla braille del lector de pantalla. Con la página de 40 × 25, cada línea de la partitura ocupa una línea braille de 40 celdas. Guardar braille sigue guardando el archivo .bra o .brf.</p>
-      <p><b>Número de línea:</b> con Ver › Decir el número de línea al cambiar de línea (activado al empezar), la voz dice «Línea 3» al moverse con las flechas arriba y abajo y al volver a la hoja, por ejemplo después de un diálogo. NVDA puede mostrar ese aviso un momento en la línea braille.</p>
       <p><b>Sin línea braille:</b> con Ver › Decir los puntos al mover el cursor (Control + Mayúsculas + P, desactivado al empezar) la voz dice los puntos de cada celda. Con las flechas izquierda y derecha dice la celda, por ejemplo «1 4 5 6»; con Control y las flechas, la palabra; con las flechas arriba y abajo, toda la línea, celda por celda. Las celdas vacías se dicen «espacio» y las líneas vacías, «línea vacía». También dice los puntos de cada celda que escribes con las seis teclas.</p>
       <p>La aplicación empieza con la hoja vacía. Recuerda en este navegador la norma, la página y la visualización, y guarda la última partitura: se vuelve a abrir con Archivo › Recuperar la última partitura.</p>
     </section>
@@ -7618,7 +7616,7 @@ var PIANO = (function () {
   // ---------------------------------------------------------------- preferencias
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { if (v === null || v === undefined) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
-  var prefs = { table: 'es', page: '40x25', pw: 40, ph: 25, lyrics: true, numbers: true, hairpins: true, intervals: 'auto', dots: true, sayDots: false, sayLine: true, facsimile: false, clefs: 'none', sound: 'piano', choir: 'aah', volume: 100, sixkey: false,
+  var prefs = { table: 'es', page: '40x25', pw: 40, ph: 25, lyrics: true, numbers: true, hairpins: true, intervals: 'auto', dots: true, sayDots: false, facsimile: false, clefs: 'none', sound: 'piano', choir: 'aah', volume: 100, sixkey: false,
     showMeasures: true, showInk: false, showXml: false, tempo: 96, contrast: false, zoom: 1, v: 2 };
   (function () {
     var saved = null; try { saved = JSON.parse(lsGet('conv-prefs') || 'null'); } catch (e) {}
@@ -7994,9 +7992,7 @@ var PIANO = (function () {
     var v = brl.value, pos = brl.selectionStart, msg = '';
     if (kind === 'line') {
       var a = v.lastIndexOf('\n', pos - 1) + 1, b = v.indexOf('\n', pos); if (b < 0) b = v.length;
-      msg = prefs.sayDots ? (cellsSpoken(v.slice(a, b), ', ') || 'vacía') : '';
-      if (prefs.sayLine) msg = lineLabel(pos) + (msg ? ': ' + msg : '');
-      else if (msg === 'vacía') msg = 'línea vacía';
+      msg = cellsSpoken(v.slice(a, b), ', ') || 'línea vacía';
     } else if (kind === 'word') {
       var w = v.slice(pos).match(/^[^\s]*/)[0];
       if (!w) return; msg = cellsSpoken(w, ', ');
@@ -8007,16 +8003,9 @@ var PIANO = (function () {
     }
     if (msg) announce(msg);
   }
-  // número de línea de la hoja (y de página, si la línea no es la primera página)
-  function lineLabel(pos) {
-    var n = brl.value.slice(0, pos).split('\n').length;
-    return 'Línea ' + n;
-  }
-  brl.addEventListener('focus', function () { if (prefs.sayLine && D.source) setTimeout(function () { if (document.activeElement === brl) announce(lineLabel(brl.selectionStart)); }, 300); });
   brl.addEventListener('keyup', function (e) {
-    if ((!prefs.sayDots && !prefs.sayLine) || e.altKey || e.metaKey) return;
+    if (!prefs.sayDots || e.altKey || e.metaKey) return;
     var k = e.key;
-    if (!prefs.sayDots && !(k === 'ArrowUp' || k === 'ArrowDown' || k === 'PageUp' || k === 'PageDown' || (e.ctrlKey && (k === 'Home' || k === 'End')))) return;
     if (k === 'ArrowUp' || k === 'ArrowDown' || k === 'PageUp' || k === 'PageDown' || (e.ctrlKey && (k === 'Home' || k === 'End'))) sayDotsAtCaret('line');
     else if (e.ctrlKey && (k === 'ArrowLeft' || k === 'ArrowRight')) sayDotsAtCaret('word');
     else if (k === 'ArrowLeft' || k === 'ArrowRight' || k === 'Home' || k === 'End') sayDotsAtCaret('cell');
@@ -8529,7 +8518,6 @@ var PIANO = (function () {
       var a = editorAscii(); prefs.dots = !prefs.dots; savePrefs(); setEditor(a, D.textTable); syncMenus();
       announce(prefs.dots ? 'El braille se muestra en puntos Unicode: la línea braille muestra los puntos exactos con cualquier tabla del lector de pantalla.' : 'El braille se muestra con los caracteres de la ' + TABLE_NAME[D.textTable] + '.');
     },
-    sayLine: function () { prefs.sayLine = !prefs.sayLine; savePrefs(); syncMenus(); announce(prefs.sayLine ? 'Se dice el número de línea al cambiar de línea.' : 'Ya no se dice el número de línea.'); },
     sayDots: function () { prefs.sayDots = !prefs.sayDots; savePrefs(); syncMenus(); announce(prefs.sayDots ? 'Se dicen los puntos al mover el cursor.' : 'Ya no se dicen los puntos.'); },
     showMeasures: function () { toggle('showMeasures', 'Se muestra la lectura por compases.', 'Se ocultó la lectura por compases.'); $('measbox').hidden = !prefs.showMeasures || !D.current; },
     showInk: function () { toggle('showInk', 'Se muestra la vista en tinta, para personas videntes.', 'Se ocultó la vista en tinta.'); renderInk(); },
@@ -8571,7 +8559,7 @@ var PIANO = (function () {
     check('optLyrics', prefs.lyrics); check('optFacsimile', prefs.facsimile); check('optClefs', prefs.clefs === 'start'); check('optNumbers', prefs.numbers && !onceNorm()); $('numLbl').textContent = onceNorm() ? 'Los números de compás al comienzo de cada grupo (solo con BANA 2015)' : 'Los números de compás al comienzo de cada grupo'; check('optHairpins', prefs.hairpins);
     check('intAuto', prefs.intervals === 'auto'); check('intDown', prefs.intervals === 'down'); check('intUp', prefs.intervals === 'up');
     check('bookmode', D.book); check('sixkey', prefs.sixkey);
-    check('contrast', prefs.contrast); check('dots', prefs.dots); check('sayDots', prefs.sayDots); check('sayLine', prefs.sayLine); check('choirAah', prefs.choir !== 'ooh'); check('choirOoh', prefs.choir === 'ooh'); check('soundPiano', usePiano()); $('volLbl').textContent = 'Subir el volumen (' + (prefs.volume || 100) + ' %)'; check('soundSynth', !usePiano()); check('showMeasures', prefs.showMeasures); check('showInk', prefs.showInk); check('showXml', prefs.showXml);
+    check('contrast', prefs.contrast); check('dots', prefs.dots); check('sayDots', prefs.sayDots); check('choirAah', prefs.choir !== 'ooh'); check('choirOoh', prefs.choir === 'ooh'); check('soundPiano', usePiano()); $('volLbl').textContent = 'Subir el volumen (' + (prefs.volume || 100) + ' %)'; check('soundSynth', !usePiano()); check('showMeasures', prefs.showMeasures); check('showInk', prefs.showInk); check('showXml', prefs.showXml);
     $('saveBrlLbl').textContent = 'Guardar braille (' + (curTable() === 'es' ? '.bra' : '.brf') + ')';
     $('fromLbl').textContent = 'Desde el compás… (' + playFrom + ')'; $('tempoLbl').textContent = 'Tempo… (' + prefs.tempo + ')';
     var many = !!(D.result && D.result.pieces.length > 1);
