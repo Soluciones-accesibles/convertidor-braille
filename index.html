@@ -8324,7 +8324,10 @@ var PIANO = (function () {
       D.metaOver[k] = o;
       if (D.source === 'score') { applyMetaToScore(D.score); if (!D.dirty) renderScore(false); else showPiece(false); }
       else showPiece(false);
-      announce('Se actualizaron los datos de la partitura.' + (D.source === 'braille' ? ' Van a los archivos que exporte; el braille de la hoja no cambia.' : ' El braille ya los incluye.'));
+      // se dice que la partitura sigue abierta: con el braille en puntos, la hoja no habla y podía parecer cerrada
+      setTimeout(function () {
+        announce('Se actualizaron los datos. La partitura sigue abierta: ' + statusEl.textContent.replace(/^Listo\.\s*/, '') + (D.source === 'braille' ? ' Los datos van a los archivos que exporte; el braille de la hoja no cambia.' : ' El braille ya los incluye, al comienzo de la hoja.'));
+      }, 250);
     });
     setTimeout(function () { $('mtitle').focus(); }, 0);
   }
