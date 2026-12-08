@@ -12,7 +12,7 @@ var MIDI = (function () {
   function programFor(name, perc) {
     var n = String(name || '').toLowerCase();
     if (perc) return 0;
-    var map = [[/piano|teclado/, 0], [/clave|cembalo|harpsichord/, 6], [/órgano|organo|organ/, 19], [/guitarra el[eé]ctrica|electric guitar/, 27], [/guitar/, 24], [/bajo el[eé]ctrico|electric bass|bass guitar/, 33],
+    var map = [[/piano|teclado/, 0], [/clave|cembalo|harpsichord/, 6], [/órgano|organo|organ/, 19], [/guitarra el[eé]ctrica|electric guitar/, 27], [/guitar/, 24], [/bajo el[eé]ctrico|electric bass|bass guitar/, 33], [/bajo ac[uú]stico|acoustic bass/, 32],
       [/violonchelo|violoncello|cello/, 42], [/viola/, 41], [/viol[ií]n|violin/, 40], [/contrabajo|double bass|contrabass/, 43], [/arpa|harp/, 46],
       [/trompeta|trumpet/, 56], [/tromb[oó]n|trombone/, 57], [/tuba/, 58], [/corno|trompa|horn/, 60], [/saxo/, 65], [/oboe/, 68], [/fagot|bassoon/, 70], [/clarinete|clarinet/, 71],
       [/flauta dulce|recorder/, 74], [/flauta|flute/, 73], [/soprano|alto|contralto|tenor|bajo|bass|baritono|barítono|voz|voice|coro|choir|canto/, 52], [/xil[oó]fono|xylophone/, 13], [/marimba/, 12], [/vibr[aá]fono/, 11], [/acorde[oó]n|accordion/, 21], [/arm[oó]nica|harmonica/, 22]];
