@@ -8,6 +8,8 @@ También trabaja con LilyPond:
 - LilyPond (.ly) → braille.
 - LilyPond → MusicXML y MusicXML → LilyPond.
 
+Interfaz: una sola partitura abierta, con barra de menús (Alt o F10): Archivo (abrir cualquier formato, guardar braille y exportar), Edición, Formato, Ver, Reproducir y Ayuda.
+
 Estado: en desarrollo. Repositorio privado hasta su publicación.
 
 En desarrollo (`fuente/`): modo libro (separa texto y ejemplos musicales de un libro braille, con la digitación p i m a en líneas aparte) y exportación a MuseScore (.mscz). Todavía no están en la página.

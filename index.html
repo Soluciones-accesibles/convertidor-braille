@@ -126,264 +126,280 @@ td code, li code { font-family: var(--font-mono); background: var(--bg); padding
 :root[data-contrast="hc"] .sheet, :root[data-contrast="hc"] textarea, :root[data-contrast="hc"] input, :root[data-contrast="hc"] select, :root[data-contrast="hc"] button { border-color: #D6D6D6; }
 :root[data-contrast="hc"] a { color: #FFD60A; }
 :root[data-contrast="hc"] :focus-visible { outline: 3px solid #FFD60A; outline-offset: 2px; }
+
+/* ---------- Interfaz con barra de menús: una sola partitura en pantalla ---------- */
+.app { max-width: min(960px, calc((100vw - 32px) / var(--z, 1))); margin: 0 auto; padding-block: 14px 48px; display: grid; gap: 16px; }
+header.top { display: grid; gap: 10px; }
+.brand { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
+.brand .cells { font-size: 1.2rem; }
+.brand h1 { font-size: clamp(1.35rem, 4vw, 1.9rem); letter-spacing: -.01em; }
+.menubar { list-style: none; margin: 0; padding: 4px; display: flex; flex-wrap: wrap; gap: 2px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+.menubar > li { position: relative; }
+.menubar button { font: inherit; color: var(--ink); background: transparent; border: 0; cursor: pointer; text-align: left; min-height: 0; border-radius: 6px; }
+.mb { font-weight: 600; padding: 7px 14px; }
+.mb:hover, .mb[aria-expanded="true"] { background: var(--accent-soft); }
+.mb u { text-decoration-thickness: 1.5px; text-underline-offset: 2px; }
+.menu { list-style: none; margin: 0; padding: 5px; position: absolute; top: calc(100% + 4px); left: 0; z-index: 20; min-width: 340px; max-width: calc(100vw / var(--z, 1) - 24px); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 12px 30px -12px rgba(0, 0, 0, .45); }
+.menu button { display: flex; width: 100%; align-items: center; gap: 10px; padding: 8px 12px; font-weight: 400; }
+.menu button:hover, .menu button:focus { background: var(--accent); color: var(--accent-ink); outline: none; }
+.menu button:hover .sc, .menu button:focus .sc { color: var(--accent-ink); }
+.menu button[aria-disabled="true"] { color: var(--muted); }
+.menu button[aria-disabled="true"]:focus { color: var(--accent-ink); }
+.menu .chk { width: 1em; text-align: center; flex: none; }
+.menu .sc { margin-left: auto; padding-left: 20px; font-family: var(--font-mono); font-size: .85rem; color: var(--muted); white-space: nowrap; }
+.menu [role="separator"] { height: 1px; background: var(--line); margin: 5px 4px; }
+main { display: grid; gap: 16px; min-width: 0; }
+main > .sheet { gap: 12px; }
+.piecebar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.piecebar select { width: auto; max-width: 100%; flex: 1 1 260px; }
+#brl { font-family: var(--font-mono); font-size: 1.15rem; min-height: 22rem; resize: vertical; line-height: 1.6; white-space: pre; overflow-x: auto; }
+ol.measures li:focus { outline: 3px solid var(--accent); outline-offset: 2px; }
+dialog { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink); padding: 22px; width: min(640px, calc(100vw / var(--z, 1) - 32px)); box-shadow: 0 20px 50px -20px rgba(0, 0, 0, .5); }
+dialog::backdrop { background: rgba(0, 0, 0, .45); }
+dialog form { display: grid; gap: 14px; }
+dialog h2 { font-size: 1.25rem; }
+.dlgbtns { justify-content: flex-end; }
+dialog.help { width: min(820px, calc(100vw / var(--z, 1) - 24px)); max-height: calc(88vh / var(--z, 1)); padding: 0; overflow: hidden; }
+dialog.help[open] { display: flex; flex-direction: column; }
+.helphead { display: flex !important; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+.help-body { overflow: auto; padding: 4px 22px 22px; }
+.help-body section { padding-top: 14px; display: grid; gap: 10px; }
+.help-body h3 { font-size: 1.15rem; color: var(--accent); }
+.help-body h3:focus { outline: none; }
+.help-body h4 { font-size: 1rem; margin: 8px 0 0; }
+.help-body ol, .help-body ul { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; }
+table.keys { min-width: 0; width: 100%; }
+table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+:root[data-contrast="hc"] dialog, :root[data-contrast="hc"] .menu, :root[data-contrast="hc"] .menubar { border-color: #D6D6D6; }
 </style>
 
-<div lang="es">
-<a class="skip" href="#resultado">Saltar al resultado</a>
-<div class="wrap">
-  <header>
-    <div class="cells" aria-hidden="true">⠨⠜⠐⠫⠫⠻⠳</div>
-    <h1>Convertidor de partituras braille</h1>
-    <p class="lead">Convierte partituras en musicografía braille (BRF de la Biblioteca del Congreso, BRA de la ONCE o braille Unicode) en archivos MusicXML que abren MuseScore, Finale, Sibelius o Dorico, y también al revés: de MusicXML a braille.</p>
-    <div class="viewbar" role="group" aria-labelledby="vb-lbl">
-      <span class="lbl" id="vb-lbl">Visualización:</span>
-      <button type="button" id="vcontrast" aria-pressed="false" aria-keyshortcuts="Control+Shift+C">Fondo oscuro y letras blancas</button>
-      <button type="button" id="vzoomout" aria-keyshortcuts="Control+Minus">Reducir zoom</button>
-      <button type="button" id="vzoomin" aria-keyshortcuts="Control+Plus">Aumentar zoom</button>
-      <button type="button" id="vzoomreset" aria-keyshortcuts="Control+0">Zoom normal</button>
-      <output id="vzoomval" aria-label="Zoom actual">100 %</output>
-    </div>
-    <p class="hint">Atajos: Control + Mayúsculas + C cambia a fondo oscuro con letras blancas; Control + Más y Control + Menos aumentan o reducen el zoom de 10 en 10, hasta 200 %; Control + 0 vuelve al tamaño normal. La aplicación recuerda lo elegido.</p>
-    <div id="vlive" class="sr" role="status" aria-live="polite"></div>
-    <nav aria-label="Direcciones de conversión"><ul class="dirnav">
-      <li><a href="#h-entrada">Braille a MusicXML</a></li>
-      <li><a href="#h-m2b">MusicXML a braille</a></li>
-    </ul></nav>
-  </header>
+<div lang="es" class="app">
+<header class="top">
+  <div class="brand"><span class="cells" aria-hidden="true">⠨⠜⠐⠫⠫⠻⠳</span><h1>Convertidor de partituras braille</h1></div>
+  <nav aria-label="Menú principal">
+    <ul class="menubar" id="menubar" role="menubar" aria-label="Menú principal">
+      <li role="none"><button class="mb" role="menuitem" id="mbFile" aria-haspopup="menu" aria-expanded="false" aria-controls="mFile" aria-keyshortcuts="Alt+A" tabindex="0"><span><u>A</u>rchivo</span></button>
+        <ul class="menu" role="menu" id="mFile" aria-label="Archivo" hidden>
+          <li role="none"><button role="menuitem" tabindex="-1" data-cmd="open" aria-keyshortcuts="Control+O"><span class="chk"></span>Abrir…<span class="sc">Ctrl+O</span></button></li>
+          <li role="none"><button role="menuitem" tabindex="-1" data-cmd="example"><span class="chk"></span>Abrir el ejemplo</button></li>
+          <li role="separator"></li>
+          <li role="none"><button role="menuitem" tabindex="-1" data-cmd="saveBrl" aria-keyshortcuts="Control+S" data-need="doc"><span class="chk"></span><span id="saveBrlLbl">Guardar braille (.bra)</span><span class="sc">Ctrl+S</span></button></li>
+          <li role="none"><button role="menuitem" tabindex="-1" data-cmd="expXml" data-need="score"><span class="chk"></span>Exportar a MusicXML (.musicxml)</button></li>
+          <li role="none"><button role="menuitem" tabindex="-1" data-cmd="expMscz" data-need="score"><span class="chk"></span>Exportar a MuseScore (.mscz)</button></li>
+          <li role="none"><button role="menuitem" tabindex="-1" data-cmd="expLy" data-need="score"><span class="chk"></span>Exportar a LilyPond (.ly)</button></li>
+          <li role="none"><button role="menuitem" tabindex="-1" data-cmd="expMid" data-need="score"><span class="chk"></span>Exportar a MIDI (.mid)</button></li>
+          <li role="none"><button role="menuitem" tabindex="-1" data-cmd="expMp3" data-need="score"><span class="chk"></span>Exportar audio (MP3)</button></li>
+          <li role="none" data-show="pieces" hidden><button role="menuitem" tabindex="-1" data-cmd="expAll"><span class="chk"></span><span id="expAllLbl">Exportar todas las piezas (ZIP con MusicXML)</span></button></li>
+          <li role="none" data-show="book" hidden><button role="menuitem" tabindex="-1" data-cmd="bookMscz"><span class="chk"></span>Exportar el libro completo a MuseScore (.mscz)</button></li>
+          <li role="none" data-show="book" hidden><button role="menuitem" tabindex="-1" data-cmd="bookText"><span class="chk"></span>Exportar el texto del libro (página para leer)</button></li>
+          <li role="none" data-show="book" hidden><button role="menuitem" tabindex="-1" data-cmd="bookZip"><span class="chk"></span>Exportar el libro en ZIP (ejemplos, texto e informe)</button></li>
+          <li role="none" data-show="book" hidden><button role="menuitem" tabindex="-1" data-cmd="bookReport"><span class="chk"></span>Exportar el informe de revisión del libro</button></li>
+          <li role="separator"></li>
+          <li role="none"><button role="menuitem" tabindex="-1" data-cmd="copyBrl" data-need="doc"><span class="chk"></span>Copiar el braille</button></li>
+          <li role="none"><button role="menuitem" tabindex="-1" data-cmd="copyXml" data-need="score"><span class="chk"></span>Copiar el código MusicXML</button></li>
+          <li role="none"><button role="menuitem" tabindex="-1" data-cmd="copyLy" data-need="score"><span class="chk"></span>Copiar el código LilyPond</button></li>
+          <li role="separator"></li>
+          <li role="none"><button role="menuitem" tabindex="-1" data-cmd="close" data-need="doc"><span class="chk"></span>Cerrar la partitura</button></li>
+        </ul>
+      </li>
+      <li role="none"><button class="mb" role="menuitem" id="mbEdit" aria-haspopup="menu" aria-expanded="false" aria-controls="mEdit" aria-keyshortcuts="Alt+E" tabindex="-1"><span><u>E</u>dición</span></button>
+        <ul class="menu" role="menu" id="mEdit" aria-label="Edición" hidden>
+          <li role="none"><button role="menuitem" tabindex="-1" data-cmd="convert" aria-keyshortcuts="Control+Enter" data-need="doc"><span class="chk"></span>Volver a convertir<span class="sc">Ctrl+Intro</span></button></li>
+          <li role="none"><button role="menuitem" tabindex="-1" data-cmd="meta" aria-keyshortcuts="Control+Shift+D" data-need="score"><span class="chk"></span>Datos de la partitura…<span class="sc">Ctrl+Mayús+D</span></button></li>
+          <li role="none"><button role="menuitem" tabindex="-1" data-cmd="dedupe" data-need="dups"><span class="chk"></span>Quitar las notas repetidas</button></li>
+          <li role="separator"></li>
+          <li role="none"><button role="menuitem" tabindex="-1" data-cmd="warnNext" aria-keyshortcuts="F8"><span class="chk"></span>Aviso siguiente<span class="sc">F8</span></button></li>
+          <li role="none"><button role="menuitem" tabindex="-1" data-cmd="warnPrev" aria-keyshortcuts="Shift+F8"><span class="chk"></span>Aviso anterior<span class="sc">Mayús+F8</span></button></li>
+          <li role="none"><button role="menuitem" tabindex="-1" data-cmd="goMeasure" aria-keyshortcuts="Control+I" data-need="score"><span class="chk"></span>Ir al compás…<span class="sc">Ctrl+I</span></button></li>
+          <li role="none" data-show="pieces" hidden><button role="menuitem" tabindex="-1" data-cmd="pieceNext"><span class="chk"></span>Pieza siguiente</button></li>
+          <li role="none" data-show="pieces" hidden><button role="menuitem" tabindex="-1" data-cmd="piecePrev"><span class="chk"></span>Pieza anterior</button></li>
+          <li role="separator"></li>
+          <li role="none"><button role="menuitemcheckbox" tabindex="-1" data-cmd="sixkey" aria-checked="false"><span class="chk"></span>Escritura de seis teclas (F D S, J K L)</button></li>
+        </ul>
+      </li>
+      <li role="none"><button class="mb" role="menuitem" id="mbFormat" aria-haspopup="menu" aria-expanded="false" aria-controls="mFormat" aria-keyshortcuts="Alt+O" tabindex="-1"><span>F<u>o</u>rmato</span></button>
+        <ul class="menu" role="menu" id="mFormat" aria-label="Formato" hidden>
+          <li role="none"><button role="menuitemradio" tabindex="-1" data-cmd="tableEs" aria-checked="false"><span class="chk"></span>Tabla braille española, ONCE (.bra)</button></li>
+          <li role="none"><button role="menuitemradio" tabindex="-1" data-cmd="tableAscii" aria-checked="false"><span class="chk"></span>Tabla braille norteamericana (.brf)</button></li>
+          <li role="separator"></li>
+          <li role="none"><button role="menuitemradio" tabindex="-1" data-cmd="page4025" aria-checked="false"><span class="chk"></span>Página de 40 × 25 (línea braille)</button></li>
+          <li role="none"><button role="menuitemradio" tabindex="-1" data-cmd="page3027" aria-checked="false"><span class="chk"></span>Página de 30 × 27 (impresión en A4)</button></li>
+          <li role="none"><button role="menuitemradio" tabindex="-1" data-cmd="pageCustom" aria-checked="false"><span class="chk"></span><span id="pageCustomLbl">Página personalizada…</span></button></li>
+          <li role="separator"></li>
+          <li role="none"><button role="menuitemcheckbox" tabindex="-1" data-cmd="optLyrics" aria-checked="true"><span class="chk"></span>Incluir la letra de las obras vocales</button></li>
+          <li role="none"><button role="menuitemcheckbox" tabindex="-1" data-cmd="optNumbers" aria-checked="true"><span class="chk"></span>Números de compás al empezar cada grupo</button></li>
+          <li role="none"><button role="menuitemcheckbox" tabindex="-1" data-cmd="optHairpins" aria-checked="true"><span class="chk"></span>Incluir reguladores</button></li>
+          <li role="separator"></li>
+          <li role="none"><button role="menuitemradio" tabindex="-1" data-cmd="intAuto" aria-checked="false"><span class="chk"></span>Intervalos según la mano</button></li>
+          <li role="none"><button role="menuitemradio" tabindex="-1" data-cmd="intDown" aria-checked="false"><span class="chk"></span>Intervalos siempre hacia abajo</button></li>
+          <li role="none"><button role="menuitemradio" tabindex="-1" data-cmd="intUp" aria-checked="false"><span class="chk"></span>Intervalos siempre hacia arriba</button></li>
+          <li role="separator"></li>
+          <li role="none"><button role="menuitemcheckbox" tabindex="-1" data-cmd="bookmode" aria-checked="false"><span class="chk"></span>Modo libro (texto con ejemplos musicales)</button></li>
+        </ul>
+      </li>
+      <li role="none"><button class="mb" role="menuitem" id="mbView" aria-haspopup="menu" aria-expanded="false" aria-controls="mView" aria-keyshortcuts="Alt+V" tabindex="-1"><span><u>V</u>er</span></button>
+        <ul class="menu" role="menu" id="mView" aria-label="Ver" hidden>
+          <li role="none"><button role="menuitemcheckbox" tabindex="-1" data-cmd="contrast" aria-checked="false" aria-keyshortcuts="Control+Shift+C"><span class="chk"></span>Fondo oscuro y letras blancas<span class="sc">Ctrl+Mayús+C</span></button></li>
+          <li role="none"><button role="menuitem" tabindex="-1" data-cmd="zoomIn" aria-keyshortcuts="Control+Plus"><span class="chk"></span>Aumentar zoom<span class="sc">Ctrl++</span></button></li>
+          <li role="none"><button role="menuitem" tabindex="-1" data-cmd="zoomOut" aria-keyshortcuts="Control+Minus"><span class="chk"></span>Reducir zoom<span class="sc">Ctrl+−</span></button></li>
+          <li role="none"><button role="menuitem" tabindex="-1" data-cmd="zoomReset" aria-keyshortcuts="Control+0"><span class="chk"></span><span id="zoomLbl">Zoom normal (100 %)</span><span class="sc">Ctrl+0</span></button></li>
+          <li role="separator"></li>
+          <li role="none"><button role="menuitemcheckbox" tabindex="-1" data-cmd="dots" aria-checked="false"><span class="chk"></span>Braille en puntos (Unicode, para la línea braille)</button></li>
+          <li role="none"><button role="menuitemcheckbox" tabindex="-1" data-cmd="showMeasures" aria-checked="true"><span class="chk"></span>Lectura por compases</button></li>
+          <li role="none"><button role="menuitemcheckbox" tabindex="-1" data-cmd="showInk" aria-checked="false"><span class="chk"></span>Vista en tinta (para personas videntes)</button></li>
+          <li role="none"><button role="menuitemcheckbox" tabindex="-1" data-cmd="showXml" aria-checked="false"><span class="chk"></span>Código MusicXML</button></li>
+        </ul>
+      </li>
+      <li role="none"><button class="mb" role="menuitem" id="mbPlay" aria-haspopup="menu" aria-expanded="false" aria-controls="mPlay" aria-keyshortcuts="Alt+R" tabindex="-1"><span><u>R</u>eproducir</span></button>
+        <ul class="menu" role="menu" id="mPlay" aria-label="Reproducir" hidden>
+          <li role="none"><button role="menuitem" tabindex="-1" data-cmd="play" aria-keyshortcuts="F5" data-need="score"><span class="chk"></span><span id="playLbl">Reproducir</span><span class="sc">F5</span></button></li>
+          <li role="none"><button role="menuitem" tabindex="-1" data-cmd="stop" aria-keyshortcuts="Shift+F5"><span class="chk"></span>Detener<span class="sc">Mayús+F5</span></button></li>
+          <li role="separator"></li>
+          <li role="none"><button role="menuitem" tabindex="-1" data-cmd="playFrom"><span class="chk"></span><span id="fromLbl">Desde el compás… (1)</span></button></li>
+          <li role="none"><button role="menuitem" tabindex="-1" data-cmd="tempo"><span class="chk"></span><span id="tempoLbl">Tempo… (96)</span></button></li>
+        </ul>
+      </li>
+      <li role="none"><button class="mb" role="menuitem" id="mbHelp" aria-haspopup="menu" aria-expanded="false" aria-controls="mHelp" aria-keyshortcuts="Alt+Y" tabindex="-1"><span>A<u>y</u>uda</span></button>
+        <ul class="menu" role="menu" id="mHelp" aria-label="Ayuda" hidden>
+          <li role="none"><button role="menuitem" tabindex="-1" data-cmd="helpUse" aria-keyshortcuts="F1"><span class="chk"></span>Instructivo<span class="sc">F1</span></button></li>
+          <li role="none"><button role="menuitem" tabindex="-1" data-cmd="helpKeys"><span class="chk"></span>Atajos de teclado</button></li>
+          <li role="none"><button role="menuitem" tabindex="-1" data-cmd="helpSigns"><span class="chk"></span>Signos y formatos que reconoce</button></li>
+          <li role="separator"></li>
+          <li role="none"><button role="menuitem" tabindex="-1" data-cmd="helpAbout"><span class="chk"></span>Acerca del Convertidor</button></li>
+        </ul>
+      </li>
+    </ul>
+  </nav>
+</header>
 
-  <section class="sheet" aria-labelledby="h-entrada">
-    <div class="step" aria-hidden="true">Paso 1</div>
-    <h2 id="h-entrada">Partitura en braille</h2>
+<main id="main">
+  <div id="status" class="status" role="status" aria-live="polite">Abra una partitura con Control + O (Archivo › Abrir), o escriba el braille en la hoja.</div>
+  <div class="piecebar" id="piecebar" hidden>
+    <label for="piece">Pieza</label>
+    <select id="piece"></select>
+  </div>
 
-    <div class="field">
-      <label for="file">Abrir archivo</label>
-      <input type="file" id="file" accept=".brf,.bra,.brl,.txt,text/plain">
-      <p class="hint" id="file-hint">Archivos .brf (tabla norteamericana), .bra (tabla española de la ONCE) o texto con caracteres braille Unicode. Si el archivo tiene varias piezas, se separan.</p>
-    </div>
+  <section class="sheet" aria-labelledby="h-brl">
+    <h2 id="h-brl">Partitura en braille</h2>
+    <textarea id="brl" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="brl-hint"></textarea>
+    <p class="hint" id="brl-hint">Puede escribir o corregir el braille aquí. Control + Intro vuelve a convertir. F10 o Alt abren el menú.</p>
+  </section>
 
-    <div class="field">
-      <label for="src">Texto de la partitura</label>
-      <textarea id="src" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="src-hint"></textarea>
-      <p class="hint" id="src-hint">Puede pegar o escribir aquí, también texto copiado de su editor braille. Cada línea es una línea braille; el espacio separa compases. Control más Intro convierte.</p>
-    </div>
+  <section class="sheet" id="warnbox" aria-labelledby="h-avisos" hidden>
+    <h2 id="h-avisos">Avisos</h2>
+    <ul class="warns" id="warns" aria-labelledby="h-avisos"></ul>
+  </section>
 
-    <label class="check" for="bookmode"><input type="checkbox" id="bookmode" aria-describedby="bookmode-hint"> Es un libro: texto con ejemplos musicales (modo libro)</label>
-    <p class="hint" id="bookmode-hint">Se activa solo al abrir un libro, como un método de instrumento. Separa el texto de los ejemplos, quita los números de página y lee la digitación p i m a escrita en líneas aparte. El libro completo se guarda para MuseScore, con el texto en marcos y cada ejemplo en su sección.</p>
-    <div class="field" id="bookbox" hidden>
-      <label for="booktitle">Título del libro</label>
-      <input type="text" id="booktitle">
-      <label for="bookauthor">Autor</label>
-      <input type="text" id="bookauthor">
-    </div>
-    <label class="check" for="unidots"><input type="checkbox" id="unidots" aria-describedby="unidots-hint"> Mostrar la partitura en puntos braille (recomendado para leer con línea braille)</label>
-    <p class="hint" id="unidots-hint">Cambia el texto a caracteres braille Unicode, que la línea braille muestra con los puntos exactos sin importar la tabla de salida del lector de pantalla. La conversión no cambia.</p>
-    <label class="check" for="sixkey"><input type="checkbox" id="sixkey"> Escritura de seis teclas (F D S y J K L, como una máquina Perkins)</label>
+  <section class="sheet" id="measbox" aria-labelledby="h-lectura" hidden>
+    <h2 id="h-lectura">Lectura por compases</h2>
+    <ol class="measures" id="measures" aria-labelledby="h-lectura"></ol>
+  </section>
 
+  <section class="sheet" id="inkbox" aria-labelledby="h-ink" hidden>
+    <h2 id="h-ink">Vista en tinta</h2>
+    <div class="paper" id="osmd"><p>La partitura en tinta aparecerá aquí.</p></div>
+  </section>
+
+  <section class="sheet" id="xmlbox" aria-labelledby="h-xml" hidden>
+    <h2 id="h-xml">Código MusicXML</h2>
+    <textarea id="xmlout" readonly spellcheck="false" aria-labelledby="h-xml"></textarea>
+  </section>
+</main>
+
+<input type="file" id="file" hidden accept=".brf,.bra,.brl,.txt,.musicxml,.xml,.mxl,.ly,.ily,.mscz,.mscx,.mid,.midi,.kar,.rmi,text/plain,text/xml,audio/midi,audio/x-midi,application/vnd.recordare.musicxml+xml,application/vnd.recordare.musicxml,text/x-lilypond">
+<div id="live" class="sr" role="status" aria-live="assertive"></div>
+
+<dialog id="dlgMeta" aria-labelledby="dlgMetaT">
+  <form method="dialog">
+    <h2 id="dlgMetaT">Datos de la partitura</h2>
+    <p class="hint" id="dlgMetaH">Se llenan con lo que trae el archivo. Complete o corrija lo que falte: va al braille y a los archivos que exporte. Si el archivo ya trae todo, no hace falta cambiar nada.</p>
     <div class="grid2">
-      <div class="field">
-        <label for="table">Tabla braille</label>
-        <select id="table">
-          <option value="auto">Detectar automáticamente</option>
-          <option value="es">Braille ASCII español (ONCE, archivos .bra)</option>
-          <option value="ascii">Braille ASCII norteamericano (BRF)</option>
-          <option value="unicode">Braille Unicode</option>
-        </select>
-      </div>
-      <div class="field">
-        <label for="intervals">Lectura de intervalos en acordes</label>
-        <select id="intervals">
-          <option value="auto">Según la mano: derecha hacia abajo, izquierda hacia arriba</option>
-          <option value="down">Siempre hacia abajo</option>
-          <option value="up">Siempre hacia arriba</option>
-        </select>
-      </div>
-      <div class="field">
-        <label for="title">Título de la pieza</label>
-        <input type="text" id="title" placeholder="Se toma del título en braille">
-      </div>
-      <div class="field">
-        <label for="composer">Compositor</label>
-        <input type="text" id="composer">
-      </div>
+      <div class="field"><label for="mtitle">Título</label><input type="text" id="mtitle" aria-describedby="dlgMetaH"></div>
+      <div class="field"><label for="msubtitle">Subtítulo</label><input type="text" id="msubtitle"></div>
+      <div class="field"><label for="mcomposer">Compositor</label><input type="text" id="mcomposer"></div>
+      <div class="field"><label for="mlyricist">Letra (autor del texto)</label><input type="text" id="mlyricist"></div>
+      <div class="field"><label for="marranger">Arreglo</label><input type="text" id="marranger"></div>
+      <div class="field"><label for="mrights">Derechos o fuente</label><input type="text" id="mrights"></div>
     </div>
-
-    <div class="row">
-      <button type="button" class="primary" id="convert">Convertir a MusicXML</button>
-      <button type="button" id="example">Cargar ejemplo</button>
-      <button type="button" id="clear">Borrar</button>
-      <button type="button" id="savebrl" hidden>Guardar braille corregido</button>
+    <div class="row dlgbtns">
+      <button type="submit" value="ok" class="primary">Aceptar</button>
+      <button type="button" id="mreset">Volver a los datos del archivo</button>
+      <button type="submit" value="cancel">Cancelar</button>
     </div>
+  </form>
+</dialog>
 
-    <p class="hint" id="autosave-hint">Lo que escribe en el cuadro se recuerda automáticamente en este navegador, aunque cierre la aplicación. «Guardar braille corregido» descarga el texto como archivo .txt; cambie la extensión a .bra o .brf para abrirlo en su visualizador.</p>
-    <details>
-      <summary>Ver la entrada en puntos braille</summary>
-      <div class="dots" id="dotsview" aria-label="Entrada en braille Unicode"></div>
-    </details>
-  </section>
-
-  <section class="sheet" id="resultado" aria-labelledby="h-res" tabindex="-1">
-    <div class="step" aria-hidden="true">Paso 2</div>
-    <h2 id="h-res">Resultado</h2>
-    <div id="status" class="status" role="status" aria-live="polite">Todavía no hay conversión. Se cargó un ejemplo para que pueda probar.</div>
-
-    <div class="field" id="piecebox" hidden>
-      <label for="piece">Pieza</label>
-      <select id="piece"></select>
+<dialog id="dlgNum" aria-labelledby="dlgNumT">
+  <form method="dialog">
+    <h2 id="dlgNumT">Número</h2>
+    <div class="field"><label for="numIn" id="numLbl">Valor</label><input type="number" id="numIn" step="1"></div>
+    <p class="hint" id="numHint"></p>
+    <div class="row dlgbtns">
+      <button type="submit" value="ok" class="primary">Aceptar</button>
+      <button type="submit" value="cancel">Cancelar</button>
     </div>
+  </form>
+</dialog>
 
-    <div class="row">
-      <button type="button" class="primary" id="save" disabled>Guardar esta pieza (ZIP con MusicXML)</button>
-      <button type="button" id="saveall" hidden>Guardar todas las piezas</button>
-      <button type="button" id="copy" disabled>Copiar MusicXML</button>
-      <button type="button" id="savemscz" disabled>Guardar para MuseScore (.mscz)</button>
-      <button type="button" id="savemid" disabled>Guardar como MIDI (.mid)</button>
-      <button type="button" id="savemp3" disabled>Guardar audio (MP3)</button>
-      <button type="button" id="savely" disabled>Guardar como LilyPond (.ly)</button>
-      <button type="button" id="copyly" disabled>Copiar LilyPond</button>
-    </div>
-    <div class="row" id="bookrow" hidden>
-      <button type="button" class="primary" id="savebook">Guardar el libro para MuseScore (.mscz)</button>
-      <button type="button" id="savebooktext">Guardar el texto del libro</button>
-      <button type="button" id="savebookzip">Guardar todo en ZIP</button>
-      <button type="button" id="savebookreport">Guardar informe de revisión</button>
-    </div>
-    <p class="hint" id="bookrow-hint" hidden>El archivo de MuseScore lleva todo el libro: el texto en marcos y cada ejemplo en su sección, con la marca de ensayo E y su número (en MuseScore, Control+F y E33 lleva al ejemplo 33). El texto del libro es una página para leer con el lector de pantalla, con los títulos como encabezados. El ZIP contiene un MusicXML por ejemplo, el texto y el informe.</p>
-    <p class="hint">LilyPond es un programa gratuito que imprime partituras en tinta a partir de un archivo de texto. El archivo .ly se puede leer y corregir con cualquier editor de texto y con el lector de pantalla.</p>
-    <p class="hint">El botón Reproducir cambia a Pausar mientras suena, y a Continuar cuando está en pausa. Detener vuelve al principio.</p>
-    <p class="hint" id="save-hint">El archivo ZIP contiene la partitura en formato .musicxml. Puede descomprimirlo, o cambiar la extensión .zip por .mxl y abrirlo directamente en MuseScore.</p>
-
-    <div class="row">
-      <button type="button" id="play" disabled>Reproducir</button>
-      <button type="button" id="stop" disabled>Detener</button>
-      <div class="tempo">
-        <label for="fromm">Desde el compás</label>
-        <input type="number" id="fromm" min="1" step="1" value="1">
-      </div>
-      <div class="tempo">
-        <label for="tempo">Tempo (negras por minuto)</label>
-        <input type="number" id="tempo" min="30" max="240" step="5" value="96">
-      </div>
-    </div>
-
-    <div class="field">
-      <h3 id="h-lectura">Lectura por compases</h3>
-      <p class="hint">Revise aquí que las notas, octavas y figuras sean las correctas antes de guardar.</p>
-      <ol class="measures" id="measures" aria-labelledby="h-lectura"></ol>
-    </div>
-
-    <div class="field" id="warnbox" hidden>
-      <h3 id="h-avisos">Avisos</h3>
-      <ul class="warns" id="warns" aria-labelledby="h-avisos"></ul>
-    </div>
-
-    <details open>
-      <summary>Vista en tinta (para personas videntes)</summary>
-      <div class="paper" id="osmd"><p>La partitura en tinta aparecerá aquí después de convertir.</p></div>
-    </details>
-
-    <details>
-      <summary>Código MusicXML</summary>
-      <div class="field" style="margin-top:12px">
-        <label for="xmlout">Código generado</label>
-        <textarea id="xmlout" readonly spellcheck="false"></textarea>
-      </div>
-    </details>
-  </section>
-
-  <div class="dirhead" aria-hidden="true">De MusicXML a braille</div>
-  <section class="sheet" aria-labelledby="h-m2b" id="m2b">
-    <div class="step" aria-hidden="true">Paso 1</div>
-    <h2 id="h-m2b">MusicXML, LilyPond, MuseScore o MIDI a braille</h2>
-    <p>Abra una partitura MusicXML (exportada desde MuseScore, Finale, Sibelius o Dorico, o generada arriba), un archivo de LilyPond (.ly) o uno de MuseScore (.mscz) y obtenga el braille en un archivo .bra o .brf. El piano se escribe línea a línea, con la mano derecha y la izquierda; las voces y los instrumentos de un pentagrama, parte por parte. Si hay letra, va antes de la música de cada grupo de compases.</p>
-    <div class="field">
-      <label for="xmlfile">Abrir archivo MusicXML, LilyPond, MuseScore o MIDI</label>
-      <input type="file" id="xmlfile" accept=".musicxml,.xml,.mxl,.ly,.ily,.mscz,.mscx,.mid,.midi,.kar,.rmi,.txt,audio/midi,audio/x-midi,application/vnd.recordare.musicxml+xml,application/vnd.recordare.musicxml,text/xml,text/x-lilypond,text/plain">
-      <p class="hint">Archivos .musicxml, .xml o .mxl (comprimido), .ly de LilyPond, .mscz y .mscx de MuseScore (versiones 2 a 4 y MuseScore Studio), o .mid de MIDI. Además del braille, puede guardar la partitura en los otros formatos y como audio.</p>
-    </div>
+<dialog id="dlgPage" aria-labelledby="dlgPageT">
+  <form method="dialog">
+    <h2 id="dlgPageT">Página personalizada</h2>
     <div class="grid2">
-      <div class="field">
-        <label for="btable">Tabla braille de salida</label>
-        <select id="btable">
-          <option value="es">Español de la ONCE (archivo .bra)</option>
-          <option value="ascii">Norteamericana (archivo .brf)</option>
-        </select>
-      </div>
-      <div class="field">
-        <label for="bpage">Formato de página</label>
-        <select id="bpage">
-          <option value="40x25">40 celdas por 25 líneas (lectura en línea braille)</option>
-          <option value="30x27">30 celdas por 27 líneas (impresión en hoja A4)</option>
-          <option value="custom">Personalizado</option>
-        </select>
-      </div>
-      <div class="field" id="bcustom" hidden>
-        <label for="bwidth">Celdas por línea</label>
-        <input type="number" id="bwidth" min="20" max="60" step="1" value="40">
-        <label for="bheight">Líneas por página</label>
-        <input type="number" id="bheight" min="10" max="60" step="1" value="25">
-      </div>
+      <div class="field"><label for="pwidth">Celdas por línea (20 a 60)</label><input type="number" id="pwidth" min="20" max="60" step="1" value="40"></div>
+      <div class="field"><label for="pheight">Líneas por página (10 a 60)</label><input type="number" id="pheight" min="10" max="60" step="1" value="25"></div>
     </div>
-    <details id="bmeta">
-      <summary>Datos de la partitura: título, compositor y otros (opcional)</summary>
-      <p class="hint" id="bmeta-hint">Al abrir la partitura se llenan con lo que trae el archivo. Si falta algo o está mal, escríbalo aquí: va al braille y a los archivos que guarde (MusicXML, MuseScore, LilyPond, MIDI). Si el archivo ya trae todo, no hace falta tocar nada.</p>
-      <div class="grid2">
-        <div class="field"><label for="mtitle">Título</label><input type="text" id="mtitle" aria-describedby="bmeta-hint" disabled></div>
-        <div class="field"><label for="msubtitle">Subtítulo</label><input type="text" id="msubtitle" disabled></div>
-        <div class="field"><label for="mcomposer">Compositor</label><input type="text" id="mcomposer" disabled></div>
-        <div class="field"><label for="mlyricist">Letra (autor del texto)</label><input type="text" id="mlyricist" disabled></div>
-        <div class="field"><label for="marranger">Arreglo</label><input type="text" id="marranger" disabled></div>
-        <div class="field"><label for="mrights">Derechos o fuente</label><input type="text" id="mrights" disabled></div>
-      </div>
-      <div class="row">
-        <button type="button" id="mreset" disabled>Volver a los datos del archivo</button>
-      </div>
-    </details>
-    <label class="check" for="blyrics"><input type="checkbox" id="blyrics" checked> Incluir la letra de las obras vocales</label>
-    <label class="check" for="bnumbers"><input type="checkbox" id="bnumbers" checked> Escribir el número de compás al empezar cada grupo de compases</label>
-    <label class="check" for="bhairpins"><input type="checkbox" id="bhairpins" checked> Incluir reguladores de crescendo y diminuendo</label>
-    <div class="row">
-      <button type="button" class="primary" id="bconvert" disabled>Convertir a braille</button>
+    <div class="row dlgbtns">
+      <button type="submit" value="ok" class="primary">Aceptar</button>
+      <button type="submit" value="cancel">Cancelar</button>
     </div>
-  </section>
+  </form>
+</dialog>
 
-  <section class="sheet" id="bresultado" aria-labelledby="h-bres" tabindex="-1">
-    <div class="step" aria-hidden="true">Paso 2</div>
-    <h2 id="h-bres">Braille generado</h2>
-    <div id="bstatus" class="status" role="status" aria-live="polite">Todavía no se ha abierto ninguna partitura.</div>
-    <div class="row">
-      <button type="button" class="primary" id="bsave" disabled>Guardar archivo braille</button>
-      <button type="button" id="bcopy" disabled>Copiar braille</button>
-      <button type="button" id="bload" disabled>Abrir este braille en el convertidor de arriba</button>
-    </div>
-    <div class="row">
-      <button type="button" id="bsavexml" disabled>Guardar como MusicXML</button>
-      <button type="button" id="bsavemscz" disabled>Guardar para MuseScore (.mscz)</button>
-      <button type="button" id="bsavemid" disabled>Guardar como MIDI (.mid)</button>
-      <button type="button" id="bsavemp3" disabled>Guardar audio (MP3)</button>
-      <button type="button" id="bsavely" disabled>Guardar como LilyPond (.ly)</button>
-      <button type="button" id="bcopyly" disabled>Copiar LilyPond</button>
-    </div>
-    <p class="hint">«Abrir en el convertidor de arriba» pasa el braille al Paso 1 de Braille a MusicXML, para escucharlo, leerlo compás por compás o corregirlo.</p>
-    <label class="check" for="buni"><input type="checkbox" id="buni"> Mostrar en puntos braille Unicode (recomendado para leer con línea braille)</label>
-    <div class="field">
-      <label for="brlout">Braille</label>
-      <textarea id="brlout" readonly spellcheck="false"></textarea>
-    </div>
-    <div class="field" id="bcheckbox" hidden>
-      <h3 id="h-bcheck">Comprobación</h3>
-      <p id="bcheck"></p>
-    </div>
-    <div class="field" id="bwarnbox" hidden>
-      <h3 id="h-bavisos">Avisos</h3>
-      <ul class="warns" id="bwarns" aria-labelledby="h-bavisos"></ul>
-      <div class="row" id="bdupbox" hidden>
-        <button type="button" id="bdedupe">Quitar las notas repetidas</button>
-      </div>
-    </div>
-  </section>
-
-  <section class="sheet" aria-labelledby="h-ref">
-    <h2 id="h-ref">Signos que reconoce</h2>
+<dialog id="dlgHelp" class="help" aria-labelledby="dlgHelpT">
+  <form method="dialog" class="helphead">
+    <h2 id="dlgHelpT">Ayuda del Convertidor de partituras braille</h2>
+    <button type="submit" value="close">Cerrar</button>
+  </form>
+  <div class="help-body">
+    <section>
+      <h3 id="hUse" tabindex="-1">Instructivo</h3>
+      <p>El convertidor trabaja con una sola partitura a la vez, que se ve en braille en la hoja y se puede guardar en cualquier formato.</p>
+      <ol>
+        <li><b>Abrir:</b> Archivo › Abrir (Control + O) abre cualquier partitura: braille (.brf, .bra o .txt), MusicXML (.musicxml, .xml, .mxl), MuseScore (.mscz, .mscx), LilyPond (.ly) o MIDI (.mid). El tipo se reconoce solo. Una partitura en tinta se pasa a braille con la tabla y la página elegidas en Formato; un archivo braille se abre con su propia tabla.</li>
+        <li><b>Revisar:</b> la línea de estado dice cuántos compases tiene y si hay avisos. La lectura por compases cuenta las notas de cada compás. F8 lleva al aviso siguiente y Mayúsculas + F8 al anterior; si el aviso tiene un lugar en el braille, el cursor queda ahí.</li>
+        <li><b>Corregir:</b> el braille de la hoja se puede editar con el teclado (o con la escritura de seis teclas de Edición). Control + Intro vuelve a convertir. Si la partitura vino en tinta y se corrige el braille, desde ese momento manda el braille corregido.</li>
+        <li><b>Completar los datos:</b> Edición › Datos de la partitura (Control + Mayúsculas + D) pone el título, el compositor y otros datos que falten en el archivo.</li>
+        <li><b>Escuchar:</b> F5 reproduce o pausa, Mayúsculas + F5 o Escape detienen. En el menú Reproducir se elige desde qué compás y el tempo.</li>
+        <li><b>Guardar:</b> Control + S guarda el braille en la tabla elegida en Formato (.bra o .brf). En Archivo › Exportar están MusicXML, MuseScore, LilyPond, MIDI y el audio en MP3.</li>
+      </ol>
+      <p>La barra de menús se abre con Alt o con F10; las flechas recorren los menús, Intro elige y Escape vuelve a la hoja. Alt con la letra subrayada abre cada menú: Alt + A Archivo, Alt + E Edición, Alt + O Formato, Alt + V Ver, Alt + R Reproducir, Alt + Y Ayuda.</p>
+      <p>La aplicación recuerda en este navegador la última partitura en braille, la tabla, la página y la visualización.</p>
+    </section>
+    <section>
+      <h3 id="hKeys" tabindex="-1">Atajos de teclado</h3>
+      <table class="keys">
+        <caption class="sr">Atajos de teclado</caption>
+        <thead><tr><th scope="col">Teclas</th><th scope="col">Acción</th></tr></thead>
+        <tbody>
+          <tr><td>Alt o F10</td><td>Ir a la barra de menús</td></tr>
+          <tr><td>Alt + A, E, O, V, R, Y</td><td>Abrir el menú Archivo, Edición, Formato, Ver, Reproducir o Ayuda</td></tr>
+          <tr><td>Control + O</td><td>Abrir una partitura</td></tr>
+          <tr><td>Control + S</td><td>Guardar el braille</td></tr>
+          <tr><td>Control + Intro</td><td>Volver a convertir</td></tr>
+          <tr><td>Control + Mayúsculas + D</td><td>Datos de la partitura</td></tr>
+          <tr><td>F8 / Mayúsculas + F8</td><td>Aviso siguiente / anterior</td></tr>
+          <tr><td>Control + I</td><td>Ir al compás</td></tr>
+          <tr><td>F5</td><td>Reproducir, pausar o continuar</td></tr>
+          <tr><td>Mayúsculas + F5 o Escape</td><td>Detener la reproducción</td></tr>
+          <tr><td>Control + Mayúsculas + C</td><td>Fondo oscuro y letras blancas</td></tr>
+          <tr><td>Control + Más / Control + Menos</td><td>Aumentar o reducir el zoom (de 100 a 200 %)</td></tr>
+          <tr><td>Control + 0</td><td>Zoom normal</td></tr>
+          <tr><td>F1</td><td>Esta ayuda</td></tr>
+        </tbody>
+      </table>
+    </section>
+    <section>
+      <h3 id="hSigns" tabindex="-1">Signos y formatos que reconoce</h3>
     <p>Se usan las reglas comunes del Nuevo Manual Internacional de Musicografía Braille (1996) y del código BANA de 2015. La tabla muestra cada nota con sus cuatro formas y el carácter que le corresponde en los archivos .brf y .bra.</p>
     <div class="tablewrap"><table id="notetable">
       <caption class="sr">Notas en braille con sus valores</caption>
@@ -407,7 +423,7 @@ td code, li code { font-family: var(--font-mono); background: var(--bg); padding
       <li>Batería en partitura por instrumentos, compás sobre compás (como la exporta BrailleScore): leyenda con el nombre de cada instrumento, puntos guía y abreviatura (por ejemplo <code>&gt;BD'</code>), una línea por instrumento, grupos de semicorcheas, repetición de compás, silencios de compás, barras de repetición (<code>&lt;7</code> y <code>&lt;2</code>, aunque falten en alguna línea) y números de compás y de página. Reconoce unos 47 instrumentos por su nombre en inglés o en español; si no reconoce uno, lo toma por su lugar en el pentagrama y avisa.</li>
       <li>Errores típicos de las exportaciones de BrailleScore: un golpe escrito dos veces seguidas (el mismo golpe en un acorde o en otra voz del original) se quita, y tres notas iguales que no caben en el tiempo se leen como tresillo sin su signo. En los dos casos se avisa.</li>
     </ul>
-    <h3>De MusicXML a braille</h3>
+    <h4>De MusicXML a braille</h4>
     <ul class="reflist">
       <li>Notas, silencios, puntillos, signos de octava según la regla de intervalos, alteraciones (las de la armadura no se repiten), armadura e indicación de compás, y sus cambios en una línea propia.</li>
       <li>Acordes en intervalos: hacia abajo en la mano derecha y la clave de sol, hacia arriba en la mano izquierda y la clave de fa, con signo de octava cuando el intervalo pasa de la octava.</li>
@@ -415,11 +431,11 @@ td code, li code { font-family: var(--font-mono); background: var(--bg); padding
       <li>Ligaduras de unión y de expresión, tresillos y otros grupos irregulares, digitación, picado, acento, tenuto, calderón, trino, mordentes, grupeto, arpegio, notas de adorno, matices y reguladores.</li>
       <li>Barras de repetición y doble barra final. Un compás que no cabe en la línea se parte con el guion musical (punto 5).</li>
       <li>Letra en braille integral (sin contracciones), antes de la música de cada grupo de compases.</li>
-      <li>Encabezado centrado con el título, el subtítulo, el compositor, el autor de la letra, el arreglo y los derechos o la fuente. Si el archivo no los trae, se completan en «Datos de la partitura» y van también a los archivos que se guarden.</li>
+      <li>Encabezado centrado con el título, el subtítulo, el compositor, el autor de la letra, el arreglo y los derechos o la fuente. Si el archivo no los trae, se completan en Edición › Datos de la partitura y van también a los archivos que se guarden.</li>
       <li>Batería: partitura por instrumentos compás sobre compás, como la de BrailleScore, con la leyenda de instrumentos, puntos guía y abreviaturas; grupos de semicorcheas que llenan un tiempo, repetición de compás, barras de repetición en todas las líneas (cada repetición empieza un sistema nuevo) y doble barra final. Todavía no escribe los números de página.</li>
-      <li>Notas repetidas: si un golpe o una nota está escrito dos veces a la vez (en un acorde o en dos voces), se avisa con el compás, el instrumento y los tiempos, y el botón «Quitar las notas repetidas» lo corrige; después hay que guardar la partitura para conservar la corrección.</li>
+      <li>Notas repetidas: si un golpe o una nota está escrito dos veces a la vez (en un acorde o en dos voces), se avisa con el compás, el instrumento y los tiempos, y Edición › Quitar las notas repetidas lo corrige; después hay que guardar la partitura para conservar la corrección.</li>
     </ul>
-    <h3>MuseScore</h3>
+    <h4>MuseScore</h4>
     <ul class="reflist">
       <li>Se guardan archivos .mscz que MuseScore 3 y 4 abren directamente; MuseScore 4 avisa que el archivo es de una versión anterior y lo actualiza al aceptar. Llevan las notas, voces, tresillos, ligaduras, digitación, letra, matices, armadura, compás, claves y repeticiones.</li>
       <li>Se abren archivos .mscz y .mscx de MuseScore 2, 3 y 4, también los guardados con las versiones más nuevas de MuseScore Studio, para pasarlos a braille, MusicXML o LilyPond. No se leen los cifrados ni la tablatura.</li>
@@ -427,23 +443,31 @@ td code, li code { font-family: var(--font-mono); background: var(--bg); padding
       <li>Los datos de la partitura (título, compositor, letra, arreglo y derechos) se leen de las propiedades y del marco del título, y se guardan en ellos.</li>
       <li>Modo libro: en un libro braille con texto y ejemplos (por ejemplo, un método de guitarra), el texto va a marcos de texto y cada ejemplo a una sección con la marca E y su número.</li>
     </ul>
-    <h3>MIDI y audio</h3>
+    <h4>MIDI y audio</h4>
     <ul class="reflist">
       <li>Guardar como MIDI: un archivo .mid con una pista por instrumento, el tempo, el compás, la armadura, los matices y la letra. La batería va en el canal 10. Las repeticiones no se despliegan: se toca lo escrito una vez.</li>
       <li>Abrir un MIDI: las notas se ajustan a semicorcheas o tresillos, se separan en voces y el piano va en dos pentagramas. MIDI no guarda cómo se escriben las notas, así que las alteraciones se deducen de la armadura, y un MIDI tocado a mano, con mucho swing o con grupos de 5 o 7 notas, puede necesitar correcciones; el convertidor avisa en esos casos.</li>
       <li>Guardar audio: un MP3 con un sonido sencillo, generado en el navegador, para escuchar y estudiar. Si no hay conexión para el codificador de MP3, se guarda en WAV. Para un sonido realista, abra el archivo de MuseScore en MuseScore y exporte el audio desde allí.</li>
     </ul>
-    <h3>LilyPond</h3>
+    <h4>LilyPond</h4>
     <ul class="reflist">
       <li>Al guardar en LilyPond se escribe un archivo .ly legible, con los nombres de notas en español (do, re, mi; sostenido «s», bemol «b»), en modo relativo, un compás por línea con su número, una variable por voz y otra por cada estrofa de la letra. Se compila con LilyPond 2.20 o posterior.</li>
       <li>Al abrir un archivo .ly se reconocen: los nombres de notas en neerlandés (el de LilyPond por defecto), inglés, español, italiano, alemán, catalán, portugués y francés; modo absoluto, \relative, \fixed y \transpose; variables; acordes y «q»; ligaduras de unión y de expresión; tresillos (\tuplet y \times); notas de adorno; armadura, compás, anacrusa, claves y tempo; batería (\drummode y DrumStaff); repeticiones con casillas (\repeat volta y \alternative) y repeticiones desplegadas; varias voces (&lt;&lt; … \\ … &gt;&gt; y \new Voice); pentagramas, piano (PianoStaff) y coro (ChoirStaff); articulaciones, adornos, calderones, digitación, matices y reguladores; y la letra con \addlyrics o \lyricsto, con varias estrofas y melismas.</li>
       <li>Al guardar, la batería va en \drummode con una pequeña tabla de estilos para que cada instrumento quede en su lugar del pentagrama.</li>
       <li>No se leen los cifrados americanos (\chordmode), el bajo cifrado ni el código Scheme. Lo que no se entiende se pasa por alto y se avisa con el número de línea.</li>
     </ul>
-    <p class="hint">Al convertir, el braille se vuelve a leer con este mismo programa y se compara nota por nota con el MusicXML: el resultado aparece en «Comprobación». Todavía no escribe: casillas de primera y segunda vez, cambios de clave, ni el formato compás sobre compás para canto y piano.</p>
+    <p class="hint">Al convertir, el braille se vuelve a leer con este mismo programa y se compara nota por nota con el MusicXML: el resultado aparece en la línea de estado. Todavía no escribe: casillas de primera y segunda vez, cambios de clave, ni el formato compás sobre compás para canto y piano.</p>
     <p class="hint">Todavía no reconoce: acordes de parte de compás, notas de adorno como tales, casillas de primera y segunda vez, ni repeticiones de fragmentos con números. Las líneas de texto antes de cada indicación de compás se toman como título de la pieza; los números de página se ignoran.</p>
-  </section>
-</div>
+
+    </section>
+    <section>
+      <h3 id="hAbout" tabindex="-1">Acerca del Convertidor de partituras braille</h3>
+      <p>Convierte partituras entre musicografía braille (BRF de la Biblioteca del Congreso, BRA de la ONCE y braille Unicode) y los formatos en tinta MusicXML, MuseScore, LilyPond y MIDI, con la letra de las obras vocales, la batería y los libros de música con texto y ejemplos. Funciona en el navegador, sin instalar nada, y los archivos no salen de la computadora.</p>
+      <p>Sigue las reglas del Nuevo Manual Internacional de Musicografía Braille (1996) y del código BANA de 2015.</p>
+      <p><strong>Desarrollado por Tecnología Accesible.</strong></p>
+    </section>
+  </div>
+</dialog>
 </div>
 
 <script>
@@ -7246,157 +7270,292 @@ var MIDI = (function () {
   return { fromScore: fromScore, toMusicXML: toMusicXML, events: events, renderAudio: renderAudio, wav: wav, mp3: mp3, parse: parseSMF };
 })();
 </script>
-<script>
+<script src="https://cdn.jsdelivr.net/npm/opensheetmusicdisplay@1.8.4/build/opensheetmusicdisplay.min.js" onload="window.__osmdReady && window.__osmdReady()"></script>
+<script>/* Interfaz del Convertidor: una sola partitura abierta, barra de menús (Alt o F10) y la hoja braille.
+   La partitura entra en braille (BRF, BRA, Unicode) o en tinta (MusicXML, MuseScore, LilyPond, MIDI) y se guarda en cualquier formato. */
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
-  var src = $('src'), status = $('status');
-  var current = null; // {xml, play, desc}
-  var result = null, pieceIdx = 0, titleOverride = {}, lastFileName = '', srcTable = '';
-  function srcMode() { return $('table').value === 'auto' ? B2M.detectMode(src.value, lastFileName) : $('table').value; }
-  // Unicode braille view: the braille display shows exact dots whatever the screen reader's output table.
-  function applyDots(on) {
-    var m = srcMode();
-    if (on && m !== 'unicode') { srcTable = m; src.value = B2M.toUnicode(src.value, m); if ($('table').value !== 'auto') $('table').value = 'unicode'; }
-    else if (!on && m === 'unicode') { var back = srcTable || 'es'; src.value = B2M.fromUnicode(src.value, back); if ($('table').value !== 'auto') $('table').value = back; }
-    store('b2m-src', src.value); store('b2m-srctable', srcTable);
-  }
-  var EXAMPLE = [
-    'ODA A LA ALEGRIA',
-    'L. VAN BEETHOVEN',
-    '',
-    '  #D4',
-    '#A .>"$$]\\ \\]$: ??:$ $\'EO',
-    '   _>_Y9 ^(9 _Y9 ^(9',
-    '#E .>"$$]\\ \\]$: ??:$ :\'DN<K',
-    '   _>_Y9 ^(9 _Y9 _Y9<K'
-  ].join('\n');
+  var brl = $('brl'), statusEl = $('status');
 
-  function store(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
-  function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
-
-  // reference table
+  // ---------------------------------------------------------------- preferencias
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { if (v === null || v === undefined) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
+  var prefs = { table: 'es', page: '40x25', pw: 40, ph: 25, lyrics: true, numbers: true, hairpins: true, intervals: 'auto', dots: false, sixkey: false,
+    showMeasures: true, showInk: false, showXml: false, tempo: 96, contrast: false, zoom: 1 };
   (function () {
-    var names = ['Do', 'Re', 'Mi', 'Fa', 'Sol', 'La', 'Si'];
-    var uppers = [25, 17, 11, 27, 19, 10, 26];
-    var tb = document.querySelector('#notetable tbody');
-    names.forEach(function (nm, i) {
-      var tr = document.createElement('tr');
-      var th = document.createElement('th'); th.scope = 'row'; th.textContent = nm; tr.appendChild(th);
-      [0, 32, 4, 36].forEach(function (bits) {
-        var d = uppers[i] | bits;
-        var td = document.createElement('td');
-        var b = document.createElement('span'); b.className = 'bc'; b.setAttribute('aria-hidden', 'true'); b.textContent = String.fromCharCode(0x2800 + d);
-        var c = document.createElement('code'); c.textContent = B2M.NABCC[d] + ' · ' + (B2M.esChar(d) || '—');
-        var dots = ''; for (var k = 0; k < 6; k++) if (d & (1 << k)) dots += (k + 1);
-        var s = document.createElement('span'); s.className = 'sr'; s.textContent = ' puntos ' + dots.split('').join(' ');
-        td.appendChild(b); td.appendChild(c); td.appendChild(s); tr.appendChild(td);
-      });
-      tb.appendChild(tr);
-    });
+    var saved = null; try { saved = JSON.parse(lsGet('conv-prefs') || 'null'); } catch (e) {}
+    if (saved) Object.keys(prefs).forEach(function (k) { if (saved[k] !== undefined) prefs[k] = saved[k]; });
+    else { // preferencias de la versión anterior
+      if (lsGet('m2b-btable') === 'ascii') prefs.table = 'ascii';
+      var pg = lsGet('m2b-bpage'); if (pg === '30x27' || pg === 'custom') prefs.page = pg;
+      if (lsGet('m2b-bwidth')) prefs.pw = +lsGet('m2b-bwidth') || 40; if (lsGet('m2b-bheight')) prefs.ph = +lsGet('m2b-bheight') || 25;
+      ['lyrics', 'numbers', 'hairpins'].forEach(function (k) { var v = lsGet('m2b-b' + k); if (v !== null) prefs[k] = v === '1'; });
+      prefs.dots = lsGet('b2m-unidots') === '1';
+      prefs.contrast = lsGet('vis-contrast') === '1'; prefs.zoom = parseFloat(lsGet('vis-zoom')) || 1;
+    }
+    if (!(prefs.zoom >= 1 && prefs.zoom <= 2)) prefs.zoom = 1;
+    if (prefs.table !== 'es' && prefs.table !== 'ascii') prefs.table = 'es';
   })();
+  function savePrefs() { lsSet('conv-prefs', JSON.stringify(prefs)); }
 
-  function updateDots() {
-    var mode = $('table').value === 'auto' ? B2M.detectMode(src.value, lastFileName) : $('table').value;
-    $('dotsview').textContent = B2M.toUnicode(src.value, mode) || ' ';
-  }
-
-  function say(msg, bad) { status.textContent = msg; status.className = 'status' + (bad ? ' bad' : ''); }
-
+  // ---------------------------------------------------------------- mensajes
+  function say(msg, bad) { statusEl.textContent = msg; statusEl.className = 'status' + (bad ? ' bad' : ''); }
+  var liveT = null;
+  function announce(msg) { var l = $('live'); l.textContent = ''; clearTimeout(liveT); liveT = setTimeout(function () { l.textContent = msg; }, 40); }
   function plural(n, a, b) { return n + ' ' + (n === 1 ? a : b); }
-
   function nice(x) { x = (x || '').trim(); return x ? x.charAt(0).toUpperCase() + x.slice(1) : ''; }
-  function pieceMeta(k) {
-    var p = result.pieces[k];
-    return { title: titleOverride[k] || nice(p.title) || ('Pieza ' + (k + 1)), subtitle: p.subtitle, composer: $('composer').value.trim() || p.composer || '' };
+  function safeName(t) { return (t || 'partitura').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'partitura'; }
+  function errMsg(e) { return e && e.message ? e.message : String(e); }
+  var TABLE_NAME = { es: 'tabla española', ascii: 'tabla norteamericana' };
+
+  // ---------------------------------------------------------------- estado de la partitura
+  // source: 'braille' (manda el texto de la hoja) o 'score' (manda la partitura en tinta; la hoja es su braille)
+  var D = null;
+  function emptyDoc() {
+    return { source: null, name: '', base: '', textTable: prefs.table, score: null, rawXml: '', srcKind: '', lyWarnings: [], fileMeta: null,
+      metaOver: {}, rendered: null, result: null, pieceIdx: 0, current: null, chk: null, dups: [], warnings: [], warnIdx: -1, dirty: false, book: false };
+  }
+  D = emptyDoc();
+
+  // la hoja muestra el braille en la tabla del documento, o en puntos Unicode
+  function setEditor(ascii, tbl) {
+    D.textTable = tbl;
+    brl.value = prefs.dots ? B2M.toUnicode(ascii, tbl) : ascii;
+  }
+  function editorAscii(tbl) {
+    tbl = tbl || D.textTable;
+    var v = brl.value;
+    if (/[⠀-⣿]/.test(v)) return B2M.fromUnicode(v, tbl);
+    if (tbl === D.textTable) return v;
+    return B2M.fromUnicode(B2M.toUnicode(v, D.textTable), tbl);
+  }
+  function autosave() {
+    if (!D.source) { lsSet('conv-brl', null); return; }
+    lsSet('conv-brl', editorAscii()); lsSet('conv-tbl', D.textTable); lsSet('conv-name', D.name);
   }
 
-  function convert() {
-    stopPlay();
-    $('savebrl').hidden = !src.value.trim() || !downloads;
-    var text = src.value;
-    if (!text.trim()) { say('No hay texto braille para convertir. Abra un archivo o escriba la partitura.', true); setEnabled(false); return; }
-    var R;
-    $('bookbox').hidden = !$('bookmode').checked;
-    var pm = srcMode();
-    if (!$('bookmode').checked && PERCB.detect(text, pm === 'unicode' ? null : pm)) {
-      // batería en braille: partitura por instrumentos
-      var pc;
-      try { pc = PERCB.parse(text, { mode: pm === 'unicode' ? (srcTable || null) : pm }); } catch (e) { pc = null; }
-      if (pc) R = { mode: pm, pieces: [pc], percussion: true };
-    }
-    if (R) { /* batería */ }
-    else if ($('bookmode').checked) {
-      // modo libro: el texto en ASCII de la tabla del archivo
-      var bmode = srcMode(), btext = text;
-      if (bmode === 'unicode') { bmode = srcTable || 'es'; btext = B2M.fromUnicode(text, bmode); }
-      var guitar = (btext.match(/guitarr|GUITAR/gi) || []).length >= 3;
-      var B = BOOK.parseBook(btext, { table: bmode, fileName: lastFileName, guitar: guitar });
-      var musicItems = B.items.filter(function (x) { return x.kind === 'music' && x.piece; });
-      musicItems.forEach(function (x) {
-        x.piece.title = 'Ejemplo ' + x.number + (x.title ? ': ' + x.title : '');
-        x.piece.subtitle = ''; x.piece.bookItem = x;
-      });
-      R = { mode: B.mode, pieces: musicItems.map(function (x) { return x.piece; }), book: B, guitar: guitar };
-    } else R = B2M.parse(text, { table: $('table').value, intervals: $('intervals').value, fileName: lastFileName, textTable: srcTable });
-    $('bookrow').hidden = $('bookrow-hint').hidden = !R.book;
-    if (!R.pieces.length) {
-      result = null; current = null;
-      say('No se encontró música en el texto. Revise que la tabla braille elegida sea la del archivo y que la partitura tenga signos de octava, de mano o de compás.', true);
-      renderWarnings([]); $('measures').innerHTML = ''; $('piecebox').hidden = true; setEnabled(false); return;
-    }
-    result = R;
-    if (pieceIdx >= R.pieces.length) pieceIdx = 0;
-    var sel = $('piece'); sel.innerHTML = '';
-    R.pieces.forEach(function (p, k) {
-      var o = document.createElement('option'); o.value = k;
-      o.textContent = R.book ? pieceMeta(k).title + (p.bookItem && p.bookItem.page ? ', ' + BOOK.pageName(p.bookItem.page) : '') + ' (' + plural(p.measureCount, 'compás', 'compases') + ')' + (p.warnings.some(function (w) { return !/No se encontró indicación de compás|La primera nota no tiene/.test(w.msg); }) ? ', con avisos' : '')
-        : (k + 1) + '. ' + pieceMeta(k).title + ' (' + p.measureCount + ' compases)';
-      sel.appendChild(o);
-    });
-    sel.value = pieceIdx;
-    $('piecebox').hidden = R.pieces.length < 2;
-    $('saveall').hidden = R.pieces.length < 2 || !!$('saveall').dataset.off;
-    $('saveall').textContent = 'Guardar todas las piezas (' + R.pieces.length + ')';
-    showPiece(true);
+  // ---------------------------------------------------------------- opciones
+  function pageSize() {
+    if (prefs.page === '30x27') return { w: 30, h: 27 };
+    if (prefs.page === 'custom') return { w: Math.max(20, Math.min(60, +prefs.pw || 40)), h: Math.max(10, Math.min(60, +prefs.ph || 25)) };
+    return { w: 40, h: 25 };
   }
+  function renderOpts() { var p = pageSize(); return { table: prefs.table, width: p.w, height: p.h, lyrics: prefs.lyrics, numbers: prefs.numbers, hairpins: prefs.hairpins }; }
+
+  // ---------------------------------------------------------------- datos de la partitura
+  var META = { title: 'mtitle', subtitle: 'msubtitle', composer: 'mcomposer', lyricist: 'mlyricist', arranger: 'marranger', rights: 'mrights' };
+  function metaKey() { return D.book ? 'book' : D.source === 'score' ? 0 : D.pieceIdx; }
+  function fileMetaOf(k) {
+    if (k === 'book') return { title: nice((D.base || 'libro').replace(/[-_]+/g, ' ')), subtitle: '', composer: '', lyricist: '', arranger: '', rights: '' };
+    if (D.source === 'score' && D.fileMeta) return D.fileMeta;
+    var p = D.result && D.result.pieces[k] || {};
+    return { title: nice(p.title) || (D.result && D.result.pieces.length > 1 ? 'Pieza ' + (k + 1) : nice(D.base)), subtitle: p.subtitle || '', composer: p.composer || '', lyricist: '', arranger: '', rights: '' };
+  }
+  function metaOf(k) { var f = fileMetaOf(k), o = D.metaOver[k] || {}, m = {}; Object.keys(META).forEach(function (x) { m[x] = o[x] !== undefined ? o[x] : (f[x] || ''); }); return m; }
+  function pieceMeta(k) { // para B2M.buildXML: título de la pieza (en el modo libro, «Ejemplo n»)
+    if (D.book) { var p = D.result.pieces[k]; return { title: p.title, subtitle: '', composer: '' }; }
+    var m = metaOf(D.source === 'score' ? 0 : k); return { title: m.title, subtitle: m.subtitle, composer: m.composer };
+  }
+  function applyMetaToScore(sc) { var m = metaOf(0); Object.keys(META).forEach(function (k) { sc[k] = m[k]; }); }
+
+  // ---------------------------------------------------------------- abrir
+  var EXAMPLE = ['ODA A LA ALEGRIA', 'L. VAN BEETHOVEN', '', '  #D4', '#A .>"$$]\\ \\]$: ??:$ $\'EO', '   _>_Y9 ^(9 _Y9 ^(9', '#E .>"$$]\\ \\]$: ??:$ :\'DN<K', '   _>_Y9 ^(9 _Y9 _Y9<K'].join('\n');
+  var OPEN_TYPES = [
+    { description: 'Todas las partituras', accept: { 'text/plain': ['.brf', '.bra', '.brl', '.txt', '.musicxml', '.xml', '.mxl', '.ly', '.ily', '.mscz', '.mscx', '.mid', '.midi', '.kar'] } },
+    { description: 'Braille (.brf, .bra, .txt)', accept: { 'text/plain': ['.brf', '.bra', '.brl', '.txt'] } },
+    { description: 'MusicXML (.musicxml, .xml, .mxl)', accept: { 'application/vnd.recordare.musicxml+xml': ['.musicxml', '.xml', '.mxl'] } },
+    { description: 'MuseScore (.mscz, .mscx)', accept: { 'application/octet-stream': ['.mscz', '.mscx'] } },
+    { description: 'LilyPond (.ly)', accept: { 'text/plain': ['.ly', '.ily'] } },
+    { description: 'MIDI (.mid)', accept: { 'audio/midi': ['.mid', '.midi', '.kar'] } }
+  ];
+  function openDialog() {
+    if (window.showOpenFilePicker) {
+      window.showOpenFilePicker({ types: OPEN_TYPES, excludeAcceptAllOption: false, multiple: false })
+        .then(function (hs) { return hs[0].getFile(); }).then(openFile)
+        .catch(function (e) { if (e && e.name === 'AbortError') { announce('No se abrió ningún archivo.'); focusEditor(); } else $('file').click(); });
+    } else $('file').click();
+  }
+  $('file').addEventListener('change', function () { var f = this.files && this.files[0]; this.value = ''; if (f) openFile(f); });
+
+  function openFile(f) {
+    stopPlay();
+    say('Leyendo ' + f.name + '…');
+    f.arrayBuffer().then(function (buf) {
+      var u8 = new Uint8Array(buf), name = f.name, base = name.replace(/\.[^.]+$/, '');
+      var head4 = String.fromCharCode.apply(null, u8.slice(0, 4)), ext = (name.match(/\.([^.]+)$/) || [0, ''])[1].toLowerCase();
+      var textStart = '';
+      try { textStart = new TextDecoder('utf-8').decode(u8.slice(0, 20000)); } catch (e) {}
+      if (/^(mid|midi|kar|rmi)$/.test(ext) || head4 === 'MThd') {
+        var r = MIDI.toMusicXML(u8, { title: base });
+        return loadScore(r.xml, name, 'midi', r.warnings.map(function (w) { return { msg: 'MIDI: ' + w.msg }; }));
+      }
+      var isLy = /^(ly|ily)$/.test(ext) || (ext === 'txt' && /\\(version|relative|score|new|fixed)\b/.test(textStart));
+      if (isLy) {
+        var t = new TextDecoder('utf-8').decode(u8), rl = LY.toMusicXML(t, { title: base });
+        return loadScore(rl.xml, name, 'ly', rl.warnings.map(function (w) { return { msg: 'LilyPond: ' + w.msg }; }), t);
+      }
+      var isScore = /^(musicxml|xml|mxl|mscz|mscx)$/.test(ext) || head4.slice(0, 2) === 'PK' || /^\s*(<\?xml|<score-partwise|<museScore)/.test(textStart);
+      if (isScore) {
+        return M2B.decodeFile(buf, name).then(function (text) {
+          if (/^\s*(<\?xml[^>]*>\s*)?(<!--[\s\S]*?-->\s*)*<museScore\b/.test(text.slice(0, 2000)) || /^msc[zx]$/.test(ext)) {
+            var rm = MSCZ.toMusicXML(text, { parseXML: M2B.parseXML });
+            return loadScore(rm.xml, name, 'mscz', rm.warnings.map(function (w) { return { msg: 'MuseScore: ' + w.msg }; }));
+          }
+          return loadScore(text, name, 'xml', []);
+        });
+      }
+      var txt;
+      try { txt = new TextDecoder('utf-8', { fatal: true }).decode(u8); } catch (e) { txt = new TextDecoder('windows-1252').decode(u8); }
+      loadBraille(txt, name);
+    }).catch(function (e) { say('No se pudo abrir ' + f.name + ': ' + errMsg(e), true); });
+  }
+
+  function loadBraille(txt, name, opts) {
+    opts = opts || {};
+    stopPlay();
+    D = emptyDoc();
+    D.source = 'braille'; D.name = name || ''; D.base = (name || '').replace(/\.[^.]+$/, '');
+    txt = String(txt).replace(/\u001a/g, '').replace(/\r\n?/g, '\n').replace(/\n?\f/g, '\n');
+    var m = B2M.detectMode(txt, name || '');
+    var tbl = opts.table || (m === 'unicode' ? prefs.table : m);
+    if (m === 'unicode') txt = B2M.fromUnicode(txt, tbl);
+    var changed = tbl !== prefs.table;
+    setEditor(txt, tbl);
+    D.book = !opts.noBook && (tbl === 'es') && BOOK.looksLikeBook(txt, 'es');
+    parseBraille(true);
+    if (changed && !opts.quiet) announce('El archivo está en ' + TABLE_NAME[tbl] + '; Guardar braille lo guarda en la misma tabla. Para pasarlo a la otra, use el menú Formato.');
+    autosave();
+  }
+
+  function loadScore(xml, name, kind, warnings, lyText) {
+    stopPlay();
+    var sc = M2B.readScore(xml);
+    if (!sc.parts.length || !sc.parts.some(function (p) { return p.measures.length; })) throw new Error('El archivo no tiene compases.');
+    D = emptyDoc();
+    D.source = 'score'; D.name = name; D.base = name.replace(/\.[^.]+$/, ''); D.srcKind = kind; D.rawXml = xml; D.lyText = lyText || '';
+    D.lyWarnings = warnings || [];
+    D.fileMeta = {}; Object.keys(META).forEach(function (k) { D.fileMeta[k] = String(sc[k] || '').trim(); });
+    D.score = sc;
+    if (!D.fileMeta.title && kind === 'midi') D.metaOver[0] = { title: D.base };
+    applyMetaToScore(D.score);
+    renderScore(true);
+    autosave();
+  }
+
+  // ---------------------------------------------------------------- de la tinta al braille
+  function renderScore(fresh) {
+    var o = renderOpts();
+    var r;
+    try { r = M2B.render(D.score, o); } catch (e) { say('No se pudo escribir el braille: ' + errMsg(e), true); return; }
+    D.rendered = r; D.dirty = false;
+    setEditor(r.text.replace(/\r\n/g, '\n').replace(/\n?\f/g, '\n').replace(/\n+$/, ''), o.table);
+    // la lectura por compases y la reproducción salen del braille generado
+    D.result = parseText();
+    D.pieceIdx = 0;
+    D.chk = null;
+    try { D.chk = M2B.check(D.score, r.text, o.table); } catch (e) {}
+    try { D.dups = PERCB.lint(D.score); } catch (e) { D.dups = []; }
+    showPiece(fresh);
+  }
+
+  // ---------------------------------------------------------------- del braille a la partitura
+  function parseText() {
+    var text = editorAscii(), mode = D.textTable;
+    if (!text.trim()) return { pieces: [] };
+    if (!D.book && PERCB.detect(text, mode)) {
+      try { return { mode: mode, pieces: [PERCB.parse(text, { mode: mode })], percussion: true }; } catch (e) {}
+    }
+    if (D.book) {
+      var guitar = (text.match(/guitarr|GUITAR/gi) || []).length >= 3;
+      var B = BOOK.parseBook(text, { table: mode, fileName: D.name, guitar: guitar });
+      var items = B.items.filter(function (x) { return x.kind === 'music' && x.piece; });
+      items.forEach(function (x) { x.piece.title = 'Ejemplo ' + x.number + (x.title ? ': ' + x.title : ''); x.piece.subtitle = ''; x.piece.bookItem = x; });
+      return { mode: mode, pieces: items.map(function (x) { return x.piece; }), book: B, guitar: guitar };
+    }
+    return B2M.parse(text, { table: mode, intervals: prefs.intervals, fileName: D.name });
+  }
+  function parseBraille(fresh) {
+    stopPlay();
+    if (D.source === 'score' && D.dirty) { D.source = 'braille'; D.score = null; D.rendered = null; D.chk = null; D.dups = []; D.lyWarnings = []; }
+    D.dirty = false;
+    D.result = parseText();
+    if (D.pieceIdx >= D.result.pieces.length) D.pieceIdx = 0;
+    D.chk = null; D.dups = [];
+    showPiece(fresh);
+  }
+
+  function xmlOut() { // MusicXML para exportar
+    if (!D.current) return '';
+    if (D.source === 'score') {
+      var raw = D.srcKind === 'ly' ? LY.toMusicXML(D.lyText, { title: D.base }).xml : D.rawXml;
+      return M2B.setHeader(raw, metaOf(0));
+    }
+    return D.book ? D.current.xml : M2B.setHeader(D.current.xml, metaOf(D.pieceIdx));
+  }
+  function scoreOut() { return D.source === 'score' ? D.score : M2B.readScore(xmlOut()); }
+  function titleOut() { return D.book ? D.current.title : (metaOf(metaKey()).title || D.base || 'partitura'); }
 
   function showPiece(fresh) {
     stopPlay();
-    var p = result.pieces[pieceIdx], meta = pieceMeta(pieceIdx);
-    $('title').value = meta.title;
-    var r = B2M.buildXML(p, meta);
-    r.title = meta.title;
-    current = r;
-    $('xmlout').value = r.xml;
+    var R = D.result;
+    renderPieceList();
+    if (!R || !R.pieces.length) {
+      D.current = null; D.warnings = [];
+      renderMeasures([]); renderWarnings(); renderXml(); syncMenus();
+      if (D.source) say(editorAscii().trim() ? 'No se encontró música en el braille. Revise que la tabla braille sea la del archivo y que la partitura tenga signos de octava, de mano o de compás.' : 'La hoja está vacía. Escriba la partitura en braille o abra un archivo con Control + O.', !!editorAscii().trim());
+      return;
+    }
+    var p = R.pieces[D.pieceIdx], meta = pieceMeta(D.pieceIdx);
+    var r = B2M.buildXML(p, meta); r.title = meta.title;
+    D.current = r;
+    if (D.source === 'braille') D.score = null;
     renderMeasures(r.desc);
-    renderWarnings(p.warnings);
-    setEnabled(true);
-    var staffTxt = B2M.partsText(p);
-    $('composer').placeholder = p.composer || '';
-    var tableTxt = result.mode === 'unicode' && srcTable ? { es: 'tabla española', ascii: 'tabla norteamericana' }[srcTable] + ', vista en puntos' : { es: 'tabla española', ascii: 'tabla norteamericana', unicode: 'braille Unicode' }[result.mode];
-    var head = result.book && fresh ? 'Libro: ' + plural(result.pieces.length, 'ejemplo musical', 'ejemplos musicales') + ' y ' + plural(result.book.items.filter(function (x) { return x.kind === 'para'; }).length, 'párrafo', 'párrafos') + ' de texto (' + tableTxt + (result.guitar ? ', guitarra' : '') + '). Mostrando: '
-      : result.pieces.length > 1 && fresh ? 'Se encontraron ' + result.pieces.length + ' piezas (' + tableTxt + '). Mostrando la ' + (pieceIdx + 1) + ': ' : (fresh ? 'Listo (' + tableTxt + '): ' : '');
-    var LANG_ES = { es: 'español', en: 'inglés', de: 'alemán', la: 'latín', it: 'italiano' };
-    var lyrTxt = p.lyricChunks && p.lyricChunks.length ? 'con letra en ' + (LANG_ES[p.lyricLang] || 'otro idioma') + ', ' : '';
-    say(head + '«' + meta.title + '», ' + plural(p.measureCount, 'compás', 'compases') + ', ' + staffTxt + ', ' + lyrTxt + (p.warnings.length ? plural(p.warnings.length, 'aviso', 'avisos') + ' para revisar.' : 'sin avisos.'), p.warnings.length > 0);
-    renderPrint(r.xml);
+    // avisos
+    var ws = [];
+    if (D.source === 'score') {
+      D.dups.forEach(function (w) { ws.push({ msg: 'Nota repetida: ' + w.msg }); });
+      D.lyWarnings.forEach(function (w) { ws.push({ msg: w.msg }); });
+      (D.rendered.warnings || []).forEach(function (w) { ws.push({ msg: w.msg || String(w) }); });
+    } else p.warnings.forEach(function (w) { ws.push(w); });
+    D.warnings = ws; D.warnIdx = -1;
+    renderWarnings(); renderXml(); renderInk(); syncMenus();
+    // estado
+    if (D.source === 'score') {
+      var sc = D.score, o = renderOpts(), parts = sc.parts.length, measures = sc.parts.reduce(function (a, q) { return Math.max(a, q.measures.length); }, 0);
+      var hasLyr = sc.parts.some(function (q) { return q.measures.some(function (m) { return m.events.some(function (e) { return e.lyric; }); }); });
+      var head = '«' + (metaOf(0).title || D.base) + '»: ' + plural(measures, 'compás', 'compases') + (parts > 1 ? ', ' + plural(parts, 'parte', 'partes') : '') + (hasLyr ? (o.lyrics ? ', con letra' : ', letra omitida') : '') + ', en braille ' + TABLE_NAME[o.table] + ', ' + plural(D.rendered.pages, 'página', 'páginas') + ' de ' + o.width + ' por ' + o.height + '.';
+      var c = D.chk, ct = '';
+      if (c && !c.error) ct = c.bad || c.piecesMismatch ? ' La comprobación encontró diferencias en ' + plural(c.bad, 'compás', 'compases') + ': ' + c.parts.filter(function (q) { return q.bad.length; }).map(function (q) { return (q.name ? q.name + ', ' : '') + (q.bad.length === 1 ? 'compás ' : 'compases ') + q.bad.slice(0, 12).join(', '); }).join('; ') + '.' : ' Comprobación correcta.';
+      var wt = ws.length ? ' ' + plural(ws.length, 'aviso', 'avisos') + ' (F8 para recorrerlos).' : '';
+      say((fresh ? 'Listo. ' : '') + head + ct + wt, !!(c && c.bad) || D.dups.length > 0);
+    } else {
+      var LANG_ES = { es: 'español', en: 'inglés', de: 'alemán', la: 'latín', it: 'italiano' };
+      var lyr = p.lyricChunks && p.lyricChunks.length ? 'con letra en ' + (LANG_ES[p.lyricLang] || 'otro idioma') + ', ' : '';
+      var pre = R.book && fresh ? 'Libro: ' + plural(R.pieces.length, 'ejemplo musical', 'ejemplos musicales') + ' y ' + plural(R.book.items.filter(function (x) { return x.kind === 'para'; }).length, 'párrafo', 'párrafos') + ' de texto' + (R.guitar ? ', guitarra' : '') + '. Mostrando: '
+        : R.pieces.length > 1 && fresh ? plural(R.pieces.length, 'pieza', 'piezas') + ' en el archivo. Mostrando la ' + (D.pieceIdx + 1) + ': ' : (fresh ? 'Listo: ' : '');
+      say(pre + '«' + meta.title + '», ' + plural(p.measureCount, 'compás', 'compases') + ', ' + B2M.partsText(p) + ', ' + lyr + TABLE_NAME[D.textTable] + ', ' + (ws.length ? plural(ws.length, 'aviso', 'avisos') + ' (F8 para recorrerlos).' : 'sin avisos.'), ws.length > 0);
+    }
   }
 
-  function setEnabled(on) {
-    ['copy', 'play', 'copyly'].forEach(function (id) { $(id).disabled = !on; });
-    $('save').disabled = !on || !downloads;
-    $('savely').disabled = !on || !downloads;
-    $('savemscz').disabled = !on || !downloads;
-    $('savemid').disabled = $('savemp3').disabled = !on || !downloads;
-    ['savebook', 'savebooktext', 'savebookzip', 'savebookreport'].forEach(function (id) { $(id).disabled = !on || !downloads || !(result && result.book); });
-    $('saveall').disabled = !on || !downloads;
+  function renderPieceList() {
+    var R = D.result, many = !!(R && R.pieces.length > 1);
+    $('piecebar').hidden = !many;
+    var sel = $('piece'); sel.innerHTML = '';
+    if (!many) return;
+    R.pieces.forEach(function (p, k) {
+      var o = document.createElement('option'); o.value = k;
+      o.textContent = R.book ? p.title + (p.bookItem && p.bookItem.page ? ', ' + BOOK.pageName(p.bookItem.page) : '') + ' (' + plural(p.measureCount, 'compás', 'compases') + ')' : (k + 1) + '. ' + metaOf(k).title + ' (' + plural(p.measureCount, 'compás', 'compases') + ')';
+      sel.appendChild(o);
+    });
+    sel.value = D.pieceIdx;
   }
+  $('piece').addEventListener('change', function () { D.pieceIdx = +this.value; showPiece(false); });
 
   function renderMeasures(desc) {
     var ol = $('measures'); ol.innerHTML = '';
-    desc.forEach(function (m) {
-      var li = document.createElement('li'); li.id = 'm' + m.n;
+    (desc || []).forEach(function (m) {
+      var li = document.createElement('li'); li.id = 'm' + m.n; li.tabIndex = -1;
       var n = document.createElement('span'); n.className = 'mnum'; n.textContent = 'Compás ' + m.n;
       var parts = document.createElement('div'); parts.className = 'mparts';
       m.parts.forEach(function (p) {
@@ -7407,45 +7566,84 @@ var MIDI = (function () {
       });
       li.appendChild(n); li.appendChild(parts); ol.appendChild(li);
     });
+    $('measbox').hidden = !prefs.showMeasures || !(desc && desc.length);
   }
 
-  function renderWarnings(ws) {
+  function warnText(w) { return (w.line ? 'Línea ' + w.line + (w.col > 1 ? ', celda ' + w.col : '') + ': ' : '') + w.msg; }
+  function renderWarnings() {
     var ul = $('warns'); ul.innerHTML = '';
-    $('warnbox').hidden = !ws.length;
-    ws.forEach(function (w) {
+    $('warnbox').hidden = !D.warnings.length;
+    D.warnings.forEach(function (w, i) {
       var li = document.createElement('li');
-      var t = document.createElement('span'); t.textContent = (w.line ? 'Línea ' + w.line + (w.col > 1 ? ', celda ' + w.col : '') + ': ' : '') + w.msg;
-      li.appendChild(t);
+      var t = document.createElement('span'); t.textContent = warnText(w); li.appendChild(t);
       if (w.line) {
         var b = document.createElement('button'); b.type = 'button'; b.textContent = 'Ir a la línea ' + w.line + (w.col > 1 ? ', celda ' + w.col : '');
-        b.addEventListener('click', function () { goTo(w.line, w.col); });
+        b.addEventListener('click', function () { D.warnIdx = i; goTo(w.line, w.col); });
         li.appendChild(b);
       }
       ul.appendChild(li);
     });
   }
-
   function goTo(line, col) {
-    var lines = src.value.split('\n'), pos = 0;
+    var lines = brl.value.split('\n'), pos = 0;
     for (var i = 0; i < line - 1 && i < lines.length; i++) pos += lines[i].length + 1;
     pos += Math.max(0, (col || 1) - 1);
-    src.focus(); src.setSelectionRange(pos, pos + 1);
+    brl.focus(); brl.setSelectionRange(pos, Math.min(brl.value.length, pos + 1));
+  }
+  function nextWarning(dir) {
+    if (!D.warnings.length) { announce('No hay avisos.'); return; }
+    D.warnIdx = D.warnIdx < 0 ? (dir > 0 ? 0 : D.warnings.length - 1) : (D.warnIdx + dir + D.warnings.length) % D.warnings.length;
+    var w = D.warnings[D.warnIdx];
+    if (w.line) goTo(w.line, w.col); else focusEditor();
+    announce('Aviso ' + (D.warnIdx + 1) + ' de ' + D.warnings.length + '. ' + warnText(w));
   }
 
-  // print view
+  function renderXml() { $('xmlout').value = D.current ? xmlOut() : ''; $('xmlbox').hidden = !prefs.showXml || !D.current; }
+
   var osmd = null;
-  function renderPrint(xml) {
+  function renderInk() {
+    $('inkbox').hidden = !prefs.showInk || !D.current;
+    if ($('inkbox').hidden) return;
     var box = $('osmd');
-    if (typeof opensheetmusicdisplay === 'undefined') { box.innerHTML = '<p>La vista en tinta no está disponible en este momento. El archivo MusicXML se genera igual.</p>'; return; }
+    if (typeof opensheetmusicdisplay === 'undefined') { box.innerHTML = '<p>La vista en tinta no está disponible en este momento (necesita conexión a internet). Los archivos se exportan igual.</p>'; return; }
     try {
       box.innerHTML = '';
       osmd = new opensheetmusicdisplay.OpenSheetMusicDisplay(box, { autoResize: true, backend: 'svg', drawTitle: true, drawComposer: true, drawPartNames: false });
-      osmd.load(xml).then(function () { osmd.render(); var svg = box.querySelector('svg'); if (svg) { svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'Partitura en tinta generada'); } })
-        .catch(function () { box.innerHTML = '<p>No se pudo dibujar la partitura en tinta. El archivo MusicXML se puede guardar igualmente.</p>'; });
+      osmd.load(xmlOut()).then(function () { osmd.render(); var svg = box.querySelector('svg'); if (svg) { svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'Partitura en tinta'); } })
+        .catch(function () { box.innerHTML = '<p>No se pudo dibujar la partitura en tinta. Los archivos se exportan igual.</p>'; });
     } catch (e) { box.innerHTML = '<p>No se pudo dibujar la partitura en tinta.</p>'; }
   }
+  window.__osmdReady = function () { if (prefs.showInk && D.current) renderInk(); };
 
-  // saving
+  // ---------------------------------------------------------------- la hoja: escritura y cambios
+  var KEYS = { KeyF: 1, KeyD: 2, KeyS: 4, KeyJ: 8, KeyK: 16, KeyL: 32 };
+  var down = {}, chord = 0;
+  brl.addEventListener('keydown', function (e) {
+    if (!prefs.sixkey || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (KEYS[e.code]) { e.preventDefault(); down[e.code] = true; chord |= KEYS[e.code]; }
+  });
+  brl.addEventListener('keyup', function (e) {
+    if (!prefs.sixkey || !KEYS[e.code]) return;
+    e.preventDefault(); delete down[e.code];
+    if (Object.keys(down).length === 0 && chord) {
+      var ch = prefs.dots ? String.fromCharCode(0x2800 + chord) : D.textTable === 'es' ? (B2M.esChar(chord) || String.fromCharCode(0x2800 + chord)) : B2M.NABCC[chord];
+      brl.setRangeText(ch, brl.selectionStart, brl.selectionEnd, 'end');
+      brl.dispatchEvent(new Event('input'));
+      chord = 0;
+    }
+  });
+  brl.addEventListener('blur', function () { down = {}; chord = 0; });
+  brl.addEventListener('input', function () {
+    var v = brl.value, pos = brl.selectionStart;
+    if (prefs.dots && /[^⠀-⣿\s]/.test(v)) { var c = B2M.toUnicode(v, D.textTable); if (c.length === v.length) { brl.value = c; brl.setSelectionRange(pos, pos); } }
+    else if (!prefs.dots && /[⠀-⣿]/.test(v)) { var c2 = B2M.fromUnicode(v, D.textTable); if (c2.length === v.length) { brl.value = c2; brl.setSelectionRange(pos, pos); } }
+    if (!D.source) { D.source = 'braille'; D.textTable = prefs.table; }
+    D.dirty = true;
+    autosave(); syncMenus();
+  });
+  function focusEditor() { try { brl.focus(); } catch (e) {} }
+
+  // ---------------------------------------------------------------- guardar
   var downloads = null, standalone = !(window.claude && window.claude.use);
   var browserDownloads = {
     save: function (o) {
@@ -7458,12 +7656,7 @@ var MIDI = (function () {
       });
     }
   };
-  (standalone ? Promise.resolve(browserDownloads) : window.claude.use('downloads')).then(function (d) {
-    downloads = d;
-    if (d && src.value.trim()) $('savebrl').hidden = false;
-    if (!d) { $('savely').hidden = true; $('savemscz').hidden = true; $('bookrow').dataset.off = '1'; $('save').hidden = true; $('savebrl').dataset.off = '1'; $('saveall').hidden = true; $('saveall').dataset.off = '1'; $('save-hint').textContent = 'En esta vista no se pueden guardar archivos. Use «Copiar MusicXML», pegue el código en un editor de texto y guárdelo con la extensión .musicxml.'; }
-    else if (current) setEnabled(true);
-  }).catch(function () {});
+  (standalone ? Promise.resolve(browserDownloads) : window.claude.use('downloads')).then(function (d) { downloads = d; syncMenus(); }).catch(function () {});
 
   var CRC = (function () { var t = []; for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
   function crc32(u8) { var c = 0xFFFFFFFF; for (var i = 0; i < u8.length; i++) c = CRC[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
@@ -7482,215 +7675,57 @@ var MIDI = (function () {
     var endRec = new Uint8Array([].concat(u32(0x06054b50), u16(0), u16(0), u16(files.length), u16(files.length), u32(csize), u32(off), u16(0)));
     return new Blob(chunks.concat(central, [endRec]), { type: 'application/zip' });
   }
-  function safeName(t) { return (t || 'partitura').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'partitura'; }
-
-  $('save').addEventListener('click', function () {
-    if (!current || !downloads) return;
-    var base = safeName(current.title);
-    var blob = zip([
-      { name: 'mimetype', data: 'application/vnd.recordare.musicxml' },
-      { name: 'META-INF/container.xml', data: '<?xml version="1.0" encoding="UTF-8"?>\n<container><rootfiles><rootfile full-path="' + base + '.musicxml" media-type="application/vnd.recordare.musicxml+xml"/></rootfiles></container>' },
-      { name: base + '.musicxml', data: current.xml }
-    ]);
-    downloads.save({ filename: base + '.zip', data: blob }).then(function () { say('Archivo ' + base + '.zip guardado. Contiene ' + base + '.musicxml.'); })
+  function saveFile(base, ext, data, what, fallbackExt) {
+    if (!downloads) { say('En esta vista no se pueden guardar archivos. Use Archivo › Copiar.', true); return; }
+    downloads.save({ filename: base + '.' + ext, data: data }).then(function () { say('Se guardó ' + base + '.' + ext + '.'); })
       .catch(function (e) {
-        if (e && e.code === 'declined') say('No se guardó el archivo.');
-        else say('No se pudo guardar el archivo aquí. Use «Copiar MusicXML» y guárdelo con la extensión .musicxml.', true);
+        if (e && e.code === 'declined') { say('No se guardó el archivo.'); return; }
+        if (e && e.code === 'rejected_extension') {
+          var fx = fallbackExt || (data instanceof Blob ? 'zip' : 'txt');
+          downloads.save({ filename: base + '-' + ext + '.' + fx, data: data }).then(function () { say('Se guardó ' + base + '-' + ext + '.' + fx + '. Cambie la extensión a .' + ext + ' para abrirlo en ' + what + '.'); })
+            .catch(function () { say('No se pudo guardar el archivo aquí. Use Archivo › Copiar.', true); });
+          return;
+        }
+        say('No se pudo guardar el archivo aquí.', true);
       });
-  });
-
-  $('saveall').addEventListener('click', function () {
-    if (!result || !downloads) return;
-    var used = {}, files = [];
-    result.pieces.forEach(function (p, k) {
-      var meta = pieceMeta(k), base = safeName(meta.title), name = base, n = 2;
-      while (used[name]) name = base + '-' + (n++);
-      used[name] = 1;
-      files.push({ name: name + '.musicxml', data: B2M.buildXML(p, meta).xml });
-    });
-    var zipName = safeName(lastFileName.replace(/\.[^.]+$/, '') || 'partituras') + '.zip';
-    downloads.save({ filename: zipName, data: zip(files) }).then(function () { say('Archivo ' + zipName + ' guardado con ' + files.length + ' piezas en formato .musicxml.'); })
-      .catch(function (e) { if (e && e.code === 'declined') say('No se guardó el archivo.'); else say('No se pudo guardar el archivo aquí. Use «Copiar MusicXML» pieza por pieza.', true); });
-  });
-
-  $('piece').addEventListener('change', function () { pieceIdx = +this.value; showPiece(false); });
-  $('title').addEventListener('change', function () {
-    if (!result) return;
-    titleOverride[pieceIdx] = this.value.trim();
-    var o = $('piece').options[pieceIdx]; if (o) o.textContent = (pieceIdx + 1) + '. ' + pieceMeta(pieceIdx).title + ' (' + result.pieces[pieceIdx].measureCount + ' compases)';
-    showPiece(false);
-  });
-  $('composer').addEventListener('change', function () { if (result) showPiece(false); });
-
-  $('copy').addEventListener('click', function () {
-    if (!current) return;
-    var done = function () { say('Código MusicXML copiado. Péguelo en un editor de texto y guárdelo con la extensión .musicxml.'); };
-    var fallback = function () { var x = $('xmlout'); x.closest('details').open = true; x.focus(); x.select(); say('Se seleccionó el código MusicXML. Cópielo con Control más C.'); };
-    try { navigator.clipboard.writeText(current.xml).then(done, fallback); } catch (e) { fallback(); }
-  });
-
-  // libro
-  function detectBook(txt, name) {
-    var m = $('table').value === 'auto' ? B2M.detectMode(txt, name) : $('table').value;
-    var t = m === 'unicode' ? B2M.fromUnicode(txt, 'es') : txt;
-    var isBook = (m === 'es' || m === 'unicode') && BOOK.looksLikeBook(t, 'es');
-    $('bookmode').checked = isBook;
-    store('b2m-book', isBook ? '1' : '');
-    if (isBook) { $('booktitle').value = nice((name || '').replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ')); $('bookauthor').value = ''; }
   }
-  $('bookmode').addEventListener('change', function () {
-    store('b2m-book', this.checked ? '1' : '');
-    if (this.checked && !$('booktitle').value) $('booktitle').value = nice((lastFileName || '').replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' '));
-    pieceIdx = 0; titleOverride = {}; convert();
-    say(($('bookmode').checked ? 'Modo libro activado. ' : 'Modo libro desactivado. ') + status.textContent);
-  });
-  ['booktitle', 'bookauthor'].forEach(function (id) { $(id).addEventListener('change', function () { store('b2m-' + id, this.value); }); });
-  $('booktitle').value = load('b2m-booktitle') || '';
-  $('bookauthor').value = load('b2m-bookauthor') || '';
-  function bookMeta() { return { title: $('booktitle').value.trim() || nice((lastFileName || 'libro').replace(/\.[^.]+$/, '')), composer: $('bookauthor').value.trim(), instrument: result && result.guitar ? 'guitar' : '' }; }
+  function copyText(text, okMsg) {
+    var fallback = function () {
+      var ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.left = '-9999px';
+      document.body.appendChild(ta); ta.select();
+      var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+      ta.remove(); announce(ok ? okMsg : 'No se pudo copiar en esta vista.');
+    };
+    try { navigator.clipboard.writeText(text).then(function () { announce(okMsg); }, fallback); } catch (e) { fallback(); }
+  }
+  // tabla de la partitura abierta: la del archivo braille, o la elegida en Formato para pasar la tinta a braille
+  function curTable() { return D.source === 'braille' || D.dirty ? D.textTable : prefs.table; }
+  function brailleOut() { // texto braille para guardar
+    if (D.source === 'score' && !D.dirty && D.rendered && D.rendered.text) return D.rendered.text;
+    return editorAscii(curTable()).replace(/\r?\n/g, '\r\n') + '\r\n';
+  }
+  function hasTempo(sc) { return sc.parts.some(function (p) { return p.measures.some(function (m) { return m.tempos && m.tempos.length; }); }); }
+  function audioOpts(sc) { return hasTempo(sc) ? {} : { bpm: Math.min(240, Math.max(30, +prefs.tempo || 96)) }; }
+  function bookMeta() { var m = metaOf('book'); return { title: m.title || nice(D.base || 'libro'), composer: m.composer, instrument: D.result && D.result.guitar ? 'guitar' : '' }; }
   function bookScores() {
-    return result.book.items.map(function (x) {
+    return D.result.book.items.map(function (x) {
       if (x.kind !== 'music' || !x.piece) return x;
       var xml = B2M.buildXML(x.piece, { title: x.piece.title }).xml;
       return Object.assign({}, x, { score: M2B.readScore(xml), xml: xml });
     });
   }
-  function saveBinary(base, ext, blob, what, sayFn) {
-    downloads.save({ filename: base + '.' + ext, data: blob }).then(function () { sayFn('Se guardó ' + base + '.' + ext + '.'); })
-      .catch(function (e) {
-        if (e && e.code === 'declined') { sayFn('No se guardó el archivo.'); return; }
-        if (e && e.code === 'rejected_extension') {
-          downloads.save({ filename: base + '-' + ext + '.zip', data: blob }).then(function () { sayFn('Se guardó ' + base + '-' + ext + '.zip. Cambie la extensión a .' + ext + ' para abrirlo en ' + what + '.'); })
-            .catch(function () { sayFn('No se pudo guardar el archivo aquí.', true); });
-          return;
-        }
-        sayFn('No se pudo guardar el archivo aquí.', true);
-      });
-  }
-  function msczBlob(mscx, base) { return zip(MSCZ.zipFiles(mscx, base)); }
-  $('savebook').addEventListener('click', function () {
-    if (!result || !result.book || !downloads) return;
-    say('Preparando el libro para MuseScore…');
-    setTimeout(function () {
-      try {
-        var meta = bookMeta(), base = safeName(meta.title);
-        var r = MSCZ.fromBook(bookScores(), meta);
-        saveBinary(base, 'mscz', msczBlob(r.mscx, base), 'MuseScore', function (m, bad) { say(m + (bad ? '' : ' Contiene ' + plural(result.pieces.length, 'ejemplo', 'ejemplos') + ' y el texto del libro.'), bad); });
-      } catch (e) { say('No se pudo preparar el archivo de MuseScore: ' + (e && e.message ? e.message : e), true); }
-    }, 30);
-  });
-  $('savebooktext').addEventListener('click', function () {
-    if (!result || !result.book || !downloads) return;
-    var meta = bookMeta(), base = safeName(meta.title) + '-texto';
-    saveText(base, 'html', BOOK.textDocument(result.book, meta), 'el navegador', say);
-  });
-  $('savebookreport').addEventListener('click', function () {
-    if (!result || !result.book || !downloads) return;
-    var meta = bookMeta(), base = safeName(meta.title) + '-informe';
-    saveText(base, 'html', BOOK.report(result.book, meta), 'el navegador', say);
-  });
-  $('savebookzip').addEventListener('click', function () {
-    if (!result || !result.book || !downloads) return;
-    say('Preparando el ZIP…');
-    setTimeout(function () {
-      try {
-        var meta = bookMeta(), base = safeName(meta.title), files = [];
-        bookScores().forEach(function (x) { if (x.xml) files.push({ name: 'ejemplos/ejemplo-' + ('00' + x.number).slice(-3) + '.musicxml', data: x.xml }); });
-        files.push({ name: base + '-texto.html', data: BOOK.textDocument(result.book, meta) });
-        files.push({ name: base + '-informe.html', data: BOOK.report(result.book, meta) });
-        downloads.save({ filename: base + '.zip', data: zip(files) }).then(function () { say('Se guardó ' + base + '.zip con ' + plural(files.length - 2, 'ejemplo en MusicXML', 'ejemplos en MusicXML') + ', el texto del libro y el informe.'); })
-          .catch(function (e) { say(e && e.code === 'declined' ? 'No se guardó el archivo.' : 'No se pudo guardar el archivo aquí.', !(e && e.code === 'declined')); });
-      } catch (e) { say('No se pudo preparar el ZIP: ' + (e && e.message ? e.message : e), true); }
-    }, 30);
-  });
-  $('savemscz').addEventListener('click', function () {
-    if (!current || !downloads) return;
-    try {
-      var base = safeName(current.title), p = result && result.pieces[pieceIdx];
-      var r = MSCZ.fromScore(M2B.readScore(current.xml), { title: current.title, guitar: !!(p && p.guitar) });
-      saveBinary(base, 'mscz', msczBlob(r.mscx, base), 'MuseScore', say);
-    } catch (e) { say('No se pudo preparar el archivo de MuseScore: ' + (e && e.message ? e.message : e), true); }
-  });
+  function later(fn) { setTimeout(function () { try { fn(); } catch (e) { say('No se pudo completar: ' + errMsg(e), true); } }, 30); }
 
-  // MIDI y audio
-  function hasTempo(sc) { return sc.parts.some(function (p) { return p.measures.some(function (m) { return m.tempos && m.tempos.length; }); }); }
-  function saveAudio(sc, base, sayFn) {
-    sayFn('Generando el audio, espere un momento…');
-    var opts = hasTempo(sc) ? {} : { bpm: Math.min(240, Math.max(30, +$('tempo').value || 96)) };
-    MIDI.renderAudio(sc, opts).then(function (buf) {
-      return MIDI.mp3(buf).then(function (blob) { saveBinary(base, 'mp3', blob, 'un reproductor de audio', sayFn); })
-        .catch(function () { sayFn('No se pudo crear el MP3 (hace falta conexión a internet para el codificador); se guarda en WAV.'); saveBinary(base, 'wav', MIDI.wav(buf), 'un reproductor de audio', sayFn); });
-    }).catch(function (e) { sayFn('No se pudo generar el audio: ' + (e && e.message ? e.message : e), true); });
-  }
-  function saveMidi(sc, base, sayFn) {
-    var opts = hasTempo(sc) ? {} : { bpm: Math.min(240, Math.max(30, +$('tempo').value || 96)) };
-    saveBinary(base, 'mid', new Blob([MIDI.fromScore(sc, opts)], { type: 'audio/midi' }), 'un programa de música', sayFn);
-  }
-  $('savemid').addEventListener('click', function () {
-    if (!current || !downloads) return;
-    try { saveMidi(M2B.readScore(current.xml), safeName(current.title), say); } catch (e) { say('No se pudo crear el MIDI: ' + (e && e.message ? e.message : e), true); }
-  });
-  $('savemp3').addEventListener('click', function () {
-    if (!current || !downloads) return;
-    try { saveAudio(M2B.readScore(current.xml), safeName(current.title), say); } catch (e) { say('No se pudo generar el audio: ' + (e && e.message ? e.message : e), true); }
-  });
-
-  // LilyPond
-  function currentLy() {
-    var base = safeName(current.title);
-    return { base: base, text: LY.fromScore(M2B.readScore(current.xml), { fileName: base, title: current.title }).text };
-  }
-  $('savely').addEventListener('click', function () {
-    if (!current || !downloads) return;
-    var r;
-    try { r = currentLy(); } catch (e) { say('No se pudo escribir el archivo LilyPond: ' + (e && e.message ? e.message : e), true); return; }
-    saveText(r.base, 'ly', r.text, 'LilyPond', say);
-  });
-  $('copyly').addEventListener('click', function () {
-    if (!current) return;
-    var r;
-    try { r = currentLy(); } catch (e) { say('No se pudo escribir el archivo LilyPond: ' + (e && e.message ? e.message : e), true); return; }
-    copyText(r.text, 'Código LilyPond copiado. Péguelo en un editor de texto y guárdelo con la extensión .ly.', say);
-  });
-  // guarda texto con su extensión; donde no se admite (claude.ai), como .txt
-  function saveText(base, ext, text, what, sayFn) {
-    downloads.save({ filename: base + '.' + ext, data: text }).then(function () { sayFn('Se guardó ' + base + '.' + ext + '.'); })
-      .catch(function (e) {
-        if (e && e.code === 'declined') { sayFn('No se guardó el archivo.'); return; }
-        if (e && e.code === 'rejected_extension') {
-          downloads.save({ filename: base + '-' + ext + '.txt', data: text }).then(function () { sayFn('Se guardó ' + base + '-' + ext + '.txt. Cambie la extensión a .' + ext + ' para abrirlo en ' + what + '.'); })
-            .catch(function (e2) { sayFn(e2 && e2.code === 'declined' ? 'No se guardó el archivo.' : 'No se pudo guardar el archivo aquí. Use el botón Copiar.', !(e2 && e2.code === 'declined')); });
-          return;
-        }
-        sayFn('No se pudo guardar el archivo aquí. Use el botón Copiar.', true);
-      });
-  }
-  function copyText(text, okMsg, sayFn) {
-    var fallback = function () {
-      var ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.left = '-9999px';
-      document.body.appendChild(ta); ta.select();
-      var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
-      ta.remove();
-      sayFn(ok ? okMsg : 'No se pudo copiar en esta vista.', !ok);
-    };
-    try { navigator.clipboard.writeText(text).then(function () { sayFn(okMsg); }, fallback); } catch (e) { fallback(); }
-  }
-
-  // playback: Reproducir -> Pausar -> Continuar; Detener resets
-  var ctx = null, voices = [], timer = null, playState = 'idle';
-  function setPlayLabel() {
-    $('play').textContent = playState === 'playing' ? 'Pausar' : playState === 'paused' ? 'Continuar' : 'Reproducir';
-  }
+  // ---------------------------------------------------------------- reproducción
+  var ctx = null, voices = [], timer = null, playState = 'idle', lastShown = 0, noiseBuf = null;
+  function setPlayLabel() { $('playLbl').textContent = playState === 'playing' ? 'Pausar' : playState === 'paused' ? 'Continuar' : 'Reproducir'; }
   function stopPlay() {
     voices.forEach(function (o) { try { o.stop(); } catch (e) {} }); voices = [];
     if (timer) { clearInterval(timer); timer = null; }
     if (ctx && ctx.state === 'suspended') { try { ctx.resume(); } catch (e) {} }
     playState = 'idle'; setPlayLabel();
-    $('stop').disabled = true;
-    var curLi = document.querySelector('ol.measures li[aria-current]'); if (curLi) curLi.removeAttribute('aria-current');
+    var cur = document.querySelector('ol.measures li[aria-current]'); if (cur) cur.removeAttribute('aria-current');
   }
-  // sonidos de batería sencillos: bombo (seno grave), caja y platillos (ruido filtrado), cencerro y toms
-  var noiseBuf = null;
   function drumHit(midi, start, out) {
     var g = ctx.createGain(); g.connect(out);
     function tone(f0, f1, len, vol) {
@@ -7717,16 +7752,17 @@ var MIDI = (function () {
     else if (midi === 80 || midi === 81) tone(4000, 3990, 0.6, 0.3);
     else noise('bandpass', 2500, 0.12, 0.8);
   }
+  var playFrom = 1;
   function startPlay() {
+    var cur = D.current;
     try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { say('Este navegador no puede reproducir sonido.', true); return; }
     if (ctx.state === 'suspended') ctx.resume();
-    var bpm = Math.min(240, Math.max(30, +$('tempo').value || 96));
-    var from = Math.min(current.mStart.length, Math.max(1, Math.round(+$('fromm').value || 1)));
-    var off = current.mStart[from - 1] || 0;
+    var bpm = Math.min(240, Math.max(30, +prefs.tempo || 96));
+    var from = Math.min(cur.mStart.length, Math.max(1, playFrom));
+    var off = cur.mStart[from - 1] || 0;
     var secPerTick = 60 / bpm / 192, t0 = ctx.currentTime + 0.15;
     var master = ctx.createGain(); master.gain.value = 0.18; master.connect(ctx.destination);
-    var evs = current.play.filter(function (ev) { return ev.t >= off; });
-    evs.forEach(function (ev) {
+    cur.play.filter(function (ev) { return ev.t >= off; }).forEach(function (ev) {
       var start = t0 + (ev.t - off) * secPerTick, dur = Math.max(0.05, ev.d * secPerTick * 0.95);
       if (ev.drum) { drumHit(ev.drum, start, master); return; }
       var o = ctx.createOscillator(), g = ctx.createGain();
@@ -7735,425 +7771,373 @@ var MIDI = (function () {
       g.gain.setTargetAtTime(0.55, start + 0.03, 0.15); g.gain.setTargetAtTime(0, start + dur - 0.02, 0.03);
       o.connect(g); g.connect(master); o.start(start); o.stop(start + dur + 0.2); voices.push(o);
     });
-    var marks = current.mStart.map(function (st, k) { return { t: t0 + (st - off) * secPerTick, m: k + 1 }; }).filter(function (x) { return x.m >= from; });
-    var end = t0 + (current.totalTicks - off) * secPerTick;
+    var marks = cur.mStart.map(function (st, k) { return { t: t0 + (st - off) * secPerTick, m: k + 1 }; }).filter(function (x) { return x.m >= from; });
+    var end = t0 + (cur.totalTicks - off) * secPerTick;
     playState = 'playing'; setPlayLabel();
-    $('stop').disabled = false;
-    say('Reproduciendo desde el compás ' + from + ' a ' + bpm + ' negras por minuto.');
+    announce('Reproduciendo desde el compás ' + from + ' a ' + bpm + ' negras por minuto.');
     var shown = 0;
     timer = setInterval(function () {
       if (playState !== 'playing') return;
       var now = ctx.currentTime, m = 0;
       for (var i = 0; i < marks.length; i++) if (marks[i].t <= now) m = marks[i].m;
       if (m && m !== shown) { var old = document.querySelector('ol.measures li[aria-current]'); if (old) old.removeAttribute('aria-current'); var li = $('m' + m); if (li) li.setAttribute('aria-current', 'true'); shown = m; lastShown = m; }
-      if (now > end + 0.3) { stopPlay(); say('Reproducción terminada.'); }
+      if (now > end + 0.3) { stopPlay(); announce('Reproducción terminada.'); }
     }, 120);
   }
-  var lastShown = 0;
-  $('play').addEventListener('click', function () {
-    if (!current) return;
+  function togglePlay() {
     if (playState === 'idle') { startPlay(); return; }
-    if (playState === 'playing') {
-      ctx.suspend().then(function () { playState = 'paused'; setPlayLabel(); say('En pausa' + (lastShown ? ' en el compás ' + lastShown : '') + '. Pulse Continuar para seguir.'); });
+    if (playState === 'playing') { ctx.suspend().then(function () { playState = 'paused'; setPlayLabel(); announce('En pausa' + (lastShown ? ' en el compás ' + lastShown : '') + '. F5 para continuar.'); }); return; }
+    ctx.resume().then(function () { playState = 'playing'; setPlayLabel(); announce('Continuando.'); });
+  }
+
+  // ---------------------------------------------------------------- diálogos
+  var dlgReturn = null;
+  function openDlg(d, onClose) {
+    closeMenus();
+    d.returnValue = '';
+    d.onclose = function () { var v = d.returnValue; d.onclose = null; if (onClose) onClose(v); setTimeout(focusEditor, 0); };
+    d.showModal();
+  }
+  function askNumber(title, label, value, min, max, hint, done) {
+    $('dlgNumT').textContent = title; $('numLbl').textContent = label; $('numHint').textContent = hint || '';
+    var inp = $('numIn'); inp.min = min; inp.max = max; inp.value = value;
+    openDlg($('dlgNum'), function (v) { if (v === 'ok') { var n = Math.round(+inp.value); if (isFinite(n)) done(Math.max(min, Math.min(max, n))); } });
+    setTimeout(function () { inp.select(); }, 0);
+  }
+  function openMeta() {
+    var k = metaKey(), m = metaOf(k);
+    Object.keys(META).forEach(function (x) { $(META[x]).value = m[x] || ''; });
+    $('dlgMetaT').textContent = D.book ? 'Datos del libro' : D.result && D.result.pieces.length > 1 ? 'Datos de la pieza ' + (D.pieceIdx + 1) : 'Datos de la partitura';
+    openDlg($('dlgMeta'), function (v) {
+      if (v !== 'ok') return;
+      var o = {}; Object.keys(META).forEach(function (x) { o[x] = $(META[x]).value.trim(); });
+      D.metaOver[k] = o;
+      if (D.source === 'score') { applyMetaToScore(D.score); if (!D.dirty) renderScore(false); else showPiece(false); }
+      else showPiece(false);
+      announce('Se actualizaron los datos de la partitura.' + (D.source === 'braille' ? ' Van a los archivos que exporte; el braille de la hoja no cambia.' : ' El braille ya los incluye.'));
+    });
+    setTimeout(function () { $('mtitle').focus(); }, 0);
+  }
+  $('mreset').addEventListener('click', function () { var f = fileMetaOf(metaKey()); Object.keys(META).forEach(function (x) { $(META[x]).value = f[x] || ''; }); announce('Se pusieron los datos del archivo. Acepte para aplicarlos.'); });
+  function openHelp(id) {
+    closeMenus();
+    var d = $('dlgHelp');
+    d.onclose = function () { d.onclose = null; setTimeout(focusEditor, 0); };
+    d.showModal();
+    var h = $(id); if (h) { h.scrollIntoView({ block: 'start' }); h.focus(); }
+  }
+  // tabla de notas de la ayuda
+  (function () {
+    var tb = document.querySelector('#notetable tbody'); if (!tb) return;
+    var names = ['Do', 'Re', 'Mi', 'Fa', 'Sol', 'La', 'Si'], uppers = [25, 17, 11, 27, 19, 10, 26];
+    names.forEach(function (nm, i) {
+      var tr = document.createElement('tr'), th = document.createElement('th'); th.scope = 'row'; th.textContent = nm; tr.appendChild(th);
+      [0, 32, 4, 36].forEach(function (bits) {
+        var d = uppers[i] | bits, td = document.createElement('td');
+        var b = document.createElement('span'); b.className = 'bc'; b.setAttribute('aria-hidden', 'true'); b.textContent = String.fromCharCode(0x2800 + d);
+        var c = document.createElement('code'); c.textContent = B2M.NABCC[d] + ' · ' + (B2M.esChar(d) || '—');
+        var dots = ''; for (var k = 0; k < 6; k++) if (d & (1 << k)) dots += (k + 1);
+        var s = document.createElement('span'); s.className = 'sr'; s.textContent = ' puntos ' + dots.split('').join(' ');
+        td.appendChild(b); td.appendChild(c); td.appendChild(s); tr.appendChild(td);
+      });
+      tb.appendChild(tr);
+    });
+  })();
+
+  // ---------------------------------------------------------------- visualización
+  function applyView() {
+    if (prefs.contrast) document.documentElement.setAttribute('data-contrast', 'hc'); else document.documentElement.removeAttribute('data-contrast');
+    var app = document.querySelector('.app');
+    app.style.zoom = prefs.zoom === 1 ? '' : prefs.zoom; document.documentElement.style.setProperty('--z', prefs.zoom);
+    var pct = Math.round(prefs.zoom * 100) + ' %';
+    $('zoomLbl').textContent = prefs.zoom === 1 ? 'Zoom normal (100 %)' : 'Zoom normal (ahora ' + pct + ')';
+  }
+  function setZoom(dir) {
+    var z = dir === 0 ? 1 : Math.round((prefs.zoom + dir * 0.1) * 10) / 10;
+    if (z > 2) { announce('Zoom máximo: 200 por ciento'); return; }
+    if (z < 1) { announce('Zoom normal: 100 por ciento'); return; }
+    prefs.zoom = z; applyView(); savePrefs(); announce('Zoom ' + Math.round(z * 100) + ' por ciento');
+  }
+
+  // ---------------------------------------------------------------- comandos
+  function need(what) {
+    if (what === 'doc' && !D.source) { announce('No hay ninguna partitura abierta. Ábrala con Control + O.'); return false; }
+    if (what === 'score' && !D.current) { announce(D.source ? 'Todavía no hay música convertida. Revise el braille y pulse Control + Intro.' : 'No hay ninguna partitura abierta. Ábrala con Control + O.'); return false; }
+    if (what === 'dups' && !(D.source === 'score' && D.dups.length)) { announce('No hay notas repetidas para quitar.'); return false; }
+    if (what === 'save' && !downloads) { announce('En esta vista no se pueden guardar archivos. Use Archivo › Copiar.'); return false; }
+    return true;
+  }
+  function toggle(key, on, off) { prefs[key] = !prefs[key]; savePrefs(); syncMenus(); announce(prefs[key] ? on : off); }
+  function reformat(msg) { // cambió una opción de Formato que afecta al braille generado
+    savePrefs(); syncMenus();
+    if (D.source === 'score' && !D.dirty) { renderScore(false); announce(msg + '. El braille se volvió a escribir.'); }
+    else announce(msg + (D.source === 'braille' ? '. Se aplica al pasar una partitura en tinta a braille.' : '.'));
+  }
+  function setTable(t) {
+    if (curTable() === t) { announce('Ya está elegida la ' + TABLE_NAME[t] + '.'); return; }
+    if (D.source === 'braille' || D.dirty) {
+      var a = editorAscii(t); prefs.table = t; savePrefs(); setEditor(a, t); autosave(); syncMenus();
+      if (D.source === 'braille') { parseBraille(false); }
+      announce('Tabla braille ' + (t === 'es' ? 'española' : 'norteamericana') + '. La hoja se pasó a esa tabla.');
       return;
     }
-    ctx.resume().then(function () { playState = 'playing'; setPlayLabel(); say('Continuando.'); });
-  });
-  $('stop').addEventListener('click', function () { stopPlay(); say('Reproducción detenida.'); });
-  // Escape stops the sound without closing the app, when the page receives it
-  window.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && playState !== 'idle') { e.preventDefault(); e.stopImmediatePropagation(); stopPlay(); say('Reproducción detenida.'); }
-  }, true);
-
-  // six-key entry
-  var KEYS = { KeyF: 1, KeyD: 2, KeyS: 4, KeyJ: 8, KeyK: 16, KeyL: 32 };
-  var down = {}, chord = 0;
-  function insertAtCursor(s) {
-    var a = src.selectionStart, b = src.selectionEnd;
-    src.setRangeText(s, a, b, 'end');
-    src.dispatchEvent(new Event('input'));
+    prefs.table = t; reformat('Tabla braille ' + (t === 'es' ? 'española, archivos .bra' : 'norteamericana, archivos .brf'));
   }
-  src.addEventListener('keydown', function (e) {
-    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); convert(); return; }
-    if (!$('sixkey').checked || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (KEYS[e.code]) { e.preventDefault(); down[e.code] = true; chord |= KEYS[e.code]; }
-  });
-  src.addEventListener('keyup', function (e) {
-    if (!$('sixkey').checked || !KEYS[e.code]) return;
-    e.preventDefault(); delete down[e.code];
-    if (Object.keys(down).length === 0 && chord) {
-      var md = $('table').value === 'auto' ? B2M.detectMode(src.value, lastFileName) : $('table').value;
-      insertAtCursor(md === 'unicode' ? String.fromCharCode(0x2800 + chord) : md === 'es' ? (B2M.esChar(chord) || String.fromCharCode(0x2800 + chord)) : B2M.NABCC[chord]);
-      chord = 0;
-    }
-  });
-  src.addEventListener('blur', function () { down = {}; chord = 0; });
-
-  // file input
-  $('file').addEventListener('change', function () {
-    var f = this.files && this.files[0]; if (!f) return;
-    var rd = new FileReader();
-    rd.onload = function () {
-      var buf = new Uint8Array(rd.result), txt;
-      try { txt = new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch (e) { txt = new TextDecoder('windows-1252').decode(buf); }
-      txt = txt.replace(/\u001a/g, '').replace(/\f/g, '\n');
-      lastFileName = f.name; store('b2m-name', f.name);
-      src.value = txt; titleOverride = {}; pieceIdx = 0; $('composer').value = ''; srcTable = '';
-      detectBook(txt, f.name);
-      if ($('unidots').checked) applyDots(true);
-      txt = src.value;
-      store('b2m-src', txt); updateDots();
-      convert();
-    };
-    rd.onerror = function () { say('No se pudo leer el archivo ' + f.name + '.', true); };
-    rd.readAsArrayBuffer(f);
-  });
-
-  $('convert').addEventListener('click', function () { convert(); });
-  $('example').addEventListener('click', function () { $('bookmode').checked = false; store('b2m-book', ''); src.value = EXAMPLE; srcTable = ''; if ($('unidots').checked) applyDots(true); lastFileName = ''; store('b2m-name', ''); titleOverride = {}; pieceIdx = 0; $('composer').value = ''; updateDots(); convert(); src.focus(); });
-  $('clear').addEventListener('click', function () { src.value = ''; lastFileName = ''; store('b2m-src', ''); store('b2m-name', ''); titleOverride = {}; pieceIdx = 0; result = null; updateDots(); stopPlay(); current = null; setEnabled(false); $('measures').innerHTML = ''; $('piecebox').hidden = true; $('saveall').hidden = true; renderWarnings([]); $('xmlout').value = ''; say('Se borró la partitura.'); src.focus(); });
-  src.addEventListener('input', function () {
-    if ($('unidots').checked && /[^\u2800-\u28ff\s]/.test(src.value)) {
-      var pos = src.selectionStart, conv = B2M.toUnicode(src.value, srcTable || 'es');
-      if (conv !== src.value && conv.length === src.value.length) { src.value = conv; src.setSelectionRange(pos, pos); }
-    }
-    else if (!$('unidots').checked && /[\u2800-\u28ff]/.test(src.value) && /[^\u2800-\u28ff\s]/.test(src.value)) {
-      // Braille Unicode typed into a file shown with its own characters (NVDA input table "Braille Unicode")
-      var tb = $('table').value === 'auto' ? B2M.detectMode(src.value.replace(/[\u2800-\u28ff]/g, ''), lastFileName) : $('table').value;
-      if (tb !== 'unicode') { var p2 = src.selectionStart, c2 = B2M.fromUnicode(src.value, tb); if (c2.length === src.value.length) { src.value = c2; src.setSelectionRange(p2, p2); } }
-    }
-    store('b2m-src', src.value); updateDots(); $('savebrl').hidden = !src.value.trim() || !downloads;
-  });
-  $('savebrl').addEventListener('click', function () {
-    if (!downloads) return;
-    var m = srcMode(), tbl = m === 'unicode' ? (srcTable || 'es') : m;
-    var text = m === 'unicode' ? B2M.fromUnicode(src.value, tbl) : tbl === 'es' ? B2M.fromUnicode(B2M.toUnicode(src.value, 'es'), 'es') : src.value;
-    text = text.replace(/\r?\n/g, '\r\n');
-    var base = (lastFileName || 'partitura').replace(/\.[^.]+$/, '');
-    var ext = tbl === 'es' ? 'bra' : 'brf';
-    var name = base + '-corregido.' + (standalone ? ext : 'txt');
-    downloads.save({ filename: name, data: text }).then(function () { say('Se guardó ' + name + '.' + (standalone ? '' : ' Cambie la extensión a .' + ext + ' para abrirlo en su visualizador.')); })
-      .catch(function (e) { if (e && e.code === 'declined') say('No se guardó el archivo.'); else say('No se pudo guardar el archivo aquí.', true); });
-  });
-  $('unidots').addEventListener('change', function () {
-    store('b2m-unidots', this.checked ? '1' : '');
-    applyDots(this.checked); updateDots(); convert();
-    say(this.checked ? 'La partitura se muestra ahora en puntos braille Unicode.' : 'La partitura se muestra ahora con los caracteres del archivo.');
-  });
-  $('table').addEventListener('change', updateDots);
-
-  window.B2MUI = {
-    getDownloads: function () { return downloads; },
-    saveText: saveText,
-    saveBinary: saveBinary,
-    saveMidi: saveMidi,
-    saveAudio: saveAudio,
-    msczBlob: msczBlob,
-    copyText: copyText,
-    isStandalone: function () { return standalone; },
-    loadBraille: function (text, name, table) {
-      $('bookmode').checked = false; store('b2m-book', '');
-      src.value = text.replace(/\f/g, '\n'); lastFileName = name; store('b2m-name', name); titleOverride = {}; pieceIdx = 0; $('composer').value = ''; srcTable = '';
-      $('table').value = 'auto';
-      if ($('unidots').checked) applyDots(true);
-      store('b2m-src', src.value); updateDots(); convert();
-      document.getElementById('h-entrada').scrollIntoView(); src.focus();
-    }
+  var CMD = {
+    open: openDialog,
+    example: function () { loadBraille(EXAMPLE, 'oda-a-la-alegria.brf', { table: 'ascii', noBook: true }); focusEditor(); },
+    saveBrl: function () { if (!need('doc') || !need('save')) return; var m = metaOf(metaKey()); saveFile(safeName(D.base || m.title), curTable() === 'es' ? 'bra' : 'brf', brailleOut(), 'su visualizador o editor braille', 'txt'); },
+    expXml: function () { if (!need('score') || !need('save')) return; saveFile(safeName(titleOut()), 'musicxml', xmlOut(), 'MuseScore'); },
+    expMscz: function () { if (!need('score') || !need('save')) return; later(function () { var base = safeName(titleOut()), p = D.result.pieces[D.pieceIdx]; var r = MSCZ.fromScore(scoreOut(), { title: titleOut(), guitar: !!(p && p.guitar) }); saveFile(base, 'mscz', zip(MSCZ.zipFiles(r.mscx, base)), 'MuseScore'); }); },
+    expLy: function () { if (!need('score') || !need('save')) return; var base = safeName(titleOut()); saveFile(base, 'ly', LY.fromScore(scoreOut(), { fileName: base, title: titleOut() }).text, 'LilyPond'); },
+    expMid: function () { if (!need('score') || !need('save')) return; var sc = scoreOut(); saveFile(safeName(titleOut()), 'mid', new Blob([MIDI.fromScore(sc, audioOpts(sc))], { type: 'audio/midi' }), 'un programa de música'); },
+    expMp3: function () {
+      if (!need('score') || !need('save')) return;
+      var sc = scoreOut(), base = safeName(titleOut());
+      say('Generando el audio, espere un momento…');
+      MIDI.renderAudio(sc, audioOpts(sc)).then(function (buf) {
+        return MIDI.mp3(buf).then(function (blob) { saveFile(base, 'mp3', blob, 'un reproductor de audio'); })
+          .catch(function () { say('No se pudo crear el MP3 (hace falta conexión a internet para el codificador); se guarda en WAV.'); saveFile(base, 'wav', MIDI.wav(buf), 'un reproductor de audio'); });
+      }).catch(function (e) { say('No se pudo generar el audio: ' + errMsg(e), true); });
+    },
+    expAll: function () {
+      if (!need('score') || !need('save')) return;
+      var used = {}, files = [];
+      D.result.pieces.forEach(function (p, k) {
+        var meta = pieceMeta(k), base = safeName(meta.title), name = base, n = 2;
+        while (used[name]) name = base + '-' + (n++); used[name] = 1;
+        files.push({ name: name + '.musicxml', data: D.book ? B2M.buildXML(p, meta).xml : M2B.setHeader(B2M.buildXML(p, meta).xml, metaOf(k)) });
+      });
+      saveFile(safeName(D.base || 'partituras'), 'zip', zip(files), 'el explorador de archivos');
+    },
+    bookMscz: function () { if (!D.book || !need('save')) return; say('Preparando el libro para MuseScore…'); later(function () { var meta = bookMeta(), base = safeName(meta.title), r = MSCZ.fromBook(bookScores(), meta); saveFile(base, 'mscz', zip(MSCZ.zipFiles(r.mscx, base)), 'MuseScore'); }); },
+    bookText: function () { if (!D.book || !need('save')) return; var meta = bookMeta(); saveFile(safeName(meta.title) + '-texto', 'html', BOOK.textDocument(D.result.book, meta), 'el navegador'); },
+    bookReport: function () { if (!D.book || !need('save')) return; var meta = bookMeta(); saveFile(safeName(meta.title) + '-informe', 'html', BOOK.report(D.result.book, meta), 'el navegador'); },
+    bookZip: function () {
+      if (!D.book || !need('save')) return;
+      say('Preparando el ZIP…');
+      later(function () {
+        var meta = bookMeta(), base = safeName(meta.title), files = [];
+        bookScores().forEach(function (x) { if (x.xml) files.push({ name: 'ejemplos/ejemplo-' + ('00' + x.number).slice(-3) + '.musicxml', data: x.xml }); });
+        files.push({ name: base + '-texto.html', data: BOOK.textDocument(D.result.book, meta) });
+        files.push({ name: base + '-informe.html', data: BOOK.report(D.result.book, meta) });
+        saveFile(base, 'zip', zip(files), 'el explorador de archivos');
+      });
+    },
+    copyBrl: function () { if (!need('doc')) return; copyText(brl.value, 'Braille copiado.'); },
+    copyXml: function () { if (!need('score')) return; copyText(xmlOut(), 'Código MusicXML copiado. Péguelo en un editor de texto y guárdelo con la extensión .musicxml.'); },
+    copyLy: function () { if (!need('score')) return; var base = safeName(titleOut()); copyText(LY.fromScore(scoreOut(), { fileName: base, title: titleOut() }).text, 'Código LilyPond copiado.'); },
+    close: function () {
+      if (!need('doc')) return;
+      stopPlay(); D = emptyDoc(); brl.value = ''; autosave();
+      renderPieceList(); renderMeasures([]); renderWarnings(); renderXml(); renderInk(); syncMenus();
+      say('Se cerró la partitura. Abra otra con Control + O o escriba el braille en la hoja.');
+    },
+    convert: function () {
+      if (!brl.value.trim()) { announce('La hoja está vacía.'); return; }
+      if (!D.source) { D.source = 'braille'; D.textTable = prefs.table; }
+      if (D.source === 'score' && !D.dirty) { renderScore(true); return; }
+      var wasScore = D.source === 'score';
+      parseBraille(true);
+      if (wasScore) announce('Se convirtió el braille corregido. Desde ahora la partitura sale del braille de la hoja.');
+      autosave();
+    },
+    meta: function () { if (!need('score')) return; openMeta(); },
+    dedupe: function () {
+      if (!need('dups')) return;
+      try {
+        var raw = D.srcKind === 'ly' ? LY.toMusicXML(D.lyText, { title: D.base }).xml : D.rawXml;
+        var r = PERCB.dedupeXML(raw);
+        if (!r.removed) { announce('No se encontraron notas repetidas para quitar.'); return; }
+        D.rawXml = r.xml; D.srcKind = 'xml';
+        D.score = M2B.readScore(r.xml); applyMetaToScore(D.score);
+        renderScore(false);
+        announce('Se ' + (r.removed === 1 ? 'quitó una nota repetida' : 'quitaron ' + r.removed + ' notas repetidas') + '. Si la copia estaba sola en su voz, quedó un silencio. Para conservar la corrección, exporte la partitura a MuseScore o a MusicXML.');
+      } catch (e) { say('No se pudieron quitar las notas repetidas: ' + errMsg(e), true); }
+    },
+    warnNext: function () { nextWarning(1); },
+    warnPrev: function () { nextWarning(-1); },
+    goMeasure: function () {
+      if (!need('score')) return;
+      var n = D.current.desc.length;
+      askNumber('Ir al compás', 'Número de compás (1 a ' + n + ')', 1, 1, n, '', function (k) {
+        var m = D.current.desc[k - 1], li = $('m' + k);
+        if (!prefs.showMeasures) { prefs.showMeasures = true; savePrefs(); syncMenus(); $('measbox').hidden = false; }
+        if (li) setTimeout(function () { li.scrollIntoView({ block: 'center' }); li.focus(); }, 30);
+        else if (m) announce('Compás ' + k + '. ' + m.parts.map(function (p) { return p.label + ': ' + p.text; }).join('. '));
+      });
+    },
+    pieceNext: function () { if (!D.result || D.result.pieces.length < 2) return; D.pieceIdx = (D.pieceIdx + 1) % D.result.pieces.length; showPiece(false); announce(statusEl.textContent); },
+    piecePrev: function () { if (!D.result || D.result.pieces.length < 2) return; D.pieceIdx = (D.pieceIdx - 1 + D.result.pieces.length) % D.result.pieces.length; showPiece(false); announce(statusEl.textContent); },
+    sixkey: function () { toggle('sixkey', 'Escritura de seis teclas activada: F D S para los puntos 1 2 3 y J K L para los puntos 4 5 6, pulsadas a la vez.', 'Escritura de seis teclas desactivada.'); },
+    tableEs: function () { setTable('es'); },
+    tableAscii: function () { setTable('ascii'); },
+    page4025: function () { prefs.page = '40x25'; reformat('Página de 40 celdas por 25 líneas'); },
+    page3027: function () { prefs.page = '30x27'; reformat('Página de 30 celdas por 27 líneas'); },
+    pageCustom: function () {
+      $('pwidth').value = pageSize().w; $('pheight').value = pageSize().h;
+      openDlg($('dlgPage'), function (v) {
+        if (v !== 'ok') return;
+        prefs.pw = Math.max(20, Math.min(60, Math.round(+$('pwidth').value) || 40)); prefs.ph = Math.max(10, Math.min(60, Math.round(+$('pheight').value) || 25)); prefs.page = 'custom';
+        reformat('Página de ' + prefs.pw + ' celdas por ' + prefs.ph + ' líneas');
+      });
+    },
+    optLyrics: function () { prefs.lyrics = !prefs.lyrics; reformat(prefs.lyrics ? 'Se incluye la letra' : 'Se omite la letra'); },
+    optNumbers: function () { prefs.numbers = !prefs.numbers; reformat(prefs.numbers ? 'Con números de compás' : 'Sin números de compás'); },
+    optHairpins: function () { prefs.hairpins = !prefs.hairpins; reformat(prefs.hairpins ? 'Se incluyen los reguladores' : 'Se omiten los reguladores'); },
+    intAuto: function () { setIntervals('auto', 'Intervalos según la mano: hacia abajo en la derecha y hacia arriba en la izquierda'); },
+    intDown: function () { setIntervals('down', 'Intervalos siempre hacia abajo'); },
+    intUp: function () { setIntervals('up', 'Intervalos siempre hacia arriba'); },
+    bookmode: function () {
+      if (D.source !== 'braille') { announce('El modo libro se usa con un libro en braille. Abra el archivo braille del libro.'); return; }
+      D.book = !D.book; D.pieceIdx = 0; parseBraille(true); syncMenus(); announce((D.book ? 'Modo libro activado. ' : 'Modo libro desactivado. ') + statusEl.textContent);
+    },
+    contrast: function () { prefs.contrast = !prefs.contrast; applyView(); savePrefs(); syncMenus(); announce(prefs.contrast ? 'Fondo oscuro y letras blancas activado' : 'Colores normales'); },
+    zoomIn: function () { setZoom(1); }, zoomOut: function () { setZoom(-1); }, zoomReset: function () { setZoom(0); },
+    dots: function () {
+      var a = editorAscii(); prefs.dots = !prefs.dots; savePrefs(); setEditor(a, D.textTable); syncMenus();
+      announce(prefs.dots ? 'El braille se muestra en puntos Unicode: la línea braille muestra los puntos exactos con cualquier tabla del lector de pantalla.' : 'El braille se muestra con los caracteres de la ' + TABLE_NAME[D.textTable] + '.');
+    },
+    showMeasures: function () { toggle('showMeasures', 'Se muestra la lectura por compases.', 'Se ocultó la lectura por compases.'); $('measbox').hidden = !prefs.showMeasures || !D.current; },
+    showInk: function () { toggle('showInk', 'Se muestra la vista en tinta, para personas videntes.', 'Se ocultó la vista en tinta.'); renderInk(); },
+    showXml: function () { toggle('showXml', 'Se muestra el código MusicXML.', 'Se ocultó el código MusicXML.'); renderXml(); },
+    play: function () { if (!need('score')) return; togglePlay(); },
+    stop: function () { if (playState === 'idle') { announce('No se está reproduciendo nada.'); return; } stopPlay(); announce('Reproducción detenida.'); },
+    playFrom: function () {
+      var n = D.current ? D.current.mStart.length : 999;
+      askNumber('Reproducir desde el compás', 'Compás (1 a ' + n + ')', playFrom, 1, n, '', function (k) { playFrom = k; syncMenus(); announce('La reproducción empezará en el compás ' + k + '.'); });
+    },
+    tempo: function () {
+      askNumber('Tempo', 'Negras por minuto (30 a 240)', prefs.tempo, 30, 240, 'Se usa al reproducir, y al exportar MIDI o audio si la partitura no indica su tempo.', function (k) { prefs.tempo = k; savePrefs(); syncMenus(); announce('Tempo ' + k + ' negras por minuto.'); });
+    },
+    helpUse: function () { openHelp('hUse'); }, helpKeys: function () { openHelp('hKeys'); }, helpSigns: function () { openHelp('hSigns'); }, helpAbout: function () { openHelp('hAbout'); }
   };
-  var saved = load('b2m-src');
-  srcTable = load('b2m-srctable') || '';
-  $('unidots').checked = load('b2m-unidots') === '1';
-  lastFileName = load('b2m-name') || '';
-  $('bookmode').checked = load('b2m-book') === '1';
-  src.value = saved && saved.trim() ? saved : EXAMPLE;
-  if ($('unidots').checked && srcMode() !== 'unicode') applyDots(true);
-  updateDots();
-  convert();
-  if (!saved || !saved.trim()) say(status.textContent.replace(/^Listo \([^)]*\): /, 'Ejemplo cargado: '));
-})();
-</script>
-<script>(function () {
-  'use strict';
-  var $ = function (id) { return document.getElementById(id); };
-  var status = $('bstatus'), out = $('brlout');
-  var score = null, fileBase = '', rendered = null, srcKind = 'xml', srcText = '', lyWarnings = [], srcMscx = '';
-  function say(msg, bad) { status.textContent = msg; status.className = 'status' + (bad ? ' bad' : ''); }
-  function store(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
-  function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
-  function plural(n, a, b) { return n + ' ' + (n === 1 ? a : b); }
-
-  // remembered options
-  ['btable', 'bpage'].forEach(function (id) { var v = load('m2b-' + id); if (v && Array.prototype.some.call($(id).options, function (o) { return o.value === v; })) $(id).value = v; });
-  ['bwidth', 'bheight'].forEach(function (id) { var v = load('m2b-' + id); if (v) $(id).value = v; });
-  ['blyrics', 'bnumbers', 'bhairpins', 'buni'].forEach(function (id) { var v = load('m2b-' + id); if (v !== null) $(id).checked = v === '1'; });
-  function showCustom() { $('bcustom').hidden = $('bpage').value !== 'custom'; }
-  showCustom();
-
-  function options() {
-    var w = 40, h = 25, pg = $('bpage').value;
-    if (pg === '30x27') { w = 30; h = 27; }
-    else if (pg === 'custom') { w = Math.max(20, Math.min(60, parseInt($('bwidth').value, 10) || 40)); h = Math.max(10, Math.min(60, parseInt($('bheight').value, 10) || 25)); }
-    return { table: $('btable').value, width: w, height: h, lyrics: $('blyrics').checked, numbers: $('bnumbers').checked, hairpins: $('bhairpins').checked };
+  function setIntervals(v, msg) {
+    prefs.intervals = v; savePrefs(); syncMenus();
+    if (D.source === 'braille') { parseBraille(false); announce(msg + '. Se volvió a leer el braille.'); } else announce(msg + '. Se aplica al leer acordes en braille.');
   }
-  function setEnabled(on) { ['bsave', 'bcopy', 'bload'].forEach(function (id) { $(id).disabled = !on; }); setConv(!!score); }
-  function setConv(on) {
-    ['bsavexml', 'bsavely', 'bcopyly', 'bsavemscz', 'bsavemid', 'bsavemp3'].forEach(function (id) { $(id).disabled = !on; });
-    $('bsavemid').hidden = srcKind === 'midi';
-    $('bsavexml').hidden = $('bsavely').hidden = $('bcopyly').hidden = $('bsavemscz').hidden = false; // también en el mismo formato del original: sirve para guardar los datos completados o la partitura corregida
-  }
-  setConv(false);
-  function showText() {
-    if (!rendered) { out.value = ''; return; }
-    var uni = $('buni').checked;
-    out.value = uni ? rendered.unicode : rendered.text.replace(/\r\n/g, '\n').replace(/\f/g, '\n');
-    out.classList.toggle('uni', uni);
-  }
-  function renderWarnings(list) {
-    var ul = $('bwarns'); ul.innerHTML = '';
-    list.forEach(function (w) { var li = document.createElement('li'); var t = document.createElement('span'); t.textContent = w.msg; li.appendChild(t); ul.appendChild(li); });
-    $('bwarnbox').hidden = !list.length;
+  var DIALOG_CMDS = { open: 1, meta: 1, pageCustom: 1, goMeasure: 1, playFrom: 1, tempo: 1, helpUse: 1, helpKeys: 1, helpSigns: 1, helpAbout: 1 };
+  function runCmd(cmd) {
+    closeMenus();
+    if (!DIALOG_CMDS[cmd]) focusEditor();
+    try { CMD[cmd](); } catch (e) { say('No se pudo completar la acción: ' + errMsg(e), true); }
   }
 
-  function convert(announce) {
-    if (!score) return;
-    var o = options();
-    try { rendered = M2B.render(score, o); }
-    catch (e) { rendered = null; showText(); setEnabled(false); say('No se pudo escribir el braille: ' + (e && e.message ? e.message : e), true); return; }
-    showText(); setEnabled(true);
-    var parts = score.parts.length, measures = score.parts.reduce(function (a, p) { return Math.max(a, p.measures.length); }, 0);
-    var hasLyr = score.parts.some(function (p) { return p.measures.some(function (m) { return m.events.some(function (e) { return e.lyric; }); }); });
-    var head = '«' + (score.title || fileBase) + '»: ' + plural(measures, 'compás', 'compases') + (parts > 1 ? ', ' + plural(parts, 'parte', 'partes') : '') + (hasLyr ? (o.lyrics ? ', con letra' : ', letra omitida') : '') + ', ' + plural(rendered.pages, 'página', 'páginas') + ' de ' + o.width + ' por ' + o.height + '.';
-    // read the braille back and compare
-    var chk = M2B.check(score, rendered.text, o.table), ctext = '';
-    if (chk && !chk.error) {
-      if (!chk.bad && !chk.piecesMismatch) ctext = 'Al volver a leer el braille con este programa, las notas coinciden con el MusicXML en los ' + plural(chk.total, 'compás', 'compases') + '.';
-      else {
-        ctext = 'Al volver a leer el braille, ' + plural(chk.total - chk.bad, 'compás coincide', 'compases coinciden') + ' de ' + chk.total + '. ';
-        ctext += chk.parts.filter(function (p) { return p.bad.length; }).map(function (p) { return (p.name ? p.name + ': ' : '') + 'revise ' + (p.bad.length === 1 ? 'el compás ' : 'los compases ') + p.bad.slice(0, 12).join(', ') + (p.bad.length > 12 ? '…' : ''); }).join('. ') + '.';
-        if (chk.piecesMismatch) ctext += ' Las partes no se separaron como en el original.';
-      }
-      var lyrBad = chk.parts.filter(function (p) { return p.lyrics === false; });
-      if (hasLyr && o.lyrics) ctext += lyrBad.length ? ' La letra no vuelve a quedar en las mismas notas en ' + lyrBad.map(function (p) { return p.name || 'la partitura'; }).join(', ') + '; revise la división en sílabas.' : ' La letra vuelve a caer en las mismas notas.';
-      $('bcheck').textContent = ctext; $('bcheckbox').hidden = false;
-    } else $('bcheckbox').hidden = true;
-    var dups = [];
-    try { dups = PERCB.lint(score); } catch (e) { dups = []; }
-    renderWarnings(dups.map(function (w) { return { msg: 'Nota repetida: ' + w.msg }; }).concat(lyWarnings, rendered.warnings));
-    $('bdupbox').hidden = !dups.length;
-    var dtext = dups.length ? ' Hay ' + (dups.length === 1 ? 'una nota repetida' : dups.length + ' avisos de notas repetidas') + '; vea los avisos.' : '';
-    say((announce ? 'Listo. ' : '') + head + (chk && !chk.error ? (chk.bad ? ' La comprobación encontró diferencias.' : ' Comprobación correcta.') : '') + dtext, !!(chk && chk.bad));
+  // estado de los menús: marcas, opciones visibles y no disponibles
+  function check(cmd, on) { var b = document.querySelector('[data-cmd="' + cmd + '"]'); if (!b) return; b.setAttribute('aria-checked', on ? 'true' : 'false'); b.querySelector('.chk').textContent = on ? (b.getAttribute('role') === 'menuitemradio' ? '●' : '✓') : ''; }
+  function syncMenus() {
+    check('tableEs', curTable() === 'es'); check('tableAscii', curTable() === 'ascii');
+    check('page4025', prefs.page === '40x25'); check('page3027', prefs.page === '30x27'); check('pageCustom', prefs.page === 'custom');
+    $('pageCustomLbl').textContent = prefs.page === 'custom' ? 'Página personalizada… (' + pageSize().w + ' × ' + pageSize().h + ')' : 'Página personalizada…';
+    check('optLyrics', prefs.lyrics); check('optNumbers', prefs.numbers); check('optHairpins', prefs.hairpins);
+    check('intAuto', prefs.intervals === 'auto'); check('intDown', prefs.intervals === 'down'); check('intUp', prefs.intervals === 'up');
+    check('bookmode', D.book); check('sixkey', prefs.sixkey);
+    check('contrast', prefs.contrast); check('dots', prefs.dots); check('showMeasures', prefs.showMeasures); check('showInk', prefs.showInk); check('showXml', prefs.showXml);
+    $('saveBrlLbl').textContent = 'Guardar braille (' + (curTable() === 'es' ? '.bra' : '.brf') + ')';
+    $('fromLbl').textContent = 'Desde el compás… (' + playFrom + ')'; $('tempoLbl').textContent = 'Tempo… (' + prefs.tempo + ')';
+    var many = !!(D.result && D.result.pieces.length > 1);
+    document.querySelectorAll('[data-show="pieces"]').forEach(function (li) { li.hidden = !many; });
+    document.querySelectorAll('[data-show="book"]').forEach(function (li) { li.hidden = !D.book; });
+    $('expAllLbl').textContent = D.book ? 'Exportar todos los ejemplos (ZIP con MusicXML)' : 'Exportar todas las piezas (ZIP con MusicXML)';
+    var ok = { doc: !!D.source, score: !!D.current, dups: D.source === 'score' && D.dups.length > 0 };
+    document.querySelectorAll('[data-need]').forEach(function (b) { if (ok[b.dataset.need]) b.removeAttribute('aria-disabled'); else b.setAttribute('aria-disabled', 'true'); });
+    document.title = (D.source ? (titleOrBase() + ' — ') : '') + 'Convertidor de partituras braille';
   }
+  function titleOrBase() { try { return D.current ? titleOut() : (D.base || 'Sin título'); } catch (e) { return D.base || 'Sin título'; } }
 
-  $('xmlfile').addEventListener('change', function () {
-    var f = this.files && this.files[0]; if (!f) return;
-    fileBase = f.name.replace(/\.[^.]+$/, '');
-    say('Leyendo ' + f.name + '…');
-    var rd = new FileReader();
-    rd.onload = function () {
-      var head4 = String.fromCharCode.apply(null, new Uint8Array(rd.result).slice(0, 4));
-      if (/\.(mid|midi|kar|rmi)$/i.test(f.name) || head4 === 'MThd' || (head4 === 'RIFF' && /\.rmi$/i.test(f.name))) {
-        Promise.resolve().then(function () {
-          var r = MIDI.toMusicXML(new Uint8Array(rd.result), { title: fileBase });
-          lyWarnings = r.warnings.map(function (w) { return { msg: 'MIDI: ' + w.msg }; });
-          srcKind = 'midi'; srcText = r.xml;
-          score = M2B.readScore(r.xml);
-          fillMeta(score);
-          if (!score.title) { score.title = fileBase; $('mtitle').value = fileBase; }
-          return r.xml;
-        }).then(function () { convert(true); $('bconvert').disabled = false; setEnabled(true); })
-          .catch(function (e) { score = null; rendered = null; srcText = ''; fillMeta(null); showText(); setEnabled(false); $('bconvert').disabled = true; say('No se pudo leer el archivo MIDI: ' + (e && e.message ? e.message : e), true); });
-        return;
-      }
-      var isLy = /\.(ly|ily)$/i.test(f.name) || (/\.txt$/i.test(f.name) && /\\(version|relative|score|new|fixed)\b/.test(new TextDecoder('utf-8').decode(new Uint8Array(rd.result).slice(0, 20000))));
-      var p = isLy ? Promise.resolve().then(function () {
-        var t = new TextDecoder('utf-8').decode(rd.result);
-        var r = LY.toMusicXML(t, { title: fileBase });
-        lyWarnings = r.warnings.map(function (w) { return { msg: 'LilyPond: ' + w.msg }; });
-        srcKind = 'ly'; srcText = t;
-        return r.xml;
-      }) : M2B.decodeFile(rd.result, f.name).then(function (text) {
-        if (/^\s*(<\?xml[^>]*>\s*)?(<!--[\s\S]*?-->\s*)*<museScore\b/.test(text.slice(0, 2000)) || /\.msc[zx]$/i.test(f.name)) {
-          var r = MSCZ.toMusicXML(text, { parseXML: M2B.parseXML });
-          lyWarnings = r.warnings.map(function (w) { return { msg: 'MuseScore: ' + w.msg }; });
-          srcKind = 'mscz'; srcText = r.xml; srcMscx = text;
-          return r.xml;
-        }
-        lyWarnings = []; srcKind = 'xml'; srcText = text; return text;
-      });
-      p.then(function (text) {
-        score = M2B.readScore(text);
-        if (!score.parts.length || !score.parts.some(function (p) { return p.measures.length; })) throw new Error('El archivo no tiene compases.');
-        fillMeta(score);
-        $('bconvert').disabled = false;
-        convert(true);
-      }).catch(function (e) { score = null; rendered = null; srcText = ''; fillMeta(null); showText(); setEnabled(false); $('bconvert').disabled = true; say('No se pudo leer ' + f.name + ': ' + (e && e.message ? e.message : e), true); });
-    };
-    rd.onerror = function () { say('No se pudo leer el archivo ' + f.name + '.', true); };
-    rd.readAsArrayBuffer(f);
-  });
-  $('bconvert').addEventListener('click', function () { convert(true); });
-  ['btable', 'bpage', 'bwidth', 'bheight'].forEach(function (id) { $(id).addEventListener('change', function () { store('m2b-' + id, this.value); showCustom(); convert(false); }); });
-  ['blyrics', 'bnumbers', 'bhairpins'].forEach(function (id) { $(id).addEventListener('change', function () { store('m2b-' + id, this.checked ? '1' : ''); convert(false); }); });
-  $('buni').addEventListener('change', function () { store('m2b-buni', this.checked ? '1' : ''); showText(); say(this.checked ? 'El braille se muestra en puntos Unicode.' : 'El braille se muestra con los caracteres del archivo.'); });
-
-  function safeName(t) { return (t || 'partitura').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'partitura'; }
-  $('bsave').addEventListener('click', function () {
-    if (!rendered) return;
-    var dl = window.B2MUI && window.B2MUI.getDownloads();
-    var ext = $('btable').value === 'es' ? 'bra' : 'brf';
-    var base = safeName(fileBase || score.title);
-    if (!dl) { say('En esta vista no se pueden guardar archivos. Use «Copiar braille», péguelo en un editor de texto y guárdelo con la extensión .' + ext + '.', true); return; }
-    var data = rendered.text;
-    dl.save({ filename: base + '.' + ext, data: data }).then(function () { say('Se guardó ' + base + '.' + ext + '.'); })
-      .catch(function (e) {
-        if (e && e.code === 'declined') { say('No se guardó el archivo.'); return; }
-        if (e && e.code === 'rejected_extension') {
-          // claude.ai only accepts common file types: save as .txt
-          dl.save({ filename: base + '-' + ext + '.txt', data: data }).then(function () { say('Se guardó ' + base + '-' + ext + '.txt. Cambie la extensión a .' + ext + ' para abrirlo en su visualizador o editor braille.'); })
-            .catch(function (e2) { say(e2 && e2.code === 'declined' ? 'No se guardó el archivo.' : 'No se pudo guardar el archivo aquí. Use «Copiar braille».', !(e2 && e2.code === 'declined')); });
-          return;
-        }
-        say('No se pudo guardar el archivo aquí. Use «Copiar braille».', true);
-      });
-  });
-  $('bcopy').addEventListener('click', function () {
-    if (!rendered) return;
-    var t = out.value;
-    var done = function () { say('Braille copiado.'); };
-    var fallback = function () { out.focus(); out.select(); say('Se seleccionó el braille. Cópielo con Control más C.'); };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, fallback); else fallback();
-  });
-  function rawXmlText() { return srcKind === 'ly' ? LY.toMusicXML(srcText, { title: fileBase }).xml : srcText; }
-  function xmlText() { return metaChanged() ? M2B.setHeader(rawXmlText(), currentMeta()) : rawXmlText(); }
-
-  // datos de la partitura (título, compositor…): se llenan con los del archivo y se pueden completar
-  var META = { title: 'mtitle', subtitle: 'msubtitle', composer: 'mcomposer', lyricist: 'mlyricist', arranger: 'marranger', rights: 'mrights' };
-  var fileMeta = {};
-  function currentMeta() { var h = {}; Object.keys(META).forEach(function (k) { h[k] = $(META[k]).value.trim(); }); return h; }
-  function metaChanged() { var h = currentMeta(); return Object.keys(META).some(function (k) { return h[k] !== (fileMeta[k] || ''); }); }
-  function fillMeta(sc) {
-    fileMeta = {};
-    Object.keys(META).forEach(function (k) { fileMeta[k] = sc ? String(sc[k] || '').trim() : ''; $(META[k]).value = fileMeta[k]; $(META[k]).disabled = !sc; });
-    $('mtitle').placeholder = sc && !fileMeta.title ? 'El archivo no trae título (se llama «' + fileBase + '»)' : '';
-    $('mreset').disabled = !sc;
+  // ---------------------------------------------------------------- barra de menús (patrón menubar de ARIA)
+  var TOPS = Array.prototype.slice.call(document.querySelectorAll('#menubar .mb'));
+  function menuOf(top) { return $(top.getAttribute('aria-controls')); }
+  function itemsOf(menu) { return Array.prototype.filter.call(menu.querySelectorAll('[role^="menuitem"]'), function (b) { return !b.closest('li[hidden]'); }); }
+  function focusTop(top) { TOPS.forEach(function (t) { t.tabIndex = t === top ? 0 : -1; }); top.focus(); }
+  function closeMenus() { TOPS.forEach(function (t) { t.setAttribute('aria-expanded', 'false'); menuOf(t).hidden = true; }); }
+  function openMenu(top, which) {
+    closeMenus(); TOPS.forEach(function (t) { t.tabIndex = t === top ? 0 : -1; });
+    top.setAttribute('aria-expanded', 'true'); var menu = menuOf(top); menu.hidden = false;
+    var items = itemsOf(menu); (which === 'last' ? items[items.length - 1] : items[0]).focus();
   }
-  function applyMeta(sc) { var h = currentMeta(); Object.keys(META).forEach(function (k) { sc[k] = h[k]; }); }
-  Object.keys(META).forEach(function (k) {
-    $(META[k]).addEventListener('change', function () {
-      if (!score) return;
-      applyMeta(score); convert(false);
-      say('Se actualizaron los datos de la partitura. El braille ya los incluye.');
+  function inMenubar() { return $('menubar').contains(document.activeElement); }
+  TOPS.forEach(function (top, i) {
+    top.addEventListener('click', function () { if (top.getAttribute('aria-expanded') === 'true') { closeMenus(); focusTop(top); } else openMenu(top, 'first'); });
+    top.addEventListener('keydown', function (e) {
+      var k = e.key;
+      if (k === 'ArrowRight' || k === 'ArrowLeft') { e.preventDefault(); focusTop(TOPS[(i + (k === 'ArrowRight' ? 1 : -1) + TOPS.length) % TOPS.length]); }
+      else if (k === 'ArrowDown' || k === 'Enter' || k === ' ') { e.preventDefault(); openMenu(top, 'first'); }
+      else if (k === 'ArrowUp') { e.preventDefault(); openMenu(top, 'last'); }
+      else if (k === 'Home') { e.preventDefault(); focusTop(TOPS[0]); }
+      else if (k === 'End') { e.preventDefault(); focusTop(TOPS[TOPS.length - 1]); }
+      else if (k === 'Escape') { e.preventDefault(); closeMenus(); focusEditor(); }
     });
+    var menu = menuOf(top);
+    menu.addEventListener('keydown', function (e) {
+      var items = itemsOf(menu), at = items.indexOf(document.activeElement), k = e.key;
+      if (k === 'ArrowDown') { e.preventDefault(); items[(at + 1) % items.length].focus(); }
+      else if (k === 'ArrowUp') { e.preventDefault(); items[(at - 1 + items.length) % items.length].focus(); }
+      else if (k === 'Home') { e.preventDefault(); items[0].focus(); }
+      else if (k === 'End') { e.preventDefault(); items[items.length - 1].focus(); }
+      else if (k === 'ArrowRight' || k === 'ArrowLeft') { e.preventDefault(); openMenu(TOPS[(i + (k === 'ArrowRight' ? 1 : -1) + TOPS.length) % TOPS.length], 'first'); }
+      else if (k === 'Escape') { e.preventDefault(); e.stopPropagation(); closeMenus(); focusTop(top); }
+      else if (k === 'Tab') { e.preventDefault(); closeMenus(); focusEditor(); }
+      else if (k === 'Enter' || k === ' ') { e.preventDefault(); var it = items[at]; if (it) runCmd(it.dataset.cmd); }
+      else if (k.length === 1 && /\S/.test(k) && !e.ctrlKey && !e.altKey && !e.metaKey) { // la primera letra salta a la opción
+        e.preventDefault(); var L = k.toLowerCase();
+        var order = items.slice(at + 1).concat(items.slice(0, at + 1));
+        var hit = order.filter(function (b) { return b.textContent.trim().toLowerCase().indexOf(L) === 0; })[0]; if (hit) hit.focus();
+      }
+    });
+    menu.addEventListener('click', function (e) { var b = e.target.closest('[data-cmd]'); if (b) runCmd(b.dataset.cmd); });
   });
-  $('mreset').addEventListener('click', function () {
-    if (!score) return;
-    Object.keys(META).forEach(function (k) { $(META[k]).value = fileMeta[k] || ''; });
-    applyMeta(score); convert(false);
-    say('Se volvió a los datos del archivo.');
-  });
+  document.addEventListener('pointerdown', function (e) { if (!e.target.closest('#menubar')) closeMenus(); }, true);
+  $('menubar').addEventListener('focusout', function (e) { if (!$('menubar').contains(e.relatedTarget)) setTimeout(function () { if (!inMenubar()) closeMenus(); }, 0); });
 
-  // quitar las notas repetidas: se corrige la partitura abierta; para conservarlo hay que guardarla
-  $('bdedupe').addEventListener('click', function () {
-    if (!score) return;
-    try {
-      var r = PERCB.dedupeXML(rawXmlText());
-      if (!r.removed) { say('No se encontraron notas repetidas para quitar.'); return; }
-      srcKind = 'xml'; srcText = r.xml;
-      score = M2B.readScore(r.xml); applyMeta(score);
-      convert(false);
-      say('Se ' + (r.removed === 1 ? 'quitó una nota repetida' : 'quitaron ' + r.removed + ' notas repetidas') + '. Si la copia estaba sola en su voz, quedó un silencio. Para conservar la corrección, guarde la partitura para MuseScore o como MusicXML.');
-    } catch (e) { say('No se pudieron quitar las notas repetidas: ' + (e && e.message ? e.message : e), true); }
-  });
-  $('bsavemid').addEventListener('click', function () {
-    if (!score || !(window.B2MUI && window.B2MUI.getDownloads())) return;
-    try { window.B2MUI.saveMidi(score, safeName(fileBase || score.title), say); } catch (e) { say('No se pudo crear el MIDI: ' + (e && e.message ? e.message : e), true); }
-  });
-  $('bsavemp3').addEventListener('click', function () {
-    if (!score || !(window.B2MUI && window.B2MUI.getDownloads())) return;
-    try { window.B2MUI.saveAudio(score, safeName(fileBase || score.title), say); } catch (e) { say('No se pudo generar el audio: ' + (e && e.message ? e.message : e), true); }
-  });
-  $('bsavemscz').addEventListener('click', function () {
-    if (!score) return;
-    var dl = window.B2MUI && window.B2MUI.getDownloads();
-    if (!dl) { say('En esta vista no se pueden guardar archivos.', true); return; }
-    try {
-      var base = safeName(fileBase || score.title);
-      var r = MSCZ.fromScore(score, { title: score.title || fileBase });
-      window.B2MUI.saveBinary(base, 'mscz', window.B2MUI.msczBlob(r.mscx, base), 'MuseScore', say);
-    } catch (e) { say('No se pudo preparar el archivo de MuseScore: ' + (e && e.message ? e.message : e), true); }
-  });
-  $('bsavexml').addEventListener('click', function () {
-    if (!score) return;
-    var dl = window.B2MUI && window.B2MUI.getDownloads();
-    if (!dl) { say('En esta vista no se pueden guardar archivos.', true); return; }
-    window.B2MUI.saveText(safeName(fileBase || score.title), 'musicxml', xmlText(), 'MuseScore u otro editor de partituras', say);
-  });
-  function lyText() {
-    return LY.fromScore(score, { fileName: safeName(fileBase || score.title), title: fileBase }).text;
-  }
-  $('bsavely').addEventListener('click', function () {
-    if (!score) return;
-    var dl = window.B2MUI && window.B2MUI.getDownloads();
-    if (!dl) { say('En esta vista no se pueden guardar archivos. Use «Copiar LilyPond».', true); return; }
-    var t; try { t = lyText(); } catch (e) { say('No se pudo escribir el archivo LilyPond: ' + (e && e.message ? e.message : e), true); return; }
-    window.B2MUI.saveText(safeName(fileBase || score.title), 'ly', t, 'LilyPond', say);
-  });
-  $('bcopyly').addEventListener('click', function () {
-    if (!score) return;
-    var t; try { t = lyText(); } catch (e) { say('No se pudo escribir el archivo LilyPond: ' + (e && e.message ? e.message : e), true); return; }
-    window.B2MUI.copyText(t, 'Código LilyPond copiado.', say);
-  });
-  $('bload').addEventListener('click', function () {
-    if (!rendered || !window.B2MUI) return;
-    var ext = $('btable').value === 'es' ? 'bra' : 'brf';
-    window.B2MUI.loadBraille(rendered.text, safeName(fileBase || score.title) + '.' + ext, $('btable').value);
-  });
-})();
-</script>
-<script src="https://cdn.jsdelivr.net/npm/opensheetmusicdisplay@1.8.4/build/opensheetmusicdisplay.min.js" onload="window.__osmdReady && window.__osmdReady()"></script>
-<script>
-/* Visualización para baja visión, como en la Máquina Braille Virtual: fondo oscuro y letras blancas (Control + Mayúsculas + C)
-   y zoom de 100 a 200 % de 10 en 10 (Control + Más, Control + Menos, Control + 0). Se recuerda en este navegador. */
-(function () {
-  'use strict';
-  var $ = function (id) { return document.getElementById(id); };
-  var wrap = document.querySelector('.wrap'), root = document.documentElement;
-  function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
-  function store(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
-  var contrast = load('vis-contrast') === '1', zoom = parseFloat(load('vis-zoom')) || 1;
-  if (!(zoom >= 1 && zoom <= 2)) zoom = 1;
-  function say(t) { var l = $('vlive'); l.textContent = ''; setTimeout(function () { l.textContent = t; }, 30); }
-  function applyContrast() {
-    if (contrast) root.setAttribute('data-contrast', 'hc'); else root.removeAttribute('data-contrast');
-    $('vcontrast').setAttribute('aria-pressed', contrast ? 'true' : 'false');
-  }
-  function applyZoom() {
-    wrap.style.zoom = zoom === 1 ? '' : zoom; root.style.setProperty('--z', zoom);
-    var pct = Math.round(zoom * 100) + ' %';
-    $('vzoomval').textContent = pct;
-    $('vzoomreset').textContent = zoom === 1 ? 'Zoom normal' : 'Zoom normal (ahora ' + pct + ')';
-  }
-  function toggleContrast() { contrast = !contrast; applyContrast(); store('vis-contrast', contrast ? '1' : ''); say(contrast ? 'Fondo oscuro y letras blancas activado' : 'Colores normales'); }
-  function setZoom(dir) {
-    var z = dir === 0 ? 1 : Math.round((zoom + dir * 0.1) * 10) / 10;
-    if (z > 2) { say('Zoom máximo: 200 por ciento'); return; }
-    if (z < 1) { say('Zoom normal: 100 por ciento'); return; }
-    var el = document.activeElement;
-    zoom = z; applyZoom(); store('vis-zoom', String(zoom)); say('Zoom ' + Math.round(zoom * 100) + ' por ciento');
-    if (el && el !== document.body) try { el.scrollIntoView({ block: 'nearest' }); } catch (e) {}
-  }
-  $('vcontrast').addEventListener('click', toggleContrast);
-  $('vzoomin').addEventListener('click', function () { setZoom(1); });
-  $('vzoomout').addEventListener('click', function () { setZoom(-1); });
-  $('vzoomreset').addEventListener('click', function () { setZoom(0); });
-  document.addEventListener('keydown', function (e) {
-    if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
-    if (e.shiftKey && (e.code === 'KeyC')) { e.preventDefault(); toggleContrast(); return; }
-    if (e.key === '+' || e.key === '=' || e.code === 'NumpadAdd') { e.preventDefault(); setZoom(1); return; }
-    if (e.key === '-' || e.code === 'NumpadSubtract' || e.code === 'Minus') { e.preventDefault(); setZoom(-1); return; }
-    if (e.key === '0' || e.code === 'Numpad0' || e.code === 'Digit0') { e.preventDefault(); setZoom(0); }
+  // ---------------------------------------------------------------- teclado de toda la aplicación
+  var ACCEL = { KeyA: 'mbFile', KeyE: 'mbEdit', KeyO: 'mbFormat', KeyV: 'mbView', KeyR: 'mbPlay', KeyY: 'mbHelp' };
+  var altAlone = false;
+  window.addEventListener('keydown', function (e) {
+    if (e.key === 'Alt') { altAlone = !e.ctrlKey && !e.shiftKey && !e.metaKey; return; }
+    altAlone = false;
+    var inDialog = e.target && e.target.closest && e.target.closest('dialog');
+    if (e.key === 'Escape' && playState !== 'idle' && !inDialog && !inMenubar()) { e.preventDefault(); stopPlay(); announce('Reproducción detenida.'); return; }
+    if (inDialog) return; // los diálogos usan su teclado normal
+    var ctrl = e.ctrlKey || e.metaKey;
+    if (e.altKey && !ctrl && ACCEL[e.code]) { e.preventDefault(); openMenu($(ACCEL[e.code]), 'first'); return; }
+    if (e.key === 'F10' && !e.shiftKey) { e.preventDefault(); closeMenus(); if (inMenubar()) focusEditor(); else focusTop($('mbFile')); return; }
+    if (e.key === 'F1') { e.preventDefault(); runCmd('helpUse'); return; }
+    if (e.key === 'F5') { e.preventDefault(); runCmd(e.shiftKey ? 'stop' : 'play'); return; }
+    if (e.key === 'F8') { e.preventDefault(); runCmd(e.shiftKey ? 'warnPrev' : 'warnNext'); return; }
+    if (ctrl && !e.altKey) {
+      if (e.shiftKey && e.code === 'KeyC') { e.preventDefault(); runCmd('contrast'); return; }
+      if (e.shiftKey && e.code === 'KeyD') { e.preventDefault(); runCmd('meta'); return; }
+      if (e.shiftKey) return;
+      if (e.key === '+' || e.key === '=' || e.code === 'NumpadAdd') { e.preventDefault(); setZoom(1); return; }
+      if (e.key === '-' || e.code === 'NumpadSubtract' || e.code === 'Minus') { e.preventDefault(); setZoom(-1); return; }
+      if (e.key === '0' || e.code === 'Numpad0' || e.code === 'Digit0') { e.preventDefault(); setZoom(0); return; }
+      if (e.code === 'KeyO') { e.preventDefault(); runCmd('open'); return; }
+      if (e.code === 'KeyS') { e.preventDefault(); runCmd('saveBrl'); return; }
+      if (e.code === 'KeyI') { e.preventDefault(); runCmd('goMeasure'); return; }
+      if (e.key === 'Enter') { e.preventDefault(); runCmd('convert'); return; }
+    }
   }, true);
-  applyContrast(); applyZoom();
+  window.addEventListener('keyup', function (e) {
+    if (e.key !== 'Alt' || !altAlone) return;
+    altAlone = false;
+    if (e.target && e.target.closest && e.target.closest('dialog')) return;
+    e.preventDefault();
+    closeMenus();
+    if (inMenubar()) focusEditor(); else focusTop($('mbFile'));
+  }, true);
+
+  // ---------------------------------------------------------------- inicio
+  applyView(); syncMenus();
+  (function () {
+    var saved = lsGet('conv-brl'), tbl = lsGet('conv-tbl'), name = lsGet('conv-name') || '';
+    if (saved === null) { saved = lsGet('b2m-src'); name = lsGet('b2m-name') || ''; tbl = null; } // versión anterior
+    if (saved && saved.trim() && saved.replace(/\s+/g, '') !== EXAMPLE.replace(/\s+/g, '')) {
+      loadBraille(saved, name, { table: tbl === 'es' || tbl === 'ascii' ? tbl : null, quiet: true });
+      say('Se recuperó la última partitura en braille' + (name ? ' («' + name + '»)' : '') + '. ' + statusEl.textContent);
+    }
+  })();
+  setTimeout(focusEditor, 0);
 })();
 </script>
 
