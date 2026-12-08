@@ -10,6 +10,14 @@ También trabaja con LilyPond:
 
 Interfaz: una sola partitura abierta, con barra de menús (Alt o F10): Archivo (abrir cualquier formato, guardar braille y exportar), Edición, Formato, Ver, Reproducir y Ayuda.
 
-Estado: en desarrollo. Repositorio privado hasta su publicación.
+Estado: en desarrollo, publicado para pruebas.
+
+Usar en línea: https://soluciones-accesibles.github.io/convertidor-braille/ (también se puede descargar el archivo `index.html` y abrirlo directamente en Chrome o Edge, sin conexión).
 
 En desarrollo (`fuente/`): modo libro (separa texto y ejemplos musicales de un libro braille, con la digitación p i m a en líneas aparte) y exportación a MuseScore (.mscz). Todavía no están en la página.
+
+## Licencia
+
+Software libre bajo la licencia GNU GPL 3.0 (ver `LICENSE`). Desarrollado por Soluciones Accesibles.
+
+El sonido de piano es el Salamander Grand Piano V2 (Yamaha C5), grabado por Alexander Holm, licencia CC BY 3.0.
