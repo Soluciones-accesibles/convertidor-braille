@@ -402,7 +402,7 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
         <li><b>Formato:</b> primero la norma (Manual Internacional de Musicografía Braille con archivos .bra en braille español, o BANA 2015 con archivos .brf); los submenús Tamaño de página y Qué incluir (la letra, los reguladores, los números de compás y las claves); la copia facsimilar; el submenú Intervalos de los acordes, que indica cómo leer los acordes de un .bra o .brf abierto; y el modo libro, para leer libros braille con texto y ejemplos musicales. Los submenús se abren con flecha derecha o Intro y se cierran con flecha izquierda o Escape.</li>
         <li><b>Claves:</b> la copia facsimilar las lleva siempre, en cada sistema, como la tinta. En las partituras comunes, en Formato › Qué incluir se elige si se escriben al comienzo de cada parte y en cada cambio de clave, según la tabla 2 del Manual Internacional (también las claves en otras líneas y con 8 o 15). En braille no determinan la altura de las notas, pero ayudan a entender la partitura en tinta.</li>
         <li><b>Copia facsimilar:</b> Formato › Copia facsimilar respeta la disposición de la tinta: cada sistema de la partitura impresa empieza una sección en braille, con la clave de cada pentagrama al comienzo (y los cambios de clave donde ocurren), y antes de cada página impresa va una línea de puntos 3 6 con el número de esa página a la derecha. Necesita los saltos de sistema de la tinta: los traen los MusicXML exportados por MuseScore, Finale o Sibelius, y los archivos de MuseScore con saltos de línea o de página. Los MIDI no los traen.</li>
-        <li><b>Leer escuchando:</b> F4 (o Reproducir › Lectura con sonido) deja la hoja en solo lectura: al moverte con las flechas suena la nota o el acorde bajo el cursor, y con Control + flechas, el compás entero con todas sus partes, al tempo elegido y con el instrumento de cada parte. La línea braille sigue mostrando la hoja. Escape o F4 vuelven a la vista normal.</li>
+        <li><b>Leer escuchando:</b> F4 (o Reproducir › Lectura con sonido) deja la hoja en solo lectura: al moverte con las flechas suena la nota o el acorde bajo el cursor y NVDA dice cuál es (por ejemplo, «do negra en cuarta octava»; los silencios se dicen pero no suenan), y con Control + flechas, el compás entero con todas sus partes, al tempo elegido y con el instrumento de cada parte. La línea braille sigue mostrando la hoja. Escape o F4 vuelven a la vista normal.</li>
         <li><b>Corregir:</b> Control + I lleva el cursor al comienzo del compás que indiques. Con F8 vas al siguiente aviso, también en la hoja. Activa la escritura de seis teclas con Control + Mayúsculas + K, borra el signo equivocado, escribe el correcto y pulsa Intro: la escritura de seis teclas se desactiva y el braille se vuelve a convertir (sin seis teclas, se convierte con Control + Intro). Escape cancela: la hoja vuelve a como estaba en la última conversión: se actualizan la lectura por compases, la reproducción y lo que exportes. Si la partitura vino en tinta, desde ese momento manda el braille corregido.</li>
         <li><b>Escuchar:</b> Control + Mayúsculas + R reproduce, pausa o continúa; Escape detiene. En el menú Reproducir se elige desde qué compás y el tempo.</li>
         <li><b>Guardar:</b> Control + S guarda el braille en el formato de la norma elegida en Formato: .bra (braille español) con el Manual Internacional, o .brf con BANA 2015. En Archivo › Exportar están MusicXML, MuseScore, LilyPond, MIDI y el audio en MP3.</li>
@@ -8248,14 +8248,42 @@ var PIANO = (function () {
   // ---------------------------------------------------------------- lectura con sonido (F4)
   // Se mueve el cursor por la hoja braille con las flechas y suena la nota o el acorde que está bajo el cursor;
   // con Control + flechas, el compás completo (todas las partes). La hoja queda de solo lectura. Escape o F4: salir.
-  var readMode = false, previewVoices = [], readIndex = null;
+  var readMode = false, previewVoices = [], readIndex = null, srcIndex = null;
   function buildReadIndex() {
-    readIndex = {};
+    readIndex = {}; srcIndex = {};
     (D.current && D.current.play || []).forEach(function (ev) {
       if (ev.drum || !ev.line) return;
       var k = ev.line; (readIndex[k] = readIndex[k] || []).push(ev);
     });
-    Object.keys(readIndex).forEach(function (k) { readIndex[k].sort(function (a, b) { return a.col - b.col; }); });
+    // notas y silencios de la lectura del braille, con su lugar en la hoja (para decirlos)
+    var p = !D.book && D.result && D.result.pieces[D.pieceIdx];
+    if (p && p.staves) Object.keys(p.staves).forEach(function (sn) {
+      (p.staves[sn].measures || []).forEach(function (m, mi) {
+        (m.voices || []).forEach(function (v) { (v || []).forEach(function (e) {
+          if (!e || !e.line || e.col == null || (e.kind !== 'note' && e.kind !== 'rest')) return;
+          (srcIndex[e.line] = srcIndex[e.line] || []).push({ col: e.col, ev: e, m: mi + 1 });
+        }); });
+      });
+    });
+    [readIndex, srcIndex].forEach(function (ix) { Object.keys(ix).forEach(function (k) { ix[k].sort(function (a, b) { return a.col - b.col; }); }); });
+  }
+  // «do negra en cuarta octava», «fa sostenido corchea con puntillo en quinta octava», «silencio de negra»
+  var OCT_ES = ['por debajo de la primera', 'primera', 'segunda', 'tercera', 'cuarta', 'quinta', 'sexta', 'séptima', 'octava'];
+  var ALT_ES = { 1: ' sostenido', '-1': ' bemol', 2: ' doble sostenido', '-2': ' doble bemol' };
+  var NAME_ES = ['do', 're', 'mi', 'fa', 'sol', 'la', 'si'];
+  var FIG_ES = { whole: 'redonda', half: 'blanca', quarter: 'negra', eighth: 'corchea', '16th': 'semicorchea', '32nd': 'fusa', '64th': 'semifusa', '128th': 'garrapatea', breve: 'cuadrada' };
+  function pitchWords(step, oct, alter, natural) {
+    return NAME_ES[step] + (ALT_ES[alter] || (natural ? ' becuadro' : ''));
+  }
+  function octWords(oct) { return OCT_ES[oct] != null ? 'en ' + OCT_ES[oct] + ' octava' : ''; }
+  function describeEvent(e) {
+    var fig = FIG_ES[e.type] || '', dots = e.dots === 1 ? ' con puntillo' : e.dots === 2 ? ' con doble puntillo' : '', tup = e.triplet ? ' de tresillo' : '';
+    if (e.kind === 'rest') return 'silencio' + (fig ? ' de ' + fig : '') + dots + tup;
+    var alt = e.alterOut != null ? e.alterOut : 0, nat = e.acc === 'natural' || e.acc === 0 && alt === 0 && e.acc !== null;
+    var w = pitchWords(e.step, e.oct, alt, nat) + ' ' + fig + dots + tup + ' ' + octWords(e.oct);
+    if (e.chord && e.chord.length) w += ', acorde con ' + e.chord.map(function (c) { return NAME_ES[c.step] + (ALT_ES[c.alter] || '') + (c.oct != null && c.oct !== e.oct ? ' ' + octWords(c.oct) : ''); }).join(', ');
+    if (e.tie) w += ', ligada';
+    return w.replace(/\s+/g, ' ').trim();
   }
   function caretLineCol() {
     var v = brl.value, pos = brl.selectionStart, a = v.lastIndexOf('\n', pos - 1) + 1, e = v.indexOf('\n', pos);
@@ -8282,21 +8310,30 @@ var PIANO = (function () {
   }
   function readAtCaret(kind) {
     if (!readIndex) buildReadIndex();
-    var c = caretLineCol(), list = readIndex[c.line] || [];
-    if (!list.length) { stopPreview(); return; }
+    var c = caretLineCol(), list = readIndex[c.line] || [], srcs = srcIndex[c.line] || [];
+    if (!list.length && !srcs.length) { stopPreview(); return; }
     // la palabra braille (compás) del cursor: desde el espacio anterior hasta el siguiente
     var a = c.col; while (a > 0 && !/\s/.test(c.text.charAt(a - 1))) a--;
     var b = c.col; while (b < c.text.length && !/\s/.test(c.text.charAt(b))) b++;
     var inWord = list.filter(function (e) { return e.col >= a && e.col < b; });
+    var srcWord = srcs.filter(function (x) { return x.col >= a && x.col < b; });
     if (kind === 'measure') {
-      var m = inWord.length ? inWord[0].m : null;
+      var m = inWord.length ? inWord[0].m : srcWord.length ? srcWord[0].m : null;
       if (m == null) { stopPreview(); return; }
       previewEvents(D.current.play.filter(function (e) { return e.m === m && !e.drum; }), true);
+      announce('Compás ' + m);
       return;
     }
-    // la nota del cursor: la última que empieza antes o en la posición del cursor dentro del compás
+    // la nota o el silencio del cursor: el último que empieza antes o en la posición del cursor dentro del compás
+    var sh = null; srcWord.forEach(function (x) { if (x.col <= c.col) sh = x; });
+    if (!sh) sh = srcWord[0];
     var hit = null; inWord.forEach(function (e) { if (e.col <= c.col) hit = e; });
     if (!hit) hit = inWord[0];
+    if (sh) {
+      announce(describeEvent(sh.ev));
+      if (sh.ev.kind === 'rest') { stopPreview(); return; }
+      hit = list.filter(function (e) { return e.col === sh.col; })[0] || hit;
+    }
     if (!hit) { stopPreview(); return; }
     previewEvents(list.filter(function (e) { return e.col === hit.col; }), false); // el acorde completo
   }
@@ -8309,7 +8346,7 @@ var PIANO = (function () {
       if (D.dirty && D.source) CMD.convert(); // lo escrito y sin convertir también se oye
       brl.readOnly = true; focusEditor();
       if (usePiano()) { var need = {}, bankOf = bankFor(D.current); D.current.play.forEach(function (ev) { if (!ev.drum) need[bankOf(ev)] = true; }); Object.keys(need).forEach(function (b) { PIANO.load(b).catch(function () {}); }); }
-      announce('Lectura con sonido. Las flechas mueven el cursor y suena la nota; Control y flechas, el compás. Escape para salir.');
+      announce('Lectura con sonido. Las flechas mueven el cursor: suena la nota y se dice cuál es; Control y flechas, el compás. Escape para salir.');
     } else {
       brl.readOnly = false; stopPreview();
       announce('Lectura con sonido terminada.');
