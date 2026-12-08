@@ -254,8 +254,8 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
       </li>
       <li role="none"><button class="mb" role="menuitem" id="mbPlay" aria-haspopup="menu" aria-expanded="false" aria-controls="mPlay" aria-keyshortcuts="Alt+R" tabindex="-1"><span><u>R</u>eproducir</span></button>
         <ul class="menu" role="menu" id="mPlay" aria-label="Reproducir" hidden>
-          <li role="none"><button role="menuitem" tabindex="-1" data-cmd="play" aria-keyshortcuts="F5" data-need="score"><span class="chk"></span><span id="playLbl">Reproducir</span><span class="sc">F5</span></button></li>
-          <li role="none"><button role="menuitem" tabindex="-1" data-cmd="stop" aria-keyshortcuts="Shift+F5"><span class="chk"></span>Detener<span class="sc">Mayús+F5</span></button></li>
+          <li role="none"><button role="menuitem" tabindex="-1" data-cmd="play" aria-keyshortcuts="Control+Shift+R" data-need="score"><span class="chk"></span><span id="playLbl">Reproducir</span><span class="sc">Ctrl+Mayús+R</span></button></li>
+          <li role="none"><button role="menuitem" tabindex="-1" data-cmd="stop" aria-keyshortcuts="Escape"><span class="chk"></span>Detener<span class="sc">Escape</span></button></li>
           <li role="separator"></li>
           <li role="none"><button role="menuitem" tabindex="-1" data-cmd="playFrom"><span class="chk"></span><span id="fromLbl">Desde el compás… (1)</span></button></li>
           <li role="none"><button role="menuitem" tabindex="-1" data-cmd="tempo"><span class="chk"></span><span id="tempoLbl">Tempo… (96)</span></button></li>
@@ -383,7 +383,7 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
         <li><b>Revisar:</b> la línea de estado dice cuántos compases tiene y si hay avisos. La lectura por compases cuenta las notas de cada compás. F8 lleva al aviso siguiente y Mayúsculas + F8 al anterior; si el aviso tiene un lugar en el braille, el cursor queda ahí.</li>
         <li><b>Corregir:</b> el braille de la hoja se puede editar con el teclado (o con la escritura de seis teclas de Edición). Control + Intro vuelve a convertir. Si la partitura vino en tinta y se corrige el braille, desde ese momento manda el braille corregido.</li>
         <li><b>Completar los datos:</b> Edición › Datos de la partitura (Control + Mayúsculas + D) pone el título, el compositor y otros datos que falten en el archivo.</li>
-        <li><b>Escuchar:</b> F5 reproduce o pausa, Mayúsculas + F5 o Escape detienen. En el menú Reproducir se elige desde qué compás y el tempo.</li>
+        <li><b>Escuchar:</b> Control + Mayúsculas + R reproduce, pausa o continúa; Escape detiene. En el menú Reproducir se elige desde qué compás y el tempo.</li>
         <li><b>Guardar:</b> Control + S guarda el braille en la tabla elegida en Formato (.bra o .brf). En Archivo › Exportar están MusicXML, MuseScore, LilyPond, MIDI y el audio en MP3.</li>
       </ol>
       <p>La barra de menús se abre con Alt o con F10; las flechas recorren los menús, Intro elige y Escape vuelve a la hoja. Alt con la letra subrayada abre cada menú: Alt + A Archivo, Alt + E Edición, Alt + O Formato, Alt + V Ver, Alt + R Reproducir, Alt + Y Ayuda.</p>
@@ -405,8 +405,8 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
           <tr><td>Control + Mayúsculas + D</td><td>Datos de la partitura</td></tr>
           <tr><td>F8 / Mayúsculas + F8</td><td>Aviso siguiente / anterior</td></tr>
           <tr><td>Control + I</td><td>Ir al compás</td></tr>
-          <tr><td>F5</td><td>Reproducir, pausar o continuar</td></tr>
-          <tr><td>Mayúsculas + F5 o Escape</td><td>Detener la reproducción</td></tr>
+          <tr><td>Control + Mayúsculas + R</td><td>Reproducir, pausar o continuar</td></tr>
+          <tr><td>Escape</td><td>Detener la reproducción</td></tr>
           <tr><td>Control + Mayúsculas + L</td><td>Braille en puntos para la línea braille, o con los caracteres del archivo</td></tr>
           <tr><td>Control + Mayúsculas + flecha arriba / abajo</td><td>Subir o bajar el volumen de la reproducción (de 10 a 200 %)</td></tr>
           <tr><td>Control + Mayúsculas + flecha derecha / izquierda</td><td>Mientras suena o en pausa: más rápido o más lento, de 5 en 5 negras por minuto (de 30 a 240). Sin reproducir, seleccionan palabras como siempre; el tempo se cambia en Reproducir › Tempo.</td></tr>
@@ -8133,7 +8133,7 @@ var PIANO = (function () {
       pianoWait = true;
       var waited = false, tm = setTimeout(function () {
         waited = true; pianoWait = false;
-        say('El navegador no habilitó el sonido en esta página (estado: ' + ctx.state + '). Abra el archivo index.html directamente en Chrome o Edge, revise que la pestaña no esté silenciada y vuelva a pulsar F5.', true);
+        say('El navegador no habilitó el sonido en esta página (estado: ' + ctx.state + '). Abra el archivo index.html directamente en Chrome o Edge, revise que la pestaña no esté silenciada y vuelva a pulsar Control + Mayúsculas + R.', true);
         announce(statusEl.textContent);
       }, 1500);
       ctx.resume().then(function () { if (waited) return; clearTimeout(tm); pianoWait = false; if (ctx.state === 'running') { if (playState === 'idle') startPlay(); } else { waited = true; tm && clearTimeout(tm); say('El navegador no habilitó el sonido en esta página.', true); announce(statusEl.textContent); } }, function () {});
@@ -8201,7 +8201,7 @@ var PIANO = (function () {
   }
   function togglePlay() {
     if (playState === 'idle') { startPlay(); return; }
-    if (playState === 'playing') { ctx.suspend().then(function () { playState = 'paused'; setPlayLabel(); announce('En pausa' + (lastShown ? ' en el compás ' + lastShown : '') + '. F5 para continuar.'); }); return; }
+    if (playState === 'playing') { ctx.suspend().then(function () { playState = 'paused'; setPlayLabel(); announce('En pausa' + (lastShown ? ' en el compás ' + lastShown : '') + '. Control + Mayúsculas + R para continuar.'); }); return; }
     ctx.resume().then(function () { playState = 'playing'; setPlayLabel(); announce('Continuando.'); });
   }
 
@@ -8527,13 +8527,13 @@ var PIANO = (function () {
     if (e.altKey && !ctrl && ACCEL[e.code]) { e.preventDefault(); openMenu($(ACCEL[e.code]), 'first'); return; }
     if (e.key === 'F10' && !e.shiftKey) { e.preventDefault(); closeMenus(); if (inMenubar()) focusEditor(); else focusTop($('mbFile')); return; }
     if (e.key === 'F1') { e.preventDefault(); runCmd('helpUse'); return; }
-    if (e.key === 'F5') { e.preventDefault(); runCmd(e.shiftKey ? 'stop' : 'play'); return; }
     if (e.key === 'F8') { e.preventDefault(); runCmd(e.shiftKey ? 'warnPrev' : 'warnNext'); return; }
     if (ctrl && !e.altKey) {
       if (e.shiftKey && e.code === 'KeyC') { e.preventDefault(); runCmd('contrast'); return; }
       if (e.shiftKey && e.code === 'KeyD') { e.preventDefault(); runCmd('meta'); return; }
       if (e.shiftKey && e.code === 'KeyL') { e.preventDefault(); runCmd('dots'); return; }
       if (e.shiftKey && e.code === 'KeyP') { e.preventDefault(); runCmd('sayDots'); return; }
+      if (e.shiftKey && e.code === 'KeyR') { e.preventDefault(); runCmd('play'); return; } // reproducir, pausar o continuar (F5 queda para el navegador)
       if (e.shiftKey && (e.key === 'ArrowRight' || e.key === 'ArrowLeft') && playState !== 'idle') { e.preventDefault(); changeTempo(e.key === 'ArrowRight' ? 5 : -5); return; }
       if (e.shiftKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); setVolume(e.key === 'ArrowUp' ? 10 : -10); return; }
       if (e.shiftKey) return;
