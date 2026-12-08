@@ -7902,7 +7902,18 @@ var PIANO = (function () {
       return;
     }
     try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { say('Este navegador no puede reproducir sonido.', true); return; }
-    if (ctx.state === 'suspended') ctx.resume();
+    if (ctx.state !== 'running') {
+      // el sonido empieza solo cuando el navegador lo habilita; si no lo hace, se avisa en lugar de «reproducir» en silencio
+      if (pianoWait) return;
+      pianoWait = true;
+      var waited = false, tm = setTimeout(function () {
+        waited = true; pianoWait = false;
+        say('El navegador no habilitó el sonido en esta página (estado: ' + ctx.state + '). Abra el archivo index.html directamente en Chrome o Edge, revise que la pestaña no esté silenciada y vuelva a pulsar F5.', true);
+        announce(statusEl.textContent);
+      }, 1500);
+      ctx.resume().then(function () { if (waited) return; clearTimeout(tm); pianoWait = false; if (ctx.state === 'running') { if (playState === 'idle') startPlay(); } else { waited = true; tm && clearTimeout(tm); say('El navegador no habilitó el sonido en esta página.', true); announce(statusEl.textContent); } }, function () {});
+      return;
+    }
     var bpm = Math.min(240, Math.max(30, +prefs.tempo || 96));
     var from = Math.min(cur.mStart.length, Math.max(1, playFrom));
     var off = cur.mStart[from - 1] || 0;
