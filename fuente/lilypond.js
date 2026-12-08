@@ -1,4 +1,4 @@
-/* LilyPond ↔ MusicXML para el Convertidor de partituras braille. Sin dependencias.
+/* LilyPond ↔ MusicXML para el Transcriptor musical braille. Sin dependencias.
    LY.fromScore(score)  : escribe código LilyPond (.ly) a partir de la partitura leída por M2B.readScore.
    LY.toMusicXML(texto) : lee un archivo .ly (el subconjunto que se usa en la práctica) y devuelve MusicXML. */
 var LY = (function () {
@@ -141,7 +141,7 @@ var LY = (function () {
     var out = '';
     var title = score.title || opts.title || '';
     var dt = new Date().toISOString().slice(0, 10);
-    out += '% ' + (title || 'Partitura') + '\n% Generado por el Convertidor de partituras braille el ' + dt + '.\n% Para obtener el PDF:  lilypond ' + (opts.fileName || 'partitura') + '.ly\n\n';
+    out += '% ' + (title || 'Partitura') + '\n% Generado por el Transcriptor musical braille el ' + dt + '.\n% Para obtener el PDF:  lilypond ' + (opts.fileName || 'partitura') + '.ly\n\n';
     out += '\\version "2.20.0"\n\\language "espanol"\n\n\\header {\n';
     if (title) out += '  title = ' + lyStr(title) + '\n';
     if (score.subtitle) out += '  subtitle = ' + lyStr(score.subtitle) + '\n';
@@ -548,7 +548,7 @@ var LY = (function () {
     if (t.t === 'cmd' && (t.v === '\\lyricmode' || t.v === '\\lyrics')) { this.next(); this.vars[name] = { type: 'lyrics', raw: this.expandLyr(this.rawBlock() || '') }; return; }
     if (t.t === 'cmd' && (t.v === '\\markup' || t.v === '\\markuplist')) { this.next(); this.vars[name] = { type: 'text', text: this.markupArg() }; return; }
     if (t.t === 'cmd' && (t.v === '\\drummode' || t.v === '\\drums')) { this.next(); var dm0 = this.drumMode; this.drumMode = true; var dmus = this.parseMusic(); this.drumMode = dm0; this.vars[name] = dmus ? { type: 'music', music: { type: 'drums', music: dmus } } : { type: 'skip' }; return; }
-    if (t.t === 'cmd' && /^\\(chordmode|chords|figuremode|figures)$/.test(t.v)) { this.next(); this.skipBlock(); this.vars[name] = { type: 'skip' }; this.warn('modo:' + t.v, 'Se omitió una sección en ' + t.v + ' (cifrados, acordes o percusión): este convertidor no la lee.'); return; }
+    if (t.t === 'cmd' && /^\\(chordmode|chords|figuremode|figures)$/.test(t.v)) { this.next(); this.skipBlock(); this.vars[name] = { type: 'skip' }; this.warn('modo:' + t.v, 'Se omitió una sección en ' + t.v + ' (cifrados, acordes o percusión): este transcriptor no la lee.'); return; }
     if (t.t === 'str') { this.next(); this.vars[name] = { type: 'text', text: t.v }; return; }
     if (t.t === 'num' || t.t === 'scheme') { this.next(); this.vars[name] = { type: 'skip' }; return; }
     if (t.t === 'cmd' && (t.v === '\\layout' || t.v === '\\paper' || t.v === '\\midi' || t.v === '\\header')) { this.next(); this.skipBlock(); this.vars[name] = { type: 'skip' }; return; }
@@ -850,7 +850,7 @@ var LY = (function () {
           if (this.is('cmd', '\\lyricsto')) { this.next(); var tg = this.next(); var raw = this.lyricsArg(); return { type: 'lyrics', target: tg ? String(tg.v) : null, raw: raw || '' }; }
           var lr = this.lyricsArg(); return { type: 'lyrics', name: cname, target: w.associatedVoice || null, raw: lr || '' };
         }
-        if (/^(ChordNames|FiguredBass|Dynamics|FretBoards|NoteNames)$/.test(c)) { this.warn('ctx:' + c, 'Se omitió un contexto ' + c + ', que este convertidor no lee.'); this.parseMusic(); return { type: 'cmd', cmd: 'none' }; }
+        if (/^(ChordNames|FiguredBass|Dynamics|FretBoards|NoteNames)$/.test(c)) { this.warn('ctx:' + c, 'Se omitió un contexto ' + c + ', que este transcriptor no lee.'); this.parseMusic(); return { type: 'cmd', cmd: 'none' }; }
         var body2 = this.parseMusic();
         return { type: 'context', ctx: c, name: cname, with: w, music: body2 };
       }
@@ -859,7 +859,7 @@ var LY = (function () {
       case '\\addlyrics': { var raw4 = this.lyricsArg(); return { type: 'lyricsRaw', raw: raw4 || '' }; }
       case '\\drummode': case '\\drums': { var dm1 = this.drumMode; this.drumMode = true; var dm2 = this.parseMusic(); this.drumMode = dm1; return { type: 'drums', music: dm2 }; }
       case '\\chordmode': case '\\chords': case '\\figuremode': case '\\figures':
-        this.skipBlock(); this.warn('modo:' + v, 'Se omitió una sección en ' + v + ': este convertidor no la lee.'); return { type: 'cmd', cmd: 'none' };
+        this.skipBlock(); this.warn('modo:' + v, 'Se omitió una sección en ' + v + ': este transcriptor no la lee.'); return { type: 'cmd', cmd: 'none' };
       case '\\key': return this.parseKey();
       case '\\time': {
         if (this.is('scheme')) this.next();
@@ -1374,7 +1374,7 @@ var LY = (function () {
     if (hdr.poet || hdr.lyricist) xml.push('    <creator type="lyricist">' + xesc(String(hdr.poet || hdr.lyricist).replace(/^Letra:\s*/i, '')) + '</creator>');
     if (hdr.arranger) xml.push('    <creator type="arranger">' + xesc(hdr.arranger) + '</creator>');
     if (hdr.copyright) xml.push('    <rights>' + xesc(hdr.copyright) + '</rights>');
-    xml.push('    <encoding><software>Convertidor de partituras braille (LilyPond)</software></encoding>');
+    xml.push('    <encoding><software>Transcriptor musical braille (LilyPond)</software></encoding>');
     xml.push('  </identification>');
     xml.push('  <part-list>');
     parts.forEach(function (pt, i) {

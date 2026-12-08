@@ -1,4 +1,4 @@
-/* Piano de cola grabado para el Convertidor: Salamander Grand Piano V2 (Yamaha C5), de Alexander Holm,
+/* Piano de cola grabado para el Transcriptor: Salamander Grand Piano V2 (Yamaha C5), de Alexander Holm,
    licencia CC BY 3.0. Las 30 grabaciones (una cada tercera menor, de La 0 a Do 8) van en este mismo
    archivo, en self.CANTOR_PIANO, así que suena sin conexión. Cada nota usa la grabación más cercana,
    ajustada a su altura, y se apaga al soltarse, como con el pedal arriba.

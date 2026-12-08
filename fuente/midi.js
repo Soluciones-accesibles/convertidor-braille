@@ -1,4 +1,4 @@
-/* MIDI y audio para el Convertidor de partituras braille. Sin dependencias (el MP3 usa lamejs desde cdnjs, si hay conexión).
+/* MIDI y audio para el Transcriptor musical braille. Sin dependencias (el MP3 usa lamejs desde cdnjs, si hay conexión).
    MIDI.fromScore(score, opts)  → Uint8Array (archivo MIDI estándar, formato 1)
    MIDI.toMusicXML(bytes, opts) → { xml, warnings, title }
    MIDI.events(score, opts)     → { notes: [{ t, d, midi, vel, ch, drum }], seconds, tempo } (tiempos en segundos)
@@ -34,7 +34,7 @@ var MIDI = (function () {
       if (mi === 0 && m.implicit && m.length) len = m.length; // anacrusa
       t += Math.round(len * PPQ);
       if (m.time && mi === 0 && len < m.time.beats * 4 / m.time.type) {
-        // anacrusa: un compás corto con su propia indicación (así lo leen MuseScore y este convertidor)
+        // anacrusa: un compás corto con su propia indicación (así lo leen MuseScore y este transcriptor)
         var dd = m.time.type, nn = len * dd / 4;
         while (Math.round(nn) !== nn && dd < 64) { dd *= 2; nn = len * dd / 4; }
         timeSigs.push({ t: 0, n: Math.round(nn), d: dd }); timeSigs.push({ t: Math.round(len * PPQ), n: m.time.beats, d: m.time.type });
@@ -311,7 +311,7 @@ var MIDI = (function () {
     X.push('<score-partwise version="4.0">');
     title = title || opts.title || '';
     if (title) X.push('  <work><work-title>' + esc(title) + '</work-title></work>');
-    X.push('  <identification><encoding><software>Convertidor de partituras braille (MIDI)</software></encoding></identification>');
+    X.push('  <identification><encoding><software>Transcriptor musical braille (MIDI)</software></encoding></identification>');
     X.push('  <part-list>');
     partsOut.forEach(function (p, pi) {
       var ins = '', mid = '';

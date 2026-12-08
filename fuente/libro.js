@@ -240,7 +240,7 @@ var BOOK = (function () {
     meta = meta || {};
     var out = ['<h1>' + esc(meta.title || 'Libro') + '</h1>'];
     if (meta.composer) out.push('<p>' + esc(meta.composer) + '</p>');
-    out.push('<p>Texto del libro pasado a tinta por el Convertidor de partituras braille. Cada partitura se indica con «Ejemplo» y su número; en el archivo de MuseScore, la marca de ensayo E y ese número lleva a ella (Control+F).</p>');
+    out.push('<p>Texto del libro pasado a tinta por el Transcriptor musical braille. Cada partitura se indica con «Ejemplo» y su número; en el archivo de MuseScore, la marca de ensayo E y ese número lleva a ella (Control+F).</p>');
     B.items.forEach(function (x) {
       if (x.kind === 'heading') out.push('<h2>' + esc(x.text) + '</h2>');
       else if (x.kind === 'para') out.push('<p>' + esc(x.text) + '</p>');

@@ -331,7 +331,7 @@ var PERCB = (function () {
     X.push('<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">');
     X.push('<score-partwise version="4.0">');
     X.push('  <work><work-title>' + esc(title) + '</work-title></work>');
-    X.push('  <identification>' + (meta.composer ? '<creator type="composer">' + esc(meta.composer) + '</creator>' : '') + '<encoding><software>Convertidor de partituras braille</software></encoding></identification>');
+    X.push('  <identification>' + (meta.composer ? '<creator type="composer">' + esc(meta.composer) + '</creator>' : '') + '<encoding><software>Transcriptor musical braille</software></encoding></identification>');
     var ins = '', mid = '';
     I.forEach(function (x) {
       var id = 'P1-I' + (x.drum.midi + 1);

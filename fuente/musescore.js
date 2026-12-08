@@ -1,4 +1,4 @@
-/* MuseScore (.mscz / .mscx) para el Convertidor de partituras braille. Sin dependencias.
+/* MuseScore (.mscz / .mscx) para el Transcriptor musical braille. Sin dependencias.
    Escritura en el formato 3.02, que MuseScore 3 abre y MuseScore 4 actualiza al abrir.
    MSCZ.fromScore(score, meta)  : una partitura (modelo de M2B.readScore) → { mscx, warnings }
    MSCZ.fromBook(items, meta)   : libro con texto y ejemplos → { mscx, warnings }
@@ -320,7 +320,7 @@ var MSCZ = (function () {
       '    <metaTag name="composer">' + esc(meta.composer || '') + '</metaTag>',
       '    <metaTag name="copyright">' + esc(meta.rights || '') + '</metaTag>',
       '    <metaTag name="lyricist">' + esc(meta.lyricist || '') + '</metaTag>',
-      '    <metaTag name="platform">Convertidor de partituras braille</metaTag>',
+      '    <metaTag name="platform">Transcriptor musical braille</metaTag>',
       '    <metaTag name="workTitle">' + esc(meta.title || '') + '</metaTag>'
     ];
     var sid = 0;
@@ -716,7 +716,7 @@ var MSCZ = (function () {
     if (lyricist) xml.push('    <creator type="lyricist">' + esc(lyricist) + '</creator>');
     if (meta.arranger) xml.push('    <creator type="arranger">' + esc(meta.arranger) + '</creator>');
     if (meta.copyright) xml.push('    <rights>' + esc(meta.copyright) + '</rights>');
-    xml.push('    <encoding><software>Convertidor de partituras braille (MuseScore)</software></encoding>');
+    xml.push('    <encoding><software>Transcriptor musical braille (MuseScore)</software></encoding>');
     xml.push('  </identification>');
     xml.push('  <part-list>');
     parts.forEach(function (p, pi) {

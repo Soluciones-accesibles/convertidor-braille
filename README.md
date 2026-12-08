@@ -1,4 +1,4 @@
-# Convertidor de partituras braille
+# Transcriptor musical braille
 
 Convierte partituras de musicografía braille (.brf, .bra, .txt) a MusicXML, con la letra de las obras vocales, y de MusicXML a braille (.bra o .brf).
 
