@@ -8,6 +8,8 @@ También trabaja con LilyPond:
 - LilyPond (.ly) → braille.
 - LilyPond → MusicXML y MusicXML → LilyPond.
 
+Copia facsimilar (Formato): cada sistema de la tinta empieza una sección en braille y se marca el cambio de página impresa, con los saltos que traen los MusicXML y los archivos de MuseScore.
+
 Interfaz: una sola partitura abierta, con barra de menús (Alt o F10): Archivo (abrir cualquier formato, guardar braille y exportar), Edición, Formato, Ver, Reproducir y Ayuda.
 
 Estado: en desarrollo, publicado para pruebas.
