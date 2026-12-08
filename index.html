@@ -244,7 +244,7 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
           <li role="none"><button role="menuitem" tabindex="-1" data-cmd="zoomOut" aria-keyshortcuts="Control+Minus"><span class="chk"></span>Reducir zoom<span class="sc">Ctrl+−</span></button></li>
           <li role="none"><button role="menuitem" tabindex="-1" data-cmd="zoomReset" aria-keyshortcuts="Control+0"><span class="chk"></span><span id="zoomLbl">Zoom normal (100 %)</span><span class="sc">Ctrl+0</span></button></li>
           <li role="separator"></li>
-          <li role="none"><button role="menuitemcheckbox" tabindex="-1" data-cmd="dots" aria-checked="false"><span class="chk"></span>Braille en puntos (Unicode, para la línea braille)</button></li>
+          <li role="none"><button role="menuitemcheckbox" tabindex="-1" data-cmd="dots" aria-checked="false" aria-keyshortcuts="Control+Shift+L"><span class="chk"></span>Braille en puntos (para la línea braille)<span class="sc">Ctrl+Mayús+L</span></button></li>
           <li role="none"><button role="menuitemcheckbox" tabindex="-1" data-cmd="showMeasures" aria-checked="true"><span class="chk"></span>Lectura por compases</button></li>
           <li role="none"><button role="menuitemcheckbox" tabindex="-1" data-cmd="showInk" aria-checked="false"><span class="chk"></span>Vista en tinta (para personas videntes)</button></li>
           <li role="none"><button role="menuitemcheckbox" tabindex="-1" data-cmd="showXml" aria-checked="false"><span class="chk"></span>Código MusicXML</button></li>
@@ -373,6 +373,7 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
         <li><b>Guardar:</b> Control + S guarda el braille en la tabla elegida en Formato (.bra o .brf). En Archivo › Exportar están MusicXML, MuseScore, LilyPond, MIDI y el audio en MP3.</li>
       </ol>
       <p>La barra de menús se abre con Alt o con F10; las flechas recorren los menús, Intro elige y Escape vuelve a la hoja. Alt con la letra subrayada abre cada menú: Alt + A Archivo, Alt + E Edición, Alt + O Formato, Alt + V Ver, Alt + R Reproducir, Alt + Y Ayuda.</p>
+      <p><b>Línea braille:</b> con Ver › Braille en puntos (Control + Mayúsculas + L, activado al empezar) la hoja muestra los puntos braille mismos, y NVDA los lleva a la línea braille tal cual, con cualquier tabla de salida. Con la página de 40 × 25, cada línea de la partitura ocupa una línea braille de 40 celdas. Guardar braille sigue guardando el archivo .bra o .brf.</p>
       <p>La aplicación recuerda en este navegador la última partitura en braille, la tabla, la página y la visualización.</p>
     </section>
     <section>
@@ -391,6 +392,7 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
           <tr><td>Control + I</td><td>Ir al compás</td></tr>
           <tr><td>F5</td><td>Reproducir, pausar o continuar</td></tr>
           <tr><td>Mayúsculas + F5 o Escape</td><td>Detener la reproducción</td></tr>
+          <tr><td>Control + Mayúsculas + L</td><td>Braille en puntos para la línea braille, o con los caracteres del archivo</td></tr>
           <tr><td>Control + Mayúsculas + C</td><td>Fondo oscuro y letras blancas</td></tr>
           <tr><td>Control + Más / Control + Menos</td><td>Aumentar o reducir el zoom (de 100 a 200 %)</td></tr>
           <tr><td>Control + 0</td><td>Zoom normal</td></tr>
@@ -7281,8 +7283,8 @@ var MIDI = (function () {
   // ---------------------------------------------------------------- preferencias
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { if (v === null || v === undefined) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
-  var prefs = { table: 'es', page: '40x25', pw: 40, ph: 25, lyrics: true, numbers: true, hairpins: true, intervals: 'auto', dots: false, sixkey: false,
-    showMeasures: true, showInk: false, showXml: false, tempo: 96, contrast: false, zoom: 1 };
+  var prefs = { table: 'es', page: '40x25', pw: 40, ph: 25, lyrics: true, numbers: true, hairpins: true, intervals: 'auto', dots: true, sixkey: false,
+    showMeasures: true, showInk: false, showXml: false, tempo: 96, contrast: false, zoom: 1, v: 2 };
   (function () {
     var saved = null; try { saved = JSON.parse(lsGet('conv-prefs') || 'null'); } catch (e) {}
     if (saved) Object.keys(prefs).forEach(function (k) { if (saved[k] !== undefined) prefs[k] = saved[k]; });
@@ -7291,9 +7293,11 @@ var MIDI = (function () {
       var pg = lsGet('m2b-bpage'); if (pg === '30x27' || pg === 'custom') prefs.page = pg;
       if (lsGet('m2b-bwidth')) prefs.pw = +lsGet('m2b-bwidth') || 40; if (lsGet('m2b-bheight')) prefs.ph = +lsGet('m2b-bheight') || 25;
       ['lyrics', 'numbers', 'hairpins'].forEach(function (k) { var v = lsGet('m2b-b' + k); if (v !== null) prefs[k] = v === '1'; });
-      prefs.dots = lsGet('b2m-unidots') === '1';
+      if (lsGet('b2m-unidots') === '') prefs.dots = false; // quien la había desactivado en la versión anterior
       prefs.contrast = lsGet('vis-contrast') === '1'; prefs.zoom = parseFloat(lsGet('vis-zoom')) || 1;
     }
+    if (!saved || saved.v !== 2) prefs.dots = !(lsGet('b2m-unidots') === '' && !saved); // braille en puntos: activado al empezar
+    prefs.v = 2;
     if (!(prefs.zoom >= 1 && prefs.zoom <= 2)) prefs.zoom = 1;
     if (prefs.table !== 'es' && prefs.table !== 'ascii') prefs.table = 'es';
   })();
@@ -8108,6 +8112,7 @@ var MIDI = (function () {
     if (ctrl && !e.altKey) {
       if (e.shiftKey && e.code === 'KeyC') { e.preventDefault(); runCmd('contrast'); return; }
       if (e.shiftKey && e.code === 'KeyD') { e.preventDefault(); runCmd('meta'); return; }
+      if (e.shiftKey && e.code === 'KeyL') { e.preventDefault(); runCmd('dots'); return; }
       if (e.shiftKey) return;
       if (e.key === '+' || e.key === '=' || e.code === 'NumpadAdd') { e.preventDefault(); setZoom(1); return; }
       if (e.key === '-' || e.code === 'NumpadSubtract' || e.code === 'Minus') { e.preventDefault(); setZoom(-1); return; }
