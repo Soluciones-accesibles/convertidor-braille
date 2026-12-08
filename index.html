@@ -7962,16 +7962,27 @@ var PIANO = (function () {
       pianoOut = ctx.createGain(); pianoOut.gain.value = 0.9;
       var comp = ctx.createDynamicsCompressor(); pianoOut.connect(comp); comp.connect(bus);
     }
-    cur.play.filter(function (ev) { return ev.t >= off; }).forEach(function (ev) {
-      var start = t0 + (ev.t - off) * secPerTick, dur = Math.max(0.05, ev.d * secPerTick * 0.95);
-      if (ev.drum) { drumHit(ev.drum, start, master); return; }
-      if (pianoOut) { var pn = PIANO.note(ctx, pianoOut, ev.midi, start, dur, 0.8); if (pn) { voices.push(pn); return; } }
-      var o = ctx.createOscillator(), g = ctx.createGain();
-      o.type = 'triangle'; o.frequency.value = 440 * Math.pow(2, (ev.midi - 69) / 12);
-      g.gain.setValueAtTime(0, start); g.gain.linearRampToValueAtTime(1, start + 0.012);
-      g.gain.setTargetAtTime(0.55, start + 0.03, 0.15); g.gain.setTargetAtTime(0, start + dur - 0.02, 0.03);
-      o.connect(g); g.connect(master); o.start(start); o.stop(start + dur + 0.2); voices.push(o);
-    });
+    // Las notas se preparan poco a poco, unos segundos por delante de lo que suena: preparar miles
+    // de notas de una vez satura el audio del navegador en muchas computadoras y la partitura no suena.
+    var queue = cur.play.filter(function (ev) { return ev.t >= off; }).sort(function (a, b) { return a.t - b.t; }), qi = 0;
+    function scheduleAhead() {
+      var horizon = ctx.currentTime + 2;
+      while (qi < queue.length) {
+        var ev = queue[qi], start = t0 + (ev.t - off) * secPerTick;
+        if (start > horizon) break;
+        qi++;
+        var dur = Math.max(0.05, ev.d * secPerTick * 0.95);
+        if (ev.drum) { drumHit(ev.drum, start, master); continue; }
+        if (pianoOut) { var pn = PIANO.note(ctx, pianoOut, ev.midi, start, dur, 0.8); if (pn) { pn.__end = start + dur + 0.6; voices.push(pn); continue; } }
+        var o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'triangle'; o.frequency.value = 440 * Math.pow(2, (ev.midi - 69) / 12);
+        g.gain.setValueAtTime(0, start); g.gain.linearRampToValueAtTime(1, start + 0.012);
+        g.gain.setTargetAtTime(0.55, start + 0.03, 0.15); g.gain.setTargetAtTime(0, start + dur - 0.02, 0.03);
+        o.connect(g); g.connect(master); o.start(start); o.stop(start + dur + 0.2); o.__end = start + dur + 0.2; voices.push(o);
+      }
+      if (voices.length > 400) { var nowT = ctx.currentTime; voices = voices.filter(function (v) { return !(v.__end < nowT); }); }
+    }
+    scheduleAhead();
     var marks = cur.mStart.map(function (st, k) { return { t: t0 + (st - off) * secPerTick, m: k + 1 }; }).filter(function (x) { return x.m >= from; });
     var end = t0 + (cur.totalTicks - off) * secPerTick;
     playState = 'playing'; setPlayLabel();
@@ -7979,6 +7990,7 @@ var PIANO = (function () {
     var shown = 0;
     timer = setInterval(function () {
       if (playState !== 'playing') return;
+      scheduleAhead();
       var now = ctx.currentTime, m = 0;
       for (var i = 0; i < marks.length; i++) if (marks[i].t <= now) m = marks[i].m;
       if (m && m !== shown) { var old = document.querySelector('ol.measures li[aria-current]'); if (old) old.removeAttribute('aria-current'); var li = $('m' + m); if (li) li.setAttribute('aria-current', 'true'); shown = m; lastShown = m; }
