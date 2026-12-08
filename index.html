@@ -311,7 +311,7 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
   </section>
 </main>
 
-<input type="file" id="file" hidden accept=".brf,.bra,.brl,.txt,.musicxml,.xml,.mxl,.ly,.ily,.mscz,.mscx,.mid,.midi,.kar,.rmi,text/plain,text/xml,audio/midi,audio/x-midi,application/vnd.recordare.musicxml+xml,application/vnd.recordare.musicxml,text/x-lilypond">
+<input type="file" id="file" hidden accept=".brf,.bra,.brl,.txt,.musicxml,.xml,.mxl,.ly,.ily,.mscz,.mscx,.mid,.midi,.kar,.rmi">
 <div id="live" class="sr" role="status" aria-live="assertive"></div>
 
 <dialog id="dlgMeta" aria-labelledby="dlgMetaT">
@@ -7458,17 +7458,20 @@ var PIANO = (function () {
 
   // ---------------------------------------------------------------- abrir
   var EXAMPLE = ['ODA A LA ALEGRIA', 'L. VAN BEETHOVEN', '', '  #D4', '#A .>"$$]\\ \\]$: ??:$ $\'EO', '   _>_Y9 ^(9 _Y9 ^(9', '#E .>"$$]\\ \\]$: ??:$ :\'DN<K', '   _>_Y9 ^(9 _Y9 _Y9<K'].join('\n');
+  // Los filtros usan tipos propios (sin extensiones registradas en Windows) para que el diálogo
+  // filtre solo por estas extensiones: con text/plain o text/xml, Chrome añade todas las extensiones
+  // de texto del sistema (cientos) y Windows tarda mucho en mostrar cada carpeta.
   var OPEN_TYPES = [
-    { description: 'Todas las partituras', accept: { 'text/plain': ['.brf', '.bra', '.brl', '.txt', '.musicxml', '.xml', '.mxl', '.ly', '.ily', '.mscz', '.mscx', '.mid', '.midi', '.kar'] } },
-    { description: 'Braille (.brf, .bra, .txt)', accept: { 'text/plain': ['.brf', '.bra', '.brl', '.txt'] } },
-    { description: 'MusicXML (.musicxml, .xml, .mxl)', accept: { 'application/vnd.recordare.musicxml+xml': ['.musicxml', '.xml', '.mxl'] } },
-    { description: 'MuseScore (.mscz, .mscx)', accept: { 'application/octet-stream': ['.mscz', '.mscx'] } },
-    { description: 'LilyPond (.ly)', accept: { 'text/plain': ['.ly', '.ily'] } },
-    { description: 'MIDI (.mid)', accept: { 'audio/midi': ['.mid', '.midi', '.kar'] } }
+    { description: 'Todas las partituras', accept: { 'application/x-partitura': ['.brf', '.bra', '.brl', '.txt', '.musicxml', '.xml', '.mxl', '.ly', '.ily', '.mscz', '.mscx', '.mid', '.midi', '.kar'] } },
+    { description: 'Braille (.brf, .bra, .txt)', accept: { 'application/x-partitura-braille': ['.brf', '.bra', '.brl', '.txt'] } },
+    { description: 'MusicXML (.musicxml, .xml, .mxl)', accept: { 'application/x-partitura-musicxml': ['.musicxml', '.xml', '.mxl'] } },
+    { description: 'MuseScore (.mscz, .mscx)', accept: { 'application/x-partitura-musescore': ['.mscz', '.mscx'] } },
+    { description: 'LilyPond (.ly)', accept: { 'application/x-partitura-lilypond': ['.ly', '.ily'] } },
+    { description: 'MIDI (.mid)', accept: { 'application/x-partitura-midi': ['.mid', '.midi', '.kar'] } }
   ];
   function openDialog() {
     if (window.showOpenFilePicker) {
-      window.showOpenFilePicker({ types: OPEN_TYPES, excludeAcceptAllOption: false, multiple: false })
+      window.showOpenFilePicker({ id: 'convertidor-abrir', types: OPEN_TYPES, excludeAcceptAllOption: false, multiple: false }) // id: vuelve a la última carpeta usada
         .then(function (hs) { return hs[0].getFile(); }).then(openFile)
         .catch(function (e) { if (e && e.name === 'AbortError') { announce('No se abrió ningún archivo.'); focusEditor(); } else $('file').click(); });
     } else $('file').click();
