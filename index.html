@@ -402,6 +402,7 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
         <li><b>Formato:</b> primero la norma (Manual Internacional de Musicografía Braille con archivos .bra en braille español, o BANA 2015 con archivos .brf); los submenús Tamaño de página y Qué incluir (la letra, los reguladores, los números de compás y las claves); la copia facsimilar; el submenú Intervalos de los acordes, que indica cómo leer los acordes de un .bra o .brf abierto; y el modo libro, para leer libros braille con texto y ejemplos musicales. Los submenús se abren con flecha derecha o Intro y se cierran con flecha izquierda o Escape.</li>
         <li><b>Claves:</b> la copia facsimilar las lleva siempre, en cada sistema, como la tinta. En las partituras comunes, en Formato › Qué incluir se elige si se escriben al comienzo de cada parte y en cada cambio de clave, según la tabla 2 del Manual Internacional (también las claves en otras líneas y con 8 o 15). En braille no determinan la altura de las notas, pero ayudan a entender la partitura en tinta.</li>
         <li><b>Copia facsimilar:</b> Formato › Copia facsimilar respeta la disposición de la tinta: cada sistema de la partitura impresa empieza una sección en braille, con la clave de cada pentagrama al comienzo (y los cambios de clave donde ocurren), y antes de cada página impresa va una línea de puntos 3 6 con el número de esa página a la derecha. Necesita los saltos de sistema de la tinta: los traen los MusicXML exportados por MuseScore, Finale o Sibelius, y los archivos de MuseScore con saltos de línea o de página. Los MIDI no los traen.</li>
+        <li><b>Corregir:</b> Control + I lleva el cursor al comienzo del compás que indiques. Borra el signo equivocado, escribe el correcto (con Edición › Escritura de seis teclas o con los caracteres del archivo) y pulsa Control + Intro para volver a convertir: se actualizan la lectura por compases, la reproducción y lo que exportes.</li>
         <li><b>Escuchar:</b> Control + Mayúsculas + R reproduce, pausa o continúa; Escape detiene. En el menú Reproducir se elige desde qué compás y el tempo.</li>
         <li><b>Guardar:</b> Control + S guarda el braille en el formato de la norma elegida en Formato: .bra (braille español) con el Manual Internacional, o .brf con BANA 2015. En Archivo › Exportar están MusicXML, MuseScore, LilyPond, MIDI y el audio en MP3.</li>
       </ol>
@@ -423,7 +424,7 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
           <tr><td>Control + Intro</td><td>Volver a convertir</td></tr>
           <tr><td>Control + Mayúsculas + D</td><td>Datos de la partitura</td></tr>
           <tr><td>F8 / Mayúsculas + F8</td><td>Aviso siguiente / anterior</td></tr>
-          <tr><td>Control + I</td><td>Ir al compás</td></tr>
+          <tr><td>Control + I</td><td>Ir al compás: pone el cursor al comienzo de ese compás en la hoja braille, para corregirlo</td></tr>
           <tr><td>Control + Mayúsculas + R</td><td>Reproducir, pausar o continuar</td></tr>
           <tr><td>Escape</td><td>Detener la reproducción</td></tr>
           <tr><td>Control + Mayúsculas + L</td><td>Braille en puntos para la línea braille, o con los caracteres del archivo</td></tr>
@@ -8475,7 +8476,14 @@ var PIANO = (function () {
       if (!need('score')) return;
       var n = D.current.desc.length;
       askNumber('Ir al compás', 'Número de compás (1 a ' + n + ')', 1, 1, n, '', function (k) {
-        var m = D.current.desc[k - 1], li = $('m' + k);
+        var m = D.current.desc[k - 1], li = $('m' + k), pos = measurePos(k);
+        // el cursor va al comienzo de ese compás en la hoja braille, para corregirlo ahí mismo
+        if (pos != null) {
+          var old = document.querySelector('ol.measures li[aria-current]'); if (old) old.removeAttribute('aria-current');
+          if (li) li.setAttribute('aria-current', 'true');
+          setTimeout(function () { brl.focus(); brl.setSelectionRange(pos, pos); scrollCaret(pos); }, 40);
+          return;
+        }
         if (!prefs.showMeasures) { prefs.showMeasures = true; savePrefs(); syncMenus(); $('measbox').hidden = false; }
         if (li) setTimeout(function () { li.scrollIntoView({ block: 'center' }); li.focus(); }, 30);
         else if (m) announce('Compás ' + k + '. ' + m.parts.map(function (p) { return p.label + ': ' + p.text; }).join('. '));
@@ -8570,6 +8578,30 @@ var PIANO = (function () {
     var ok = { doc: !!D.source, score: !!D.current, dups: D.source === 'score' && D.dups.length > 0 };
     document.querySelectorAll('[data-need]').forEach(function (b) { if (ok[b.dataset.need]) b.removeAttribute('aria-disabled'); else b.setAttribute('aria-disabled', 'true'); });
     document.title = (D.source ? (titleOrBase() + ' — ') : '') + 'Transcriptor musical braille';
+  }
+  // posición en la hoja del comienzo del compás k (la primera nota del primer pentagrama, retrocediendo hasta el
+  // espacio anterior para incluir signos de octava, alteraciones o de mano); null si no se puede saber
+  function measurePos(k) {
+    if (D.book || !D.result) return null;
+    var p = D.result.pieces[D.pieceIdx]; if (!p || !p.staves) return null;
+    var nums = (p.staffNums || Object.keys(p.staves)).map(Number), lines = brl.value.split('\n');
+    for (var si = 0; si < nums.length; si++) {
+      var st = p.staves[nums[si]], mm = st && st.measures[k - 1 + (p.pickup ? 1 : 0)] || (st && st.measures[k - 1]);
+      if (!mm) continue;
+      var ev = null;
+      (mm.voices || []).some(function (v) { return v.some(function (e) { if (e && e.line && e.col != null) { ev = e; return true; } return false; }); });
+      var ln = ev ? ev.line : mm.line, col = ev ? ev.col : 0;
+      if (!ln || ln > lines.length) continue;
+      var lineText = lines[ln - 1]; col = Math.min(col, lineText.length);
+      while (col > 0 && !/\s/.test(lineText.charAt(col - 1))) col--;
+      var off = 0; for (var q = 0; q < ln - 1; q++) off += lines[q].length + 1;
+      return off + col;
+    }
+    return null;
+  }
+  function scrollCaret(pos) { // deja visible la línea del cursor
+    var lh = parseFloat(getComputedStyle(brl).lineHeight) || 20, row = brl.value.slice(0, pos).split('\n').length - 1;
+    brl.scrollTop = Math.max(0, row * lh - brl.clientHeight / 3);
   }
   function titleOrBase() { try { return D.current ? titleOut() : (D.base || 'Sin título'); } catch (e) { return D.base || 'Sin título'; } }
 
