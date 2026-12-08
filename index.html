@@ -8364,6 +8364,9 @@ var PIANO = (function () {
       if (prefs.sixkey) { prefs.sixkey = false; down = {}; chord = 0; savePrefs(); syncMenus(); }
       if (D.dirty && D.source) CMD.convert(); // lo escrito y sin convertir también se oye
       brl.readOnly = true; focusEditor();
+      // la lectura empieza al comienzo de la partitura: el primer compás (o el comienzo de la hoja)
+      var p0 = measurePos(1); if (p0 == null) p0 = 0;
+      setTimeout(function () { try { brl.focus(); brl.setSelectionRange(p0, p0); scrollCaret(p0); } catch (e) {} }, 40);
       if (usePiano()) { var need = {}, bankOf = bankFor(D.current); D.current.play.forEach(function (ev) { if (!ev.drum) need[bankOf(ev)] = true; }); Object.keys(need).forEach(function (b) { PIANO.load(b).catch(function () {}); }); }
       announce('Lectura con sonido. Las flechas mueven el cursor y suena la nota' + (prefs.readSpeak ? '; la voz de la aplicación dice cuál es' : '') + '. Control y flechas, el compás. Escape para salir.');
     } else {
