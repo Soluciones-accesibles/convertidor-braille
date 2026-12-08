@@ -220,24 +220,25 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
       </li>
       <li role="none"><button class="mb" role="menuitem" id="mbFormat" aria-haspopup="menu" aria-expanded="false" aria-controls="mFormat" aria-keyshortcuts="Alt+O" tabindex="-1"><span>F<u>o</u>rmato</span></button>
         <ul class="menu" role="menu" id="mFormat" aria-label="Formato" hidden>
-          <li role="none"><button role="menuitemradio" tabindex="-1" data-cmd="tableEs" aria-checked="false"><span class="chk"></span>Tabla española y Manual Internacional, ONCE (.bra)</button></li>
-          <li role="none"><button role="menuitemradio" tabindex="-1" data-cmd="tableAscii" aria-checked="false"><span class="chk"></span>Tabla norteamericana y código BANA 2015 (.brf)</button></li>
+          <li role="none"><button role="menuitemradio" tabindex="-1" data-cmd="tableEs" aria-checked="false"><span class="chk"></span>Norma: Manual Internacional de Musicografía Braille (braille español, .bra)</button></li>
+          <li role="none"><button role="menuitemradio" tabindex="-1" data-cmd="tableAscii" aria-checked="false"><span class="chk"></span>Norma: BANA 2015 (.brf)</button></li>
           <li role="separator"></li>
-          <li role="none"><button role="menuitemradio" tabindex="-1" data-cmd="page4025" aria-checked="false"><span class="chk"></span>Página de 40 × 25 (línea braille)</button></li>
-          <li role="none"><button role="menuitemradio" tabindex="-1" data-cmd="page3027" aria-checked="false"><span class="chk"></span>Página de 30 × 27 (impresión en A4)</button></li>
-          <li role="none"><button role="menuitemradio" tabindex="-1" data-cmd="pageCustom" aria-checked="false"><span class="chk"></span><span id="pageCustomLbl">Página personalizada…</span></button></li>
+          <li role="none"><button role="menuitemradio" tabindex="-1" data-cmd="page4025" aria-checked="false"><span class="chk"></span>Página: 40 × 25 (línea braille)</button></li>
+          <li role="none"><button role="menuitemradio" tabindex="-1" data-cmd="page3027" aria-checked="false"><span class="chk"></span>Página: 30 × 27 (impresión en A4)</button></li>
+          <li role="none"><button role="menuitemradio" tabindex="-1" data-cmd="pageCustom" aria-checked="false"><span class="chk"></span><span id="pageCustomLbl">Página: personalizada…</span></button></li>
           <li role="separator"></li>
           <li role="none"><button role="menuitemcheckbox" tabindex="-1" data-cmd="optLyrics" aria-checked="true"><span class="chk"></span>Incluir la letra de las obras vocales</button></li>
-          <li role="none"><button role="menuitemcheckbox" tabindex="-1" data-cmd="optNumbers" aria-checked="true"><span class="chk"></span><span id="numLbl">Números de compás al empezar cada grupo</span></button></li>
-          <li role="none"><button role="menuitemradio" tabindex="-1" data-cmd="clefsNone" aria-checked="false"><span class="chk"></span>Claves en partituras comunes: no escribirlas</button></li>
-          <li role="none"><button role="menuitemradio" tabindex="-1" data-cmd="clefsStart" aria-checked="false"><span class="chk"></span>Claves en partituras comunes: al comienzo de cada parte y en los cambios</button></li>
-          <li role="none"><button role="menuitemcheckbox" tabindex="-1" data-cmd="optFacsimile" aria-checked="false"><span class="chk"></span>Copia facsimilar (sistemas y páginas de la tinta)</button></li>
-          <li role="none"><button role="menuitemcheckbox" tabindex="-1" data-cmd="optHairpins" aria-checked="true"><span class="chk"></span>Incluir reguladores</button></li>
+          <li role="none"><button role="menuitemcheckbox" tabindex="-1" data-cmd="optHairpins" aria-checked="true"><span class="chk"></span>Incluir los reguladores</button></li>
+          <li role="none"><button role="menuitemcheckbox" tabindex="-1" data-cmd="optNumbers" aria-checked="true"><span class="chk"></span><span id="numLbl">Números de compás al comienzo de cada grupo</span></button></li>
           <li role="separator"></li>
-          <li role="none"><button role="menuitemradio" tabindex="-1" data-cmd="intAuto" aria-checked="false"><span class="chk"></span>Intervalos según la mano</button></li>
-          <li role="none"><button role="menuitemradio" tabindex="-1" data-cmd="intDown" aria-checked="false"><span class="chk"></span>Intervalos siempre hacia abajo</button></li>
-          <li role="none"><button role="menuitemradio" tabindex="-1" data-cmd="intUp" aria-checked="false"><span class="chk"></span>Intervalos siempre hacia arriba</button></li>
+          <li role="none"><button role="menuitemradio" tabindex="-1" data-cmd="clefsNone" aria-checked="false"><span class="chk"></span>Claves: no escribirlas</button></li>
+          <li role="none"><button role="menuitemradio" tabindex="-1" data-cmd="clefsStart" aria-checked="false"><span class="chk"></span>Claves: al comienzo de cada parte y en los cambios</button></li>
           <li role="separator"></li>
+          <li role="none"><button role="menuitemradio" tabindex="-1" data-cmd="intAuto" aria-checked="false"><span class="chk"></span>Intervalos: según la mano</button></li>
+          <li role="none"><button role="menuitemradio" tabindex="-1" data-cmd="intDown" aria-checked="false"><span class="chk"></span>Intervalos: siempre hacia abajo</button></li>
+          <li role="none"><button role="menuitemradio" tabindex="-1" data-cmd="intUp" aria-checked="false"><span class="chk"></span>Intervalos: siempre hacia arriba</button></li>
+          <li role="separator"></li>
+          <li role="none"><button role="menuitemcheckbox" tabindex="-1" data-cmd="optFacsimile" aria-checked="false"><span class="chk"></span>Copia facsimilar (sistemas, páginas y claves de la tinta)</button></li>
           <li role="none"><button role="menuitemcheckbox" tabindex="-1" data-cmd="bookmode" aria-checked="false"><span class="chk"></span>Modo libro (texto con ejemplos musicales)</button></li>
         </ul>
       </li>
@@ -386,15 +387,16 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
         <li><b>Revisar:</b> la línea de estado dice cuántos compases tiene y si hay avisos. La lectura por compases cuenta las notas de cada compás. F8 lleva al aviso siguiente y Mayúsculas + F8 al anterior; si el aviso tiene un lugar en el braille, el cursor queda ahí.</li>
         <li><b>Corregir:</b> el braille de la hoja se puede editar con el teclado (o con la escritura de seis teclas de Edición). Control + Intro vuelve a convertir. Si la partitura vino en tinta y se corrige el braille, desde ese momento manda el braille corregido.</li>
         <li><b>Completar los datos:</b> Edición › Datos de la partitura (Control + Mayúsculas + D) pone el título, el compositor y otros datos que falten en el archivo.</li>
+        <li><b>Formato:</b> las opciones van por grupos: norma (Manual Internacional de Musicografía Braille con archivos .bra en braille español, o BANA 2015 con archivos .brf), página, qué se incluye (letra, reguladores, números de compás), claves, dirección de los intervalos, copia facsimilar y modo libro.</li>
         <li><b>Claves:</b> la copia facsimilar las lleva siempre, en cada sistema, como la tinta. En las partituras comunes, en Formato se elige no escribirlas o escribirlas al comienzo de cada parte y en cada cambio de clave, según la tabla 2 del Manual Internacional (también las claves en otras líneas y con 8 o 15). En braille no determinan la altura de las notas, pero ayudan a entender la partitura en tinta.</li>
         <li><b>Copia facsimilar:</b> Formato › Copia facsimilar respeta la disposición de la tinta: cada sistema de la partitura impresa empieza una sección en braille, con la clave de cada pentagrama al comienzo (y los cambios de clave donde ocurren), y antes de cada página impresa va una línea de puntos 3 6 con el número de esa página a la derecha. Necesita los saltos de sistema de la tinta: los traen los MusicXML exportados por MuseScore, Finale o Sibelius, y los archivos de MuseScore con saltos de línea o de página. Los MIDI no los traen.</li>
         <li><b>Escuchar:</b> Control + Mayúsculas + R reproduce, pausa o continúa; Escape detiene. En el menú Reproducir se elige desde qué compás y el tempo.</li>
-        <li><b>Guardar:</b> Control + S guarda el braille en la tabla elegida en Formato (.bra o .brf). En Archivo › Exportar están MusicXML, MuseScore, LilyPond, MIDI y el audio en MP3.</li>
+        <li><b>Guardar:</b> Control + S guarda el braille en el formato de la norma elegida en Formato: .bra (braille español) con el Manual Internacional, o .brf con BANA 2015. En Archivo › Exportar están MusicXML, MuseScore, LilyPond, MIDI y el audio en MP3.</li>
       </ol>
       <p>La barra de menús se abre con Alt o con F10; las flechas recorren los menús, Intro elige y Escape vuelve a la hoja. Alt con la letra subrayada abre cada menú: Alt + A Archivo, Alt + E Edición, Alt + O Formato, Alt + V Ver, Alt + R Reproducir, Alt + Y Ayuda.</p>
-      <p><b>Línea braille:</b> con Ver › Braille en puntos (Control + Mayúsculas + L, activado al empezar) la hoja muestra los puntos braille mismos, y NVDA los lleva a la línea braille tal cual, con cualquier tabla de salida. Con la página de 40 × 25, cada línea de la partitura ocupa una línea braille de 40 celdas. Guardar braille sigue guardando el archivo .bra o .brf.</p>
+      <p><b>Línea braille:</b> con Ver › Braille en puntos (Control + Mayúsculas + L, activado al empezar) la hoja muestra los puntos braille mismos, y NVDA los lleva a la línea braille tal cual, con cualquier tabla braille del lector de pantalla. Con la página de 40 × 25, cada línea de la partitura ocupa una línea braille de 40 celdas. Guardar braille sigue guardando el archivo .bra o .brf.</p>
       <p><b>Sin línea braille:</b> con Ver › Decir los puntos al mover el cursor (Control + Mayúsculas + P, desactivado al empezar) la voz dice los puntos de cada celda. Con las flechas izquierda y derecha dice la celda, por ejemplo «1 4 5 6»; con Control y las flechas, la palabra; con las flechas arriba y abajo, toda la línea, celda por celda. Las celdas vacías se dicen «espacio» y las líneas vacías, «línea vacía». También dice los puntos de cada celda que escribes con las seis teclas.</p>
-      <p>La aplicación empieza con la hoja vacía. Recuerda en este navegador la tabla, la página y la visualización, y guarda la última partitura: se vuelve a abrir con Archivo › Recuperar la última partitura.</p>
+      <p>La aplicación empieza con la hoja vacía. Recuerda en este navegador la norma, la página y la visualización, y guarda la última partitura: se vuelve a abrir con Archivo › Recuperar la última partitura.</p>
     </section>
     <section>
       <h3 id="hKeys" tabindex="-1">Atajos de teclado</h3>
@@ -487,7 +489,7 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
     </section>
     <section>
       <h3 id="hAbout" tabindex="-1">Acerca del Transcriptor musical braille</h3>
-      <p>Convierte partituras entre musicografía braille (BRF de la Biblioteca del Congreso, BRA de la ONCE y braille Unicode) y los formatos en tinta MusicXML, MuseScore, LilyPond y MIDI, con la letra de las obras vocales, la batería y los libros de música con texto y ejemplos. Funciona en el navegador, sin instalar nada, y los archivos no salen de la computadora.</p>
+      <p>Convierte partituras entre musicografía braille (.bra en braille español, .brf y braille Unicode) y los formatos en tinta MusicXML, MuseScore, LilyPond y MIDI, con la letra de las obras vocales, la batería y los libros de música con texto y ejemplos. Funciona en el navegador, sin instalar nada, y los archivos no salen de la computadora.</p>
       <p>Sigue las reglas del Nuevo Manual Internacional de Musicografía Braille (1996) y del código BANA de 2015.</p>
       <p><strong>Desarrollado por Soluciones Accesibles.</strong> Software libre bajo la licencia GNU GPL 3.0.</p>
       <p>Sonido de piano: Salamander Grand Piano V2 (Yamaha C5), grabado por Alexander Holm, licencia Creative Commons Atribución 3.0 (CC BY 3.0).</p>
@@ -500,7 +502,7 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
 </div>
 
 <script>
-/* Braille music (BRF norteamericano, BRA español ONCE, Unicode) → MusicXML. Sin dependencias. */
+/* Braille music (.brf, .bra en braille español, Unicode) → MusicXML. Sin dependencias. */
 var B2M = (function () {
   'use strict';
   var NABCC = " A1B'K2L@CIF/MSP\"E3H9O6R^DJG>NTQ,*5<-U8V.%[$+X!&;:4\\0Z7(_?W]#Y)=";
@@ -2352,7 +2354,7 @@ var B2M = (function () {
 
 
 </script>
-<script>/* MusicXML → musicografía braille (BRA de la ONCE, BRF norteamericano o braille Unicode). Sin dependencias. */
+<script>/* MusicXML → musicografía braille (.bra en braille español, .brf o braille Unicode). Sin dependencias. */
 var M2B = (function () {
   'use strict';
 
@@ -3018,7 +3020,7 @@ var M2B = (function () {
         L.add(ind.concat(pn));
       }
       // one system: as many measures as fit in every staff line
-      // número de compás al comienzo del sistema: BANA, signo de número y cifras; Manual Internacional (ONCE), ninguno
+      // número de compás al comienzo del sistema: BANA, signo de número y cifras; Manual Internacional, ninguno
       // (en los .bra de la ONCE las paralelas empiezan directamente con el signo de mano)
       var numCells = opts.norm === 'once' || opts.numbers === false ? [] : numberCells(numbers[mi]).concat([SPACE]);
       var lineStart = {}, chosen = 0, perStaff = {};
@@ -7630,7 +7632,7 @@ var PIANO = (function () {
   function nice(x) { x = (x || '').trim(); return x ? x.charAt(0).toUpperCase() + x.slice(1) : ''; }
   function safeName(t) { return (t || 'partitura').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'partitura'; }
   function errMsg(e) { return e && e.message ? e.message : String(e); }
-  var TABLE_NAME = { es: 'tabla española', ascii: 'tabla norteamericana' };
+  var TABLE_NAME = { es: 'formato .bra (braille español)', ascii: 'formato .brf' };
 
   // ---------------------------------------------------------------- estado de la partitura
   // source: 'braille' (manda el texto de la hoja) o 'score' (manda la partitura en tinta; la hoja es su braille)
@@ -7665,7 +7667,7 @@ var PIANO = (function () {
     return { w: 40, h: 25 };
   }
   function renderOpts() { var p = pageSize(); return { table: prefs.table, width: p.w, height: p.h, lyrics: prefs.lyrics, numbers: prefs.numbers, facsimile: prefs.facsimile, clefs: prefs.clefs, norm: onceNorm() ? 'once' : 'bana', hairpins: prefs.hairpins }; }
-  // norma de transcripción: con la tabla española (.bra) se sigue el Nuevo Manual Internacional de Musicografía Braille (ONCE); con la norteamericana (.brf), BANA 2015
+  // norma de transcripción: con .bra (braille español) se sigue el Nuevo Manual Internacional de Musicografía Braille; con .brf, BANA 2015
   function onceNorm() { return prefs.table === 'es'; }
 
   // ---------------------------------------------------------------- datos de la partitura
@@ -7752,7 +7754,7 @@ var PIANO = (function () {
     setEditor(txt, tbl);
     D.book = !opts.noBook && (tbl === 'es') && BOOK.looksLikeBook(txt, 'es');
     parseBraille(true);
-    if (changed && !opts.quiet) announce('El archivo está en ' + TABLE_NAME[tbl] + '; Guardar braille lo guarda en la misma tabla. Para pasarlo a la otra, use el menú Formato.');
+    if (changed && !opts.quiet) announce('El archivo está en ' + TABLE_NAME[tbl] + '; Guardar braille lo guarda en el mismo formato. Para pasarlo al otro, use el menú Formato.');
     autosave();
   }
 
@@ -7852,7 +7854,7 @@ var PIANO = (function () {
     if (D.source === 'score') {
       var sc = D.score, o = renderOpts(), parts = sc.parts.length, measures = sc.parts.reduce(function (a, q) { return Math.max(a, q.measures.length); }, 0);
       var hasLyr = sc.parts.some(function (q) { return q.measures.some(function (m) { return m.events.some(function (e) { return e.lyric; }); }); });
-      var head = '«' + (metaOf(0).title || D.base) + '»: ' + plural(measures, 'compás', 'compases') + (parts > 1 ? ', ' + plural(parts, 'parte', 'partes') : '') + (hasLyr ? (o.lyrics ? ', con letra' : ', letra omitida') : '') + ', en braille ' + TABLE_NAME[o.table] + ', ' + plural(D.rendered.pages, 'página', 'páginas') + ' de ' + o.width + ' por ' + o.height + '.';
+      var head = '«' + (metaOf(0).title || D.base) + '»: ' + plural(measures, 'compás', 'compases') + (parts > 1 ? ', ' + plural(parts, 'parte', 'partes') : '') + (hasLyr ? (o.lyrics ? ', con letra' : ', letra omitida') : '') + ', en braille, ' + TABLE_NAME[o.table] + ', ' + plural(D.rendered.pages, 'página', 'páginas') + ' de ' + o.width + ' por ' + o.height + '.';
       var c = D.chk, ct = '';
       if (c && !c.error) ct = c.bad || c.piecesMismatch ? ' La comprobación encontró diferencias en ' + plural(c.bad, 'compás', 'compases') + ': ' + c.parts.filter(function (q) { return q.bad.length; }).map(function (q) { return (q.name ? q.name + ', ' : '') + (q.bad.length === 1 ? 'compás ' : 'compases ') + q.bad.slice(0, 12).join(', '); }).join('; ') + '.' : ' Comprobación correcta.';
       var wt = ws.length ? ' ' + plural(ws.length, 'aviso', 'avisos') + ' (F8 para recorrerlos).' : '';
@@ -8374,10 +8376,10 @@ var PIANO = (function () {
     if (D.source === 'braille' || D.dirty) {
       var a = editorAscii(t); prefs.table = t; savePrefs(); setEditor(a, t); autosave(); syncMenus();
       if (D.source === 'braille') { parseBraille(false); }
-      announce('Tabla braille ' + (t === 'es' ? 'española' : 'norteamericana') + '. La hoja se pasó a esa tabla.');
+      announce((t === 'es' ? 'Manual Internacional de Musicografía Braille, formato .bra (braille español)' : 'BANA 2015, formato .brf') + '. La hoja se pasó a ese formato.');
       return;
     }
-    prefs.table = t; reformat(t === 'es' ? 'Tabla española y normas del Manual Internacional de la ONCE, archivos .bra' : 'Tabla norteamericana y código BANA 2015, archivos .brf');
+    prefs.table = t; reformat(t === 'es' ? 'Norma del Manual Internacional de Musicografía Braille, archivos .bra (braille español)' : 'Norma BANA 2015, archivos .brf');
   }
   var CMD = {
     open: openDialog,
@@ -8487,7 +8489,7 @@ var PIANO = (function () {
       var hasBreaks = D.score && D.score.parts.some(function (pt) { return pt.measures.some(function (m) { return m.newSystem || m.newPage; }); });
       reformat(prefs.facsimile ? 'Copia facsimilar: cada sistema de la tinta empieza una sección y se marca el cambio de página impresa' + (D.score && !hasBreaks ? '. Esta partitura no trae los saltos de sistema de la tinta; solo se marca la página 1' : '') : 'Copia facsimilar desactivada: los compases se reparten según el ancho de la línea braille');
     },
-    optNumbers: function () { if (onceNorm()) { announce('Con la tabla española se sigue el Manual Internacional, que no lleva números de compás al comienzo de las líneas. Esta opción es para la norma BANA, con la tabla norteamericana.'); return; } prefs.numbers = !prefs.numbers; reformat(prefs.numbers ? 'Con números de compás' : 'Sin números de compás'); },
+    optNumbers: function () { if (onceNorm()) { announce('El Manual Internacional no lleva números de compás al comienzo de las líneas. Esta opción es para la norma BANA 2015.'); return; } prefs.numbers = !prefs.numbers; reformat(prefs.numbers ? 'Con números de compás' : 'Sin números de compás'); },
     optHairpins: function () { prefs.hairpins = !prefs.hairpins; reformat(prefs.hairpins ? 'Se incluyen los reguladores' : 'Se omiten los reguladores'); },
     intAuto: function () { setIntervals('auto', 'Intervalos según la mano: hacia abajo en la derecha y hacia arriba en la izquierda'); },
     intDown: function () { setIntervals('down', 'Intervalos siempre hacia abajo'); },
@@ -8539,8 +8541,8 @@ var PIANO = (function () {
   function syncMenus() {
     check('tableEs', curTable() === 'es'); check('tableAscii', curTable() === 'ascii');
     check('page4025', prefs.page === '40x25'); check('page3027', prefs.page === '30x27'); check('pageCustom', prefs.page === 'custom');
-    $('pageCustomLbl').textContent = prefs.page === 'custom' ? 'Página personalizada… (' + pageSize().w + ' × ' + pageSize().h + ')' : 'Página personalizada…';
-    check('optLyrics', prefs.lyrics); check('optFacsimile', prefs.facsimile); check('clefsNone', prefs.clefs !== 'start'); check('clefsStart', prefs.clefs === 'start'); check('optNumbers', prefs.numbers && !onceNorm()); $('numLbl').textContent = onceNorm() ? 'Números de compás al empezar cada grupo (con la norma BANA)' : 'Números de compás al empezar cada grupo'; check('optHairpins', prefs.hairpins);
+    $('pageCustomLbl').textContent = prefs.page === 'custom' ? 'Página: personalizada… (' + pageSize().w + ' × ' + pageSize().h + ')' : 'Página: personalizada…';
+    check('optLyrics', prefs.lyrics); check('optFacsimile', prefs.facsimile); check('clefsNone', prefs.clefs !== 'start'); check('clefsStart', prefs.clefs === 'start'); check('optNumbers', prefs.numbers && !onceNorm()); $('numLbl').textContent = onceNorm() ? 'Números de compás al comienzo de cada grupo (solo con BANA 2015)' : 'Números de compás al comienzo de cada grupo'; check('optHairpins', prefs.hairpins);
     check('intAuto', prefs.intervals === 'auto'); check('intDown', prefs.intervals === 'down'); check('intUp', prefs.intervals === 'up');
     check('bookmode', D.book); check('sixkey', prefs.sixkey);
     check('contrast', prefs.contrast); check('dots', prefs.dots); check('sayDots', prefs.sayDots); check('choirAah', prefs.choir !== 'ooh'); check('choirOoh', prefs.choir === 'ooh'); check('soundPiano', usePiano()); $('volLbl').textContent = 'Subir el volumen (' + (prefs.volume || 100) + ' %)'; check('soundSynth', !usePiano()); check('showMeasures', prefs.showMeasures); check('showInk', prefs.showInk); check('showXml', prefs.showXml);
