@@ -60,7 +60,7 @@ textarea, input[type="text"], input[type="number"], select {
 #src { font-family: var(--font-mono); font-size: 1.1rem; min-height: 11rem; resize: vertical; line-height: 1.6; white-space: pre; overflow-x: auto; }
 #xmlout { font-family: var(--font-mono); font-size: .85rem; min-height: 14rem; white-space: pre; }
 .field { display: grid; gap: 6px; min-width: 0; }
-.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: 16px; }
 .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .check { display: flex; gap: 10px; align-items: flex-start; font-weight: 600; }
 .check input { width: 22px; height: 22px; margin-top: 2px; accent-color: var(--accent); flex: none; }
@@ -77,7 +77,7 @@ input[type="file"] { font: inherit; max-width: 100%; }
 input[type="file"]::file-selector-button { font: inherit; font-weight: 600; min-height: 44px; padding: 6px 16px; border-radius: 10px; border: 1.5px solid var(--accent); background: transparent; color: var(--accent); margin-right: 12px; cursor: pointer; }
 .status { border-radius: 10px; padding: 14px 16px; background: var(--accent-soft); font-weight: 600; }
 .status.bad { background: var(--warn-bg); color: var(--warn); }
-.tempo { display: flex; gap: 8px; align-items: center; }
+.tempo { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .tempo input { width: 6.5rem; }
 ol.measures { margin: 0; padding: 0; list-style: none; display: grid; gap: 0; border-top: 1px solid var(--line); }
 ol.measures li { padding: 12px 4px; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 6.5rem 1fr; gap: 12px; }
@@ -93,7 +93,9 @@ summary { cursor: pointer; font-weight: 600; font-size: 1.05rem; min-height: 32p
 .dots { font-family: var(--font-braille); font-size: 1.6rem; line-height: 1.5; white-space: pre; overflow-x: auto; background: var(--bg); border-radius: 10px; padding: 12px; margin-top: 12px; }
 .paper { background: var(--paper); border-radius: 10px; border: 1px solid var(--line); min-height: 120px; overflow-x: auto; margin-top: 12px; color: #131A22; }
 .paper p { padding: 16px; }
-.tablewrap { overflow-x: auto; margin-top: 12px; }
+.tablewrap { overflow-x: auto; margin-top: 12px; max-width: 100%; position: relative; }
+input[type="file"] { max-width: 100%; min-width: 0; }
+.sheet > *, details > * { min-width: 0; }
 table { border-collapse: collapse; font-variant-numeric: tabular-nums; min-width: 520px; }
 th, td { border-bottom: 1px solid var(--line); padding: 8px 12px; text-align: left; }
 td .bc { font-family: var(--font-braille); font-size: 1.5rem; margin-right: 6px; }
@@ -108,6 +110,22 @@ td code, li code { font-family: var(--font-mono); background: var(--bg); padding
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @media (max-width: 520px) { ol.measures li { grid-template-columns: 1fr; gap: 4px; } .sheet { padding: 16px; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+/* Visualización para baja visión: fondo oscuro y letras blancas (negro puro, realces en amarillo) y zoom de 100 a 200 % */
+.wrap { max-width: min(920px, calc((100vw - 32px) / var(--z, 1))); }
+.viewbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.viewbar .lbl { font-weight: 600; margin-right: 4px; }
+.viewbar button { min-height: 40px; padding: 4px 12px; }
+.viewbar button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.viewbar output { font-variant-numeric: tabular-nums; color: var(--muted); min-width: 4.5ch; }
+:root[data-contrast="hc"] {
+  --bg: #000; --surface: #000; --ink: #fff; --muted: #EDEDED; --line: #9A9A9A;
+  --accent: #FFD60A; --accent-ink: #000; --accent-soft: #403500;
+  --warn: #FFD60A; --warn-bg: #000; --ok: #8CF08C; color-scheme: dark;
+}
+:root[data-contrast="hc"] body { background: #000; color: #fff; }
+:root[data-contrast="hc"] .sheet, :root[data-contrast="hc"] textarea, :root[data-contrast="hc"] input, :root[data-contrast="hc"] select, :root[data-contrast="hc"] button { border-color: #D6D6D6; }
+:root[data-contrast="hc"] a { color: #FFD60A; }
+:root[data-contrast="hc"] :focus-visible { outline: 3px solid #FFD60A; outline-offset: 2px; }
 </style>
 
 <div lang="es">
@@ -117,6 +135,16 @@ td code, li code { font-family: var(--font-mono); background: var(--bg); padding
     <div class="cells" aria-hidden="true">⠨⠜⠐⠫⠫⠻⠳</div>
     <h1>Convertidor de partituras braille</h1>
     <p class="lead">Convierte partituras en musicografía braille (BRF de la Biblioteca del Congreso, BRA de la ONCE o braille Unicode) en archivos MusicXML que abren MuseScore, Finale, Sibelius o Dorico, y también al revés: de MusicXML a braille.</p>
+    <div class="viewbar" role="group" aria-labelledby="vb-lbl">
+      <span class="lbl" id="vb-lbl">Visualización:</span>
+      <button type="button" id="vcontrast" aria-pressed="false" aria-keyshortcuts="Control+Shift+C">Fondo oscuro y letras blancas</button>
+      <button type="button" id="vzoomout" aria-keyshortcuts="Control+Minus">Reducir zoom</button>
+      <button type="button" id="vzoomin" aria-keyshortcuts="Control+Plus">Aumentar zoom</button>
+      <button type="button" id="vzoomreset" aria-keyshortcuts="Control+0">Zoom normal</button>
+      <output id="vzoomval" aria-label="Zoom actual">100 %</output>
+    </div>
+    <p class="hint">Atajos: Control + Mayúsculas + C cambia a fondo oscuro con letras blancas; Control + Más y Control + Menos aumentan o reducen el zoom de 10 en 10, hasta 200 %; Control + 0 vuelve al tamaño normal. La aplicación recuerda lo elegido.</p>
+    <div id="vlive" class="sr" role="status" aria-live="polite"></div>
     <nav aria-label="Direcciones de conversión"><ul class="dirnav">
       <li><a href="#h-entrada">Braille a MusicXML</a></li>
       <li><a href="#h-m2b">MusicXML a braille</a></li>
@@ -8075,5 +8103,50 @@ var MIDI = (function () {
 })();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/opensheetmusicdisplay@1.8.4/build/opensheetmusicdisplay.min.js" onload="window.__osmdReady && window.__osmdReady()"></script>
+<script>
+/* Visualización para baja visión, como en la Máquina Braille Virtual: fondo oscuro y letras blancas (Control + Mayúsculas + C)
+   y zoom de 100 a 200 % de 10 en 10 (Control + Más, Control + Menos, Control + 0). Se recuerda en este navegador. */
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var wrap = document.querySelector('.wrap'), root = document.documentElement;
+  function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function store(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  var contrast = load('vis-contrast') === '1', zoom = parseFloat(load('vis-zoom')) || 1;
+  if (!(zoom >= 1 && zoom <= 2)) zoom = 1;
+  function say(t) { var l = $('vlive'); l.textContent = ''; setTimeout(function () { l.textContent = t; }, 30); }
+  function applyContrast() {
+    if (contrast) root.setAttribute('data-contrast', 'hc'); else root.removeAttribute('data-contrast');
+    $('vcontrast').setAttribute('aria-pressed', contrast ? 'true' : 'false');
+  }
+  function applyZoom() {
+    wrap.style.zoom = zoom === 1 ? '' : zoom; root.style.setProperty('--z', zoom);
+    var pct = Math.round(zoom * 100) + ' %';
+    $('vzoomval').textContent = pct;
+    $('vzoomreset').textContent = zoom === 1 ? 'Zoom normal' : 'Zoom normal (ahora ' + pct + ')';
+  }
+  function toggleContrast() { contrast = !contrast; applyContrast(); store('vis-contrast', contrast ? '1' : ''); say(contrast ? 'Fondo oscuro y letras blancas activado' : 'Colores normales'); }
+  function setZoom(dir) {
+    var z = dir === 0 ? 1 : Math.round((zoom + dir * 0.1) * 10) / 10;
+    if (z > 2) { say('Zoom máximo: 200 por ciento'); return; }
+    if (z < 1) { say('Zoom normal: 100 por ciento'); return; }
+    var el = document.activeElement;
+    zoom = z; applyZoom(); store('vis-zoom', String(zoom)); say('Zoom ' + Math.round(zoom * 100) + ' por ciento');
+    if (el && el !== document.body) try { el.scrollIntoView({ block: 'nearest' }); } catch (e) {}
+  }
+  $('vcontrast').addEventListener('click', toggleContrast);
+  $('vzoomin').addEventListener('click', function () { setZoom(1); });
+  $('vzoomout').addEventListener('click', function () { setZoom(-1); });
+  $('vzoomreset').addEventListener('click', function () { setZoom(0); });
+  document.addEventListener('keydown', function (e) {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+    if (e.shiftKey && (e.code === 'KeyC')) { e.preventDefault(); toggleContrast(); return; }
+    if (e.key === '+' || e.key === '=' || e.code === 'NumpadAdd') { e.preventDefault(); setZoom(1); return; }
+    if (e.key === '-' || e.code === 'NumpadSubtract' || e.code === 'Minus') { e.preventDefault(); setZoom(-1); return; }
+    if (e.key === '0' || e.code === 'Numpad0' || e.code === 'Digit0') { e.preventDefault(); setZoom(0); }
+  }, true);
+  applyContrast(); applyZoom();
+})();
+</script>
 
 </body></html>
