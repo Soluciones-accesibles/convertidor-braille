@@ -511,7 +511,7 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
       <li>Acordes en intervalos: hacia abajo en la mano derecha y la clave de sol, hacia arriba en la mano izquierda y la clave de fa, con signo de octava cuando el intervalo pasa de la octava.</li>
       <li>Varias voces en un pentagrama con el signo de acorde de compás completo (puntos 126, 345).</li>
       <li>Ligaduras de unión y de expresión, tresillos y otros grupos irregulares, digitación (en guitarra, la de la mano derecha, p i m a: con el Manual Internacional, en la línea de abajo, cada letra justo debajo de su nota; con BANA, después de la nota), picado, acento, tenuto, calderón, trino, mordentes, grupeto, arpegio, notas de adorno, matices y reguladores.</li>
-      <li>Barras de repetición y doble barra final. Un compás que no cabe en la línea se parte con el guion musical (punto 5).</li>
+      <li>Agrupación de semicorcheas y fusas: cuando llenan un tiempo, la primera nota va en su valor y las demás en forma de corchea (no se agrupa si después viene una corchea). Barras de repetición y doble barra final. Un compás que no cabe en la línea se parte con el guion musical (punto 5).</li>
       <li>Letra en braille integral (sin contracciones), antes de la música de cada grupo de compases.</li>
       <li>Encabezado centrado con el título, el subtítulo, el compositor, el autor de la letra, el arreglo y los derechos o la fuente. Si el archivo no los trae, se completan en Edición › Datos de la partitura y van también a los archivos que se guarden.</li>
       <li>Batería: partitura por instrumentos compás sobre compás, como la de BrailleScore, con la leyenda de instrumentos, puntos guía y abreviaturas; grupos de semicorcheas que llenan un tiempo, repetición de compás, barras de repetición en todas las líneas (cada repetición empieza un sistema nuevo) y doble barra final. Todavía no escribe los números de página.</li>
@@ -2842,12 +2842,37 @@ var M2B = (function () {
   }
 
   // atoms: each one is a list of cells that cannot be split across lines
+  // agrupación de semicorcheas y fusas (Manual Internacional y BANA): cuando las notas de un mismo valor llenan un tiempo
+  // completo, la primera se escribe en su valor y las demás en forma de corchea. Devuelve las notas que van como corchea.
+  function groupedSixteenths(evs, beat) {
+    var out = []; if (!beat) return out;
+    var pos = 0, items = [];
+    evs.forEach(function (e) { if (e.grace) return; items.push({ e: e, at: pos }); pos += e.q || 0; });
+    var i = 0;
+    while (i < items.length) {
+      var a = items[i], start = a.at;
+      if (Math.abs(start / beat - Math.round(start / beat)) > 1e-6) { i++; continue; }
+      var j = i, end = start, ok = true;
+      while (j < items.length && end < start + beat - 1e-6) { end += items[j].e.q || 0; j++; }
+      if (Math.abs(end - (start + beat)) > 1e-6) { i++; continue; }
+      var grp = items.slice(i, j).map(function (x) { return x.e; });
+      var t = grp[0].type;
+      // no se agrupa si lo que sigue es una corchea (nota o silencio): se confundiría con el grupo
+      var nx = items[j] && items[j].e;
+      ok = grp.length >= 3 && (t === '16th' || t === '32nd') && grp.every(function (e) { return e.kind === 'note' && e.type === t && !e.dots && !e.tmod; }) &&
+        !(nx && nx.type === 'eighth');
+      if (ok) out = out.concat(grp.slice(1));
+      i = ok ? j : i + 1;
+    }
+    return out;
+  }
   function staffMeasureAtoms(voices, ctx, opts) {
     // voices: array of event arrays (already completed with rests); ctx: {prev, fifths, down, tieOpen}
     var atoms = [], state = {};
     voices.forEach(function (evs, vi) {
       if (vi > 0) { atoms.push({ cells: [D('126'), D('345')], inaccord: true }); ctx.prev = null; }
       var tupLeft = 0, slurOpen = ctx['slur' + vi] || 0;
+      var eighthForm = groupedSixteenths(evs, ctx.beat);
       evs.forEach(function (ev, ei) {
         var c = [], clefEnd = -1;
         // cambio de clave dentro del sistema (copia facsimilar): la clave va antes de la nota y esta lleva signo de octava
@@ -2907,7 +2932,8 @@ var M2B = (function () {
         if (hasOct) c = c.concat(octCells(main.oct));
         var marks = []; // digitación de la mano derecha (p i m a): la celda de cada nota que la lleva
         if (rhCell(main.pluck)) marks.push({ at: c.length, l: rhCell(main.pluck) });
-        c.push(STEP_DOTS[main.step] | (VAL_ADD[ev.type] != null ? VAL_ADD[ev.type] : VAL_ADD.quarter));
+        var vt = eighthForm.indexOf(ev) >= 0 ? 'eighth' : ev.type; // agrupación: las demás notas del grupo en forma de corchea
+        c.push(STEP_DOTS[main.step] | (VAL_ADD[vt] != null ? VAL_ADD[vt] : VAL_ADD.quarter));
         for (var dd = 0; dd < ev.dots; dd++) c.push(DOT);
         if (main.finger && FINGER[main.finger]) c.push(FINGER[main.finger]);
         // BANA: la mano derecha va en la misma línea, después de la nota (puntos 56, 23 y la letra)
@@ -3165,6 +3191,13 @@ var M2B = (function () {
       // (en los .bra de la ONCE las paralelas empiezan directamente con el signo de mano)
       var numCells = opts.norm === 'once' || opts.numbers === false ? [] : numberCells(numbers[mi]).concat([SPACE]);
       var lineStart = {}, chosen = 0, perStaff = {};
+      // duración del tiempo (en negras) para la agrupación: 1 en x/4 y x/2; 1,5 en compases compuestos de corchea
+      var beatOf = function (j) {
+        var tm = null; for (var k = j; k >= 0 && !tm; k--) tm = part.measures[k].time;
+        if (!tm || !tm.type) return 1;
+        if (tm.type === 8) return tm.beats % 3 === 0 && tm.beats > 3 ? 1.5 : 0;
+        return tm.type <= 4 ? 1 : 0;
+      };
       staffNos.forEach(function (sn) { perStaff[sn] = []; });
       var ctxs = {};
       staffNos.forEach(function (sn) { ctxs[sn] = { prev: null, fifths: m.key, down: down[sn] }; Object.keys(slurCtx[sn]).forEach(function (k) { ctxs[sn][k] = slurCtx[sn][k]; }); });
@@ -3189,6 +3222,7 @@ var M2B = (function () {
         var trial = {}, ok = true, trialCtx = {};
         staffNos.forEach(function (sn) {
           var cx = clone(ctxs[sn]);
+          cx.beat = beatOf(j);
           var vs = measureVoices(mj, sn, homeStaff, target);
           cx.clefMarks = (opts.facsimile || opts.clefs === 'start') && !part.percussion ? (mj.clefChanges || []).filter(function (ch) { return ch.staff === sn && (j > mi || ch.at); })
             .map(function (ch) { return { at: ch.at || 0, cells: clefCells({ sign: ch.sign, line: +ch.line || 0, oct: +ch.oct || 0 }, sn) }; }) : null;
