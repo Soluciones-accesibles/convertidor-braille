@@ -123,6 +123,12 @@ td code, li code { font-family: var(--font-mono); background: var(--bg); padding
   --warn: #FFD60A; --warn-bg: #000; --ok: #8CF08C; color-scheme: dark;
 }
 :root[data-contrast="hc"] body { background: #000; color: #fff; }
+/* vista de lectura: la hoja cambia de color (crema cálido; con fondo oscuro, azul noche) */
+.viewname { font-weight: 400; color: var(--muted); font-size: .85em; }
+:root[data-reading] #brl { background: #FFF3CC; color: #1F1A0E; border-color: #B8892B; }
+:root[data-reading] .viewname { color: #8A5A00; font-weight: 600; }
+:root[data-contrast="hc"][data-reading] #brl { background: #0B2545; color: #fff; border-color: #FFD60A; }
+:root[data-contrast="hc"][data-reading] .viewname { color: #FFD60A; }
 :root[data-contrast="hc"] .sheet, :root[data-contrast="hc"] textarea, :root[data-contrast="hc"] input, :root[data-contrast="hc"] select, :root[data-contrast="hc"] button { border-color: #D6D6D6; }
 :root[data-contrast="hc"] a { color: #FFD60A; }
 :root[data-contrast="hc"] :focus-visible { outline: 3px solid #FFD60A; outline-offset: 2px; }
@@ -256,6 +262,16 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
       </li>
       <li role="none"><button class="mb" role="menuitem" id="mbView" aria-haspopup="menu" aria-expanded="false" aria-controls="mView" aria-keyshortcuts="Alt+V" tabindex="-1"><span><u>V</u>er</span></button>
         <ul class="menu" role="menu" id="mView" aria-label="Ver" hidden>
+          <li role="none"><button role="menuitemradio" tabindex="-1" data-cmd="viewEdit" aria-checked="true"><span class="chk"></span>Vista de edición</button></li>
+          <li role="none"><button role="menuitemradio" tabindex="-1" data-cmd="readMode" aria-checked="false" aria-keyshortcuts="F4" data-need="score"><span class="chk"></span>Vista de lectura (con sonido, sin edición)<span class="sc">F4</span></button></li>
+          <li role="none" class="hassub"><button role="menuitem" tabindex="-1" aria-haspopup="menu" aria-expanded="false" data-sub="subReadVoice"><span class="chk"></span>Vista de lectura: quién dice las notas<span class="sc" aria-hidden="true">▸</span></button>
+            <ul class="menu sub" role="menu" id="subReadVoice" aria-label="Vista de lectura: quién dice las notas" hidden>
+              <li role="none"><button role="menuitemradio" tabindex="-1" data-cmd="readVoiceNvda" aria-checked="false"><span class="chk"></span>NVDA dice las notas y los signos (para leer sin línea braille)</button></li>
+              <li role="none"><button role="menuitemradio" tabindex="-1" data-cmd="readVoiceApp" aria-checked="false"><span class="chk"></span>La voz de la aplicación dice las notas (la línea braille sigue mostrando la hoja)</button></li>
+              <li role="none"><button role="menuitemradio" tabindex="-1" data-cmd="readVoiceNone" aria-checked="false"><span class="chk"></span>Nadie: solo suenan las notas</button></li>
+            </ul>
+          </li>
+          <li role="separator"></li>
           <li role="none"><button role="menuitemcheckbox" tabindex="-1" data-cmd="contrast" aria-checked="false" aria-keyshortcuts="Control+Shift+C"><span class="chk"></span>Fondo oscuro y letras blancas<span class="sc">Ctrl+Mayús+C</span></button></li>
           <li role="none"><button role="menuitem" tabindex="-1" data-cmd="zoomIn" aria-keyshortcuts="Control+Plus"><span class="chk"></span>Aumentar zoom<span class="sc">Ctrl++</span></button></li>
           <li role="none"><button role="menuitem" tabindex="-1" data-cmd="zoomOut" aria-keyshortcuts="Control+Minus"><span class="chk"></span>Reducir zoom<span class="sc">Ctrl+−</span></button></li>
@@ -272,14 +288,6 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
         <ul class="menu" role="menu" id="mPlay" aria-label="Reproducir" hidden>
           <li role="none"><button role="menuitem" tabindex="-1" data-cmd="play" aria-keyshortcuts="Control+Shift+R" data-need="score"><span class="chk"></span><span id="playLbl">Reproducir</span><span class="sc">Ctrl+Mayús+R</span></button></li>
           <li role="none"><button role="menuitem" tabindex="-1" data-cmd="stop" aria-keyshortcuts="Escape"><span class="chk"></span>Detener<span class="sc">Escape</span></button></li>
-          <li role="none"><button role="menuitemcheckbox" tabindex="-1" data-cmd="readMode" aria-checked="false" aria-keyshortcuts="F4" data-need="score"><span class="chk"></span>Lectura con sonido (flechas)<span class="sc">F4</span></button></li>
-          <li role="none" class="hassub"><button role="menuitem" tabindex="-1" aria-haspopup="menu" aria-expanded="false" data-sub="subReadVoice"><span class="chk"></span>Lectura con sonido: quién dice las notas<span class="sc" aria-hidden="true">▸</span></button>
-            <ul class="menu sub" role="menu" id="subReadVoice" aria-label="Lectura con sonido: quién dice las notas" hidden>
-              <li role="none"><button role="menuitemradio" tabindex="-1" data-cmd="readVoiceNvda" aria-checked="false"><span class="chk"></span>NVDA dice las notas y los signos (para leer sin línea braille)</button></li>
-              <li role="none"><button role="menuitemradio" tabindex="-1" data-cmd="readVoiceApp" aria-checked="false"><span class="chk"></span>La voz de la aplicación dice las notas (la línea braille sigue mostrando la hoja)</button></li>
-              <li role="none"><button role="menuitemradio" tabindex="-1" data-cmd="readVoiceNone" aria-checked="false"><span class="chk"></span>Nadie: solo suenan las notas</button></li>
-            </ul>
-          </li>
           <li role="separator"></li>
           <li role="none"><button role="menuitem" tabindex="-1" data-cmd="playFrom"><span class="chk"></span><span id="fromLbl">Desde el compás… (1)</span></button></li>
           <li role="none"><button role="menuitem" tabindex="-1" data-cmd="tempo"><span class="chk"></span><span id="tempoLbl">Tempo… (96)</span></button></li>
@@ -318,9 +326,9 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
   </div>
 
   <section class="sheet" aria-labelledby="h-brl">
-    <h2 id="h-brl">Partitura en braille</h2>
+    <h2 id="h-brl">Partitura en braille <span id="viewName" class="viewname">(vista de edición)</span></h2>
     <textarea id="brl" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="brl-hint"></textarea>
-    <div id="rdBox" class="sr" role="listbox" tabindex="-1" aria-label="Lectura con sonido" hidden></div>
+    <div id="rdBox" class="sr" role="listbox" tabindex="-1" aria-label="Vista de lectura" hidden></div>
     <p class="hint" id="brl-hint">Convierte y exporta partituras braille desde distintos formatos. Control + O abre una partitura; Alt o F10, el menú.</p>
   </section>
 
@@ -410,7 +418,7 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
         <li><b>Formato:</b> primero la norma (Manual Internacional de Musicografía Braille con archivos .bra en braille español, o BANA 2015 con archivos .brf); los submenús Tamaño de página y Qué incluir (la letra, los reguladores, los números de compás y las claves); la copia facsimilar; el submenú Intervalos de los acordes, que indica cómo leer los acordes de un .bra o .brf abierto; y el modo libro, para leer libros braille con texto y ejemplos musicales. Los submenús se abren con flecha derecha o Intro y se cierran con flecha izquierda o Escape.</li>
         <li><b>Claves:</b> la copia facsimilar las lleva siempre, en cada sistema, como la tinta. En las partituras comunes, en Formato › Qué incluir se elige si se escriben al comienzo de cada parte y en cada cambio de clave, según la tabla 2 del Manual Internacional (también las claves en otras líneas y con 8 o 15). En braille no determinan la altura de las notas, pero ayudan a entender la partitura en tinta.</li>
         <li><b>Copia facsimilar:</b> Formato › Copia facsimilar respeta la disposición de la tinta: cada sistema de la partitura impresa empieza una sección en braille, con la clave de cada pentagrama al comienzo (y los cambios de clave donde ocurren), y antes de cada página impresa va una línea de puntos 3 6 con el número de esa página a la derecha. Necesita los saltos de sistema de la tinta: los traen los MusicXML exportados por MuseScore, Finale o Sibelius, y los archivos de MuseScore con saltos de línea o de página. Los MIDI no los traen.</li>
-        <li><b>Leer escuchando:</b> F4 (o Reproducir › Lectura con sonido) deja la hoja en solo lectura: al moverte con las flechas suena la nota o el acorde bajo el cursor y NVDA dice cuál es (por ejemplo, «do negra en cuarta octava»; la octava solo se dice cuando el braille escribe el signo de octava, y los silencios se dicen pero no suenan). Sobre los demás signos no suena nada y NVDA dice su nombre: «signo de cuarta octava», «sostenido», «mano derecha», «intervalo de tercera», «puntillo», «clave de sol»… En Reproducir › Lectura con sonido: quién dice las notas se puede elegir, en cambio, la voz de la aplicación (es la del navegador: la línea braille no recibe mensajes y sigue mostrando la hoja, y sobre los signos no dice nada) o que solo suenen las notas. Con Control + flechas, el compás entero con todas sus partes, al tempo elegido y con el instrumento de cada parte. Escape o F4 vuelven a la vista normal, con el cursor donde quedó la lectura.</li>
+        <li><b>Vista de edición y vista de lectura:</b> la hoja se abre en la vista de edición, donde se revisa y se corrige el braille. F4 (o Ver › Vista de lectura) pasa a la vista de lectura: la hoja cambia de color y no se puede editar nada; al moverte con las flechas suena la nota o el acorde bajo el cursor y NVDA dice cuál es (por ejemplo, «do negra en cuarta octava»; la octava solo se dice cuando el braille escribe el signo de octava, y los silencios se dicen pero no suenan). Sobre los demás signos no suena nada y NVDA dice su nombre: «signo de cuarta octava», «sostenido», «mano derecha», «intervalo de tercera», «puntillo», «clave de sol»… En Ver › Vista de lectura: quién dice las notas se puede elegir, en cambio, la voz de la aplicación (es la del navegador: la línea braille no recibe mensajes y sigue mostrando la hoja, y sobre los signos no dice nada) o que solo suenen las notas. Con Control + flechas, el compás entero con todas sus partes, al tempo elegido y con el instrumento de cada parte. Escape o F4 vuelven a la vista de edición, con el cursor donde quedó la lectura.</li>
         <li><b>Corregir:</b> Control + I lleva el cursor al comienzo del compás que indiques. Con F8 vas al siguiente aviso, también en la hoja. Activa la escritura de seis teclas con Control + Mayúsculas + K, borra el signo equivocado, escribe el correcto y pulsa Intro: la escritura de seis teclas se desactiva y el braille se vuelve a convertir (sin seis teclas, se convierte con Control + Intro). Escape cancela: la hoja vuelve a como estaba en la última conversión: se actualizan la lectura por compases, la reproducción y lo que exportes. Si la partitura vino en tinta, desde ese momento manda el braille corregido.</li>
         <li><b>Escuchar:</b> Control + Mayúsculas + R reproduce, pausa o continúa; Escape detiene. En el menú Reproducir se elige desde qué compás y el tempo.</li>
         <li><b>Guardar:</b> Control + S guarda el braille en el formato de la norma elegida en Formato: .bra (braille español) con el Manual Internacional, o .brf con BANA 2015. En Archivo › Exportar están MusicXML, MuseScore, LilyPond, MIDI y el audio en MP3.</li>
@@ -436,7 +444,7 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
           <tr><td>Control + I</td><td>Ir al compás: pone el cursor al comienzo de ese compás en la hoja braille, para corregirlo</td></tr>
           <tr><td>Control + Mayúsculas + R</td><td>Reproducir, pausar o continuar</td></tr>
           <tr><td>Escape</td><td>Detener la reproducción</td></tr>
-          <tr><td>F4</td><td>Lectura con sonido: al mover el cursor por la hoja con las flechas suena la nota o el acorde; con Control + flechas, el compás completo. La hoja queda de solo lectura. Escape o F4 para salir</td></tr>
+          <tr><td>F4</td><td>Vista de lectura (y de vuelta a la vista de edición): al mover el cursor por la hoja con las flechas suena la nota o el acorde; con Control + flechas, el compás completo. En esta vista no se puede editar. Escape también vuelve a la vista de edición</td></tr>
           <tr><td>Control + Mayúsculas + L</td><td>Braille en puntos para la línea braille, o con los caracteres del archivo</td></tr>
           <tr><td>Control + Mayúsculas + flecha arriba / abajo</td><td>Subir o bajar el volumen de la reproducción (de 10 a 200 %)</td></tr>
           <tr><td>Control + Mayúsculas + flecha derecha / izquierda</td><td>Mientras suena o en pausa: más rápido o más lento, de 5 en 5 negras por minuto (de 30 a 240). Sin reproducir, seleccionan palabras como siempre; el tempo se cambia en Reproducir › Tempo.</td></tr>
@@ -8521,6 +8529,7 @@ var PIANO = (function () {
     if (on && playState !== 'idle') stopPlay();
     var nv = prefs.readVoice === 'nvda';
     readMode = on; readIndex = null;
+    document.documentElement.toggleAttribute('data-reading', !!on); $('viewName').textContent = on ? '(vista de lectura)' : '(vista de edición)';
     if (on) {
       if (prefs.sixkey) { prefs.sixkey = false; down = {}; chord = 0; savePrefs(); syncMenus(); }
       if (D.dirty && D.source) CMD.convert(); // lo escrito y sin convertir también se oye
@@ -8528,7 +8537,7 @@ var PIANO = (function () {
       // la lectura empieza al comienzo de la partitura: el primer compás (o el comienzo de la hoja)
       var p0 = measurePos(1); if (p0 == null) p0 = 0;
       if (usePiano()) { var need = {}, bankOf = bankFor(D.current); D.current.play.forEach(function (ev) { if (!ev.drum) need[bankOf(ev)] = true; }); Object.keys(need).forEach(function (b) { PIANO.load(b).catch(function () {}); }); }
-      var help = 'Lectura con sonido. Las flechas mueven el cursor y suena la nota' + (nv ? ' y se dice su nombre' : prefs.readVoice === 'app' ? '; la voz de la aplicación dice cuál es' : '') + '. Control y flechas, el compás. Escape para salir.';
+      var help = 'Vista de lectura. Las flechas mueven el cursor y suena la nota' + (nv ? ' y se dice su nombre' : prefs.readVoice === 'app' ? '; la voz de la aplicación dice cuál es' : '') + '. Control y flechas, el compás. Escape para salir.';
       if (nv) {
         rdPos = p0; rdBox.hidden = false; markRead(p0);
         sayNvda((quiet ? '' : help + ' ') + readAt(p0, 'note').text);
@@ -8546,7 +8555,7 @@ var PIANO = (function () {
         rdBox.hidden = true; rdBox.removeAttribute('aria-activedescendant'); rdBox.textContent = '';
         try { brl.focus(); brl.setSelectionRange(rdPos, rdPos); scrollCaret(rdPos); } catch (e) {}
       }
-      if (!quiet) announce('Lectura con sonido terminada.');
+      if (!quiet) announce('Vista de edición.');
     }
     syncMenus();
   }
@@ -8889,9 +8898,10 @@ var PIANO = (function () {
     choirOoh: function () { prefs.choir = 'ooh'; PIANO.setVoice('ooh'); savePrefs(); syncMenus(); announce('Las voces cantan «Ooh».'); },
     volUp: function () { setVolume(10); }, volDown: function () { setVolume(-10); }, soundTest: soundTest,
     readMode: function () { setReadMode(!readMode); },
-    readVoiceNvda: function () { setReadVoice('nvda', 'En la lectura con sonido, NVDA dice las notas y los signos.'); },
-    readVoiceApp: function () { setReadVoice('app', 'En la lectura con sonido, la voz de la aplicación dice las notas y la línea braille sigue mostrando la hoja.'); },
-    readVoiceNone: function () { setReadVoice('none', 'En la lectura con sonido solo suenan las notas.'); },
+    viewEdit: function () { if (readMode) setReadMode(false); else { syncMenus(); announce('Ya está en la vista de edición.'); } },
+    readVoiceNvda: function () { setReadVoice('nvda', 'En la vista de lectura, NVDA dice las notas y los signos.'); },
+    readVoiceApp: function () { setReadVoice('app', 'En la vista de lectura, la voz de la aplicación dice las notas y la línea braille sigue mostrando la hoja.'); },
+    readVoiceNone: function () { setReadVoice('none', 'En la vista de lectura solo suenan las notas.'); },
     soundSynth: function () { prefs.sound = 'synth'; savePrefs(); syncMenus(); announce('Sonido: sintetizador.'); },
     stop: function () { if (playState === 'idle') { announce('No se está reproduciendo nada.'); return; } stopPlay(); announce('Reproducción detenida.'); },
     playFrom: function () {
@@ -8920,7 +8930,7 @@ var PIANO = (function () {
     check('tableEs', curTable() === 'es'); check('tableAscii', curTable() === 'ascii');
     check('page4025', prefs.page === '40x25'); check('page3027', prefs.page === '30x27'); check('pageCustom', prefs.page === 'custom');
     $('pageCustomLbl').textContent = prefs.page === 'custom' ? 'Personalizada… (' + pageSize().w + ' × ' + pageSize().h + ')' : 'Personalizada…';
-    check('optLyrics', prefs.lyrics); check('optFacsimile', prefs.facsimile); check('readMode', readMode); check('readVoiceNvda', prefs.readVoice === 'nvda'); check('readVoiceApp', prefs.readVoice === 'app'); check('readVoiceNone', prefs.readVoice === 'none'); check('optClefs', prefs.clefs === 'start'); check('optNumbers', prefs.numbers && !onceNorm()); $('numLbl').textContent = onceNorm() ? 'Los números de compás al comienzo de cada grupo (solo con BANA 2015)' : 'Los números de compás al comienzo de cada grupo'; check('optHairpins', prefs.hairpins);
+    check('optLyrics', prefs.lyrics); check('optFacsimile', prefs.facsimile); check('readMode', readMode); check('viewEdit', !readMode); check('readVoiceNvda', prefs.readVoice === 'nvda'); check('readVoiceApp', prefs.readVoice === 'app'); check('readVoiceNone', prefs.readVoice === 'none'); check('optClefs', prefs.clefs === 'start'); check('optNumbers', prefs.numbers && !onceNorm()); $('numLbl').textContent = onceNorm() ? 'Los números de compás al comienzo de cada grupo (solo con BANA 2015)' : 'Los números de compás al comienzo de cada grupo'; check('optHairpins', prefs.hairpins);
     check('intAuto', prefs.intervals === 'auto'); check('intDown', prefs.intervals === 'down'); check('intUp', prefs.intervals === 'up');
     check('bookmode', D.book); check('sixkey', prefs.sixkey);
     check('contrast', prefs.contrast); check('dots', prefs.dots); check('sayDots', prefs.sayDots); check('choirAah', prefs.choir !== 'ooh'); check('choirOoh', prefs.choir === 'ooh'); check('soundPiano', usePiano()); $('volLbl').textContent = 'Subir el volumen (' + (prefs.volume || 100) + ' %)'; check('soundSynth', !usePiano()); check('showMeasures', prefs.showMeasures); check('showInk', prefs.showInk); check('showXml', prefs.showXml);
