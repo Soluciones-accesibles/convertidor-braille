@@ -123,10 +123,14 @@ td code, li code { font-family: var(--font-mono); background: var(--bg); padding
   --warn: #FFD60A; --warn-bg: #000; --ok: #8CF08C; color-scheme: dark;
 }
 :root[data-contrast="hc"] body { background: #000; color: #fff; }
-/* vista de lectura: la hoja cambia de color (crema cálido; con fondo oscuro, azul noche) */
+/* vista de lectura: la hoja cambia de color (gris medio; con fondo oscuro, azul noche) */
 .viewname { font-weight: 400; color: var(--muted); font-size: .85em; }
-:root[data-reading] #brl { background: #FFF3CC; color: #1F1A0E; border-color: #B8892B; }
-:root[data-reading] .viewname { color: #8A5A00; font-weight: 600; }
+:root[data-reading] #brl { background: #D4D4D4; color: #111; border-color: #6E6E6E; }
+:root[data-reading] .viewname { color: #4A4A4A; font-weight: 600; }
+/* la celda que se está leyendo (para quien mira la pantalla) */
+#brlWrap { position: relative; }
+#rdMark { position: absolute; pointer-events: none; background: rgba(255, 214, 10, .6); outline: 2px solid #8A5A00; border-radius: 3px; }
+:root[data-contrast="hc"] #rdMark { background: rgba(255, 214, 10, .4); outline-color: #FFD60A; }
 :root[data-contrast="hc"][data-reading] #brl { background: #0B2545; color: #fff; border-color: #FFD60A; }
 :root[data-contrast="hc"][data-reading] .viewname { color: #FFD60A; }
 :root[data-contrast="hc"] .sheet, :root[data-contrast="hc"] textarea, :root[data-contrast="hc"] input, :root[data-contrast="hc"] select, :root[data-contrast="hc"] button { border-color: #D6D6D6; }
@@ -279,7 +283,7 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
           <li role="separator"></li>
           <li role="none"><button role="menuitemcheckbox" tabindex="-1" data-cmd="dots" aria-checked="false" aria-keyshortcuts="Control+Shift+L"><span class="chk"></span>Braille en puntos (para la línea braille)<span class="sc">Ctrl+Mayús+L</span></button></li>
           <li role="none"><button role="menuitemcheckbox" tabindex="-1" data-cmd="sayDots" aria-checked="false" aria-keyshortcuts="Control+Shift+P"><span class="chk"></span>Decir los puntos al mover el cursor<span class="sc">Ctrl+Mayús+P</span></button></li>
-          <li role="none"><button role="menuitemcheckbox" tabindex="-1" data-cmd="showMeasures" aria-checked="true"><span class="chk"></span>Lectura por compases</button></li>
+          <li role="none"><button role="menuitemcheckbox" tabindex="-1" data-cmd="showMeasures" aria-checked="true"><span class="chk"></span>Lista de compases</button></li>
           <li role="none"><button role="menuitemcheckbox" tabindex="-1" data-cmd="showInk" aria-checked="false"><span class="chk"></span>Vista en tinta (para personas videntes)</button></li>
           <li role="none"><button role="menuitemcheckbox" tabindex="-1" data-cmd="showXml" aria-checked="false"><span class="chk"></span>Código MusicXML</button></li>
         </ul>
@@ -327,7 +331,7 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
 
   <section class="sheet" aria-labelledby="h-brl">
     <h2 id="h-brl">Partitura en braille <span id="viewName" class="viewname">(vista de edición)</span></h2>
-    <textarea id="brl" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="brl-hint"></textarea>
+    <div id="brlWrap"><textarea id="brl" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="brl-hint"></textarea><div id="rdMark" aria-hidden="true" hidden></div></div>
     <div id="rdBox" class="sr" role="listbox" tabindex="-1" aria-label="Vista de lectura" hidden></div>
     <p class="hint" id="brl-hint">Convierte y exporta partituras braille desde distintos formatos. Control + O abre una partitura; Alt o F10, el menú.</p>
   </section>
@@ -338,7 +342,7 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
   </section>
 
   <section class="sheet" id="measbox" aria-labelledby="h-lectura" hidden>
-    <h2 id="h-lectura">Lectura por compases</h2>
+    <h2 id="h-lectura">Lista de compases</h2>
     <ol class="measures" id="measures" aria-labelledby="h-lectura"></ol>
   </section>
 
@@ -413,7 +417,7 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
       <p>El transcriptor trabaja con una sola partitura a la vez, que se ve en braille en la hoja y se puede guardar en cualquier formato.</p>
       <ol>
         <li><b>Abrir:</b> Archivo › Abrir (Control + O) abre cualquier partitura: braille (.brf, .bra o .txt), MusicXML (.musicxml, .xml, .mxl), MuseScore (.mscz, .mscx), LilyPond (.ly) o MIDI (.mid). El tipo se reconoce solo. Una partitura en tinta se pasa a braille con la tabla y la página elegidas en Formato; un archivo braille se abre con su propia tabla.</li>
-        <li><b>Revisar:</b> la línea de estado dice cuántos compases tiene y si hay avisos. La lectura por compases cuenta las notas de cada compás. F8 lleva al aviso siguiente y Mayúsculas + F8 al anterior; si el aviso tiene un lugar en el braille, el cursor queda ahí.</li>
+        <li><b>Revisar:</b> la línea de estado dice cuántos compases tiene y si hay avisos. La lista de compases cuenta las notas de cada compás. F8 lleva al aviso siguiente y Mayúsculas + F8 al anterior; si el aviso tiene un lugar en el braille, el cursor queda ahí.</li>
         <li><b>Completar los datos:</b> Edición › Datos de la partitura (Control + Mayúsculas + D) pone el título, el compositor y otros datos que falten en el archivo.</li>
         <li><b>Formato:</b> primero la norma (Manual Internacional de Musicografía Braille con archivos .bra en braille español, o BANA 2015 con archivos .brf); los submenús Tamaño de página y Qué incluir (la letra, los reguladores, los números de compás y las claves); la copia facsimilar; el submenú Intervalos de los acordes, que indica cómo leer los acordes de un .bra o .brf abierto; y el modo libro, para leer libros braille con texto y ejemplos musicales. Los submenús se abren con flecha derecha o Intro y se cierran con flecha izquierda o Escape.</li>
         <li><b>Claves:</b> la copia facsimilar las lleva siempre, en cada sistema, como la tinta. En las partituras comunes, en Formato › Qué incluir se elige si se escriben al comienzo de cada parte y en cada cambio de clave, según la tabla 2 del Manual Internacional (también las claves en otras líneas y con 8 o 15). En braille no determinan la altura de las notas, pero ayudan a entender la partitura en tinta.</li>
@@ -8475,6 +8479,7 @@ var PIANO = (function () {
   }
   function nvdaRead() { return readMode && prefs.readVoice === 'nvda'; }
   function readAtCaret(kind, pos) {
+    if (pos == null) showMark(brl.selectionStart);
     var r = readAt(pos == null ? brl.selectionStart : pos, kind);
     if (r.evs.length) previewEvents(r.evs, r.measure); else stopPreview();
     if (nvdaRead()) sayNvda(r.text);
@@ -8482,9 +8487,28 @@ var PIANO = (function () {
     else { try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {} }
   }
   function markRead(pos) { // la hoja muestra dónde va la lectura
-    try { brl.setSelectionRange(pos, Math.min(brl.value.length, pos + 1)); } catch (e) {}
-    scrollCaret(pos);
+    try { brl.setSelectionRange(pos, pos); } catch (e) {}
+    scrollCaret(pos); showMark(pos);
   }
+  // resaltado de la celda en lectura: se mide con una copia invisible de la hoja (mismo tipo de letra y márgenes)
+  var rdMark = $('rdMark'), markMirror = null, markAt = null;
+  function showMark(pos) {
+    markAt = pos;
+    if (!readMode) { rdMark.hidden = true; return; }
+    var cs = getComputedStyle(brl);
+    if (!markMirror) { markMirror = document.createElement('div'); markMirror.setAttribute('aria-hidden', 'true'); document.body.appendChild(markMirror); }
+    ['fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing', 'paddingTop', 'paddingLeft', 'paddingRight', 'paddingBottom', 'borderTopWidth', 'borderLeftWidth', 'borderRightWidth', 'borderBottomWidth', 'boxSizing', 'tabSize'].forEach(function (k) { markMirror.style[k] = cs[k]; });
+    var ms = markMirror.style; ms.position = 'absolute'; ms.visibility = 'hidden'; ms.left = '-9999px'; ms.top = '0'; ms.whiteSpace = 'pre'; ms.borderStyle = 'solid'; ms.width = brl.offsetWidth + 'px';
+    var v = brl.value, ch = v.charAt(pos);
+    markMirror.textContent = v.slice(0, pos);
+    var sp = document.createElement('span'); sp.textContent = !ch || ch === '\n' ? ' ' : ch; markMirror.appendChild(sp);
+    var x = sp.offsetLeft - brl.scrollLeft, y = sp.offsetTop - brl.scrollTop, w = Math.max(6, sp.offsetWidth), h = sp.offsetHeight;
+    var bl = parseFloat(cs.borderLeftWidth) || 0, bt = parseFloat(cs.borderTopWidth) || 0;
+    var inside = y >= bt && y + h <= brl.clientHeight + bt && x >= bl && x + w <= brl.clientWidth + bl;
+    rdMark.hidden = !inside; if (!inside) return;
+    var r = rdMark.style; r.left = (brl.offsetLeft + x) + 'px'; r.top = (brl.offsetTop + y) + 'px'; r.width = w + 'px'; r.height = h + 'px';
+  }
+  brl.addEventListener('scroll', function () { if (readMode && markAt != null) showMark(markAt); });
   function wordNext(v, p) { while (p < v.length && !/\s/.test(v[p])) p++; while (p < v.length && /\s/.test(v[p])) p++; return p; }
   function wordPrev(v, p) { while (p > 0 && /\s/.test(v[p - 1])) p--; while (p > 0 && !/\s/.test(v[p - 1])) p--; return p; }
   function lineMove(v, p, n) { // n líneas abajo (o arriba), en la misma columna si se puede
@@ -8546,11 +8570,11 @@ var PIANO = (function () {
         // Escape devuelve NVDA al modo exploración y ahí las flechas no llegan a la hoja; quitar el foco y volver a darlo
         // hace que NVDA reciba un foco nuevo en el área de texto y pase solo al modo foco
         focusEditor(); try { brl.blur(); } catch (e) {}
-        setTimeout(function () { try { brl.focus(); brl.setSelectionRange(p0, p0); scrollCaret(p0); } catch (e) {} }, 60);
+        setTimeout(function () { try { brl.focus(); brl.setSelectionRange(p0, p0); scrollCaret(p0); showMark(p0); } catch (e) {} }, 60);
         if (!quiet) announce(help);
       }
     } else {
-      brl.readOnly = false; stopPreview(); try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
+      brl.readOnly = false; rdMark.hidden = true; markAt = null; stopPreview(); try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
       if (!rdBox.hidden) {
         rdBox.hidden = true; rdBox.removeAttribute('aria-activedescendant'); rdBox.textContent = '';
         try { brl.focus(); brl.setSelectionRange(rdPos, rdPos); scrollCaret(rdPos); } catch (e) {}
@@ -8888,7 +8912,7 @@ var PIANO = (function () {
       announce(prefs.dots ? 'El braille se muestra en puntos Unicode: la línea braille muestra los puntos exactos con cualquier tabla del lector de pantalla.' : 'El braille se muestra con los caracteres de la ' + TABLE_NAME[D.textTable] + '.');
     },
     sayDots: function () { prefs.sayDots = !prefs.sayDots; savePrefs(); syncMenus(); announce(prefs.sayDots ? 'Se dicen los puntos al mover el cursor.' : 'Ya no se dicen los puntos.'); },
-    showMeasures: function () { toggle('showMeasures', 'Se muestra la lectura por compases.', 'Se ocultó la lectura por compases.'); $('measbox').hidden = !prefs.showMeasures || !D.current; },
+    showMeasures: function () { toggle('showMeasures', 'Se muestra la lista de compases.', 'Se ocultó la lista de compases.'); $('measbox').hidden = !prefs.showMeasures || !D.current; },
     showInk: function () { toggle('showInk', 'Se muestra la vista en tinta, para personas videntes.', 'Se ocultó la vista en tinta.'); renderInk(); },
     showXml: function () { toggle('showXml', 'Se muestra el código MusicXML.', 'Se ocultó el código MusicXML.'); renderXml(); },
     play: function () { if (!need('score')) return; togglePlay(); },
