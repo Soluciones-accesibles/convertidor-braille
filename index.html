@@ -511,7 +511,7 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
       <li>Acordes en intervalos: hacia abajo en la mano derecha y la clave de sol, hacia arriba en la mano izquierda y la clave de fa, con signo de octava cuando el intervalo pasa de la octava.</li>
       <li>Varias voces en un pentagrama con el signo de acorde de compás completo (puntos 126, 345).</li>
       <li>Ligaduras de unión y de expresión, tresillos y otros grupos irregulares, digitación (en guitarra, la de la mano derecha, p i m a, en la línea de abajo, cada letra justo debajo de su nota o intervalo, con los dos códigos), picado, acento, tenuto, calderón, trino, mordentes, grupeto, arpegio, notas de adorno, matices y reguladores.</li>
-      <li>Agrupación de semicorcheas y fusas: cuando llenan un tiempo, la primera nota va en su valor y las demás en forma de corchea (no se agrupa si después viene una corchea). Barras de repetición y doble barra final. Un compás que no cabe en la línea se parte con el guion musical (punto 5).</li>
+      <li>Con BANA, la música de un solo pentagrama va en segmentos (BANA 24.1.1): el número de compás al comienzo del segmento y las demás líneas desde la celda 3; un segmento nuevo cada tres líneas, después de una línea con digitación de mano derecha y en las barras de repetición o dobles. Agrupación de semicorcheas y fusas: cuando llenan un tiempo, la primera nota va en su valor y las demás en forma de corchea (no se agrupa si después viene una corchea). Barras de repetición y doble barra final. Un compás que no cabe en la línea se parte con el guion musical (punto 5).</li>
       <li>Letra en braille integral (sin contracciones), antes de la música de cada grupo de compases.</li>
       <li>Encabezado centrado con el título, el subtítulo, el compositor, el autor de la letra, el arreglo y los derechos o la fuente. Si el archivo no los trae, se completan en Edición › Datos de la partitura y van también a los archivos que se guarden.</li>
       <li>Batería: partitura por instrumentos compás sobre compás, como la de BrailleScore, con la leyenda de instrumentos, puntos guía y abreviaturas; grupos de semicorcheas que llenan un tiempo, repetición de compás, barras de repetición en todas las líneas (cada repetición empieza un sistema nuevo) y doble barra final. Todavía no escribe los números de página.</li>
@@ -3161,10 +3161,15 @@ var M2B = (function () {
     // staff contexts keep the last written note for octave marks
     var mi = 0, n = part.measures.length;
     var slurCtx = {}; staffNos.forEach(function (sn) { slurCtx[sn] = {}; });
+    // BANA 24.1.1, formato de una línea: la música va en segmentos de unas tres líneas; el número de compás va solo al
+    // comienzo del segmento y las demás líneas empiezan en la celda 3
+    var singleLine = opts.norm !== 'once' && staffNos.length === 1 && !hasLyrics && !opts.facsimile && opts.numbers !== false && !part.percussion;
+    var segLines = 0;
     while (mi < n) {
       var m = part.measures[mi];
       // key or time change: a new signature line
       if (mi > 0 && (m.keyChange !== null || m.timeChange)) {
+        segLines = 0;
         var prevKey = part.measures[mi - 1].key;
         var cs = [];
         if (m.keyChange !== null && m.keyChange !== prevKey) {
@@ -3189,6 +3194,8 @@ var M2B = (function () {
       // número de compás al comienzo del sistema: BANA, signo de número y cifras; Manual Internacional, ninguno
       // (en los .bra de la ONCE las paralelas empiezan directamente con el signo de mano)
       var numCells = opts.norm === 'once' || opts.numbers === false ? [] : numberCells(numbers[mi]).concat([SPACE]);
+      if (singleLine && (m.barLeft === 'repeat' || mi === 0)) segLines = 0;
+      if (singleLine && segLines > 0) numCells = spaces(2);
       var lineStart = {}, chosen = 0, perStaff = {};
       // duración del tiempo (en negras) para la agrupación: 1 en x/4 y x/2; 1,5 en compases compuestos de corchea
       var beatOf = function (j) {
@@ -3265,8 +3272,16 @@ var M2B = (function () {
           if (cc.length && first && (first & 7)) cc.push(DOT); // regla 2-4: punto 3 si lo que sigue tiene los puntos 1, 2 o 3
           prefix = prefix.concat(cc);
         }
-        var rows = layoutMeasures(perStaff[sn], prefix, W, numCells.length + (two ? 2 : 0), staffContinuation(perStaff[sn], ctxs[sn]));
-        rows.forEach(function (r, ri) { group.push(r); var fr = fingerRow(rows.marks[ri]); if (fr) group.push(fr); });
+        var rows = layoutMeasures(perStaff[sn], prefix, W, singleLine ? 2 : numCells.length + (two ? 2 : 0), staffContinuation(perStaff[sn], ctxs[sn]));
+        var fingered = false;
+        rows.forEach(function (r, ri) { group.push(r); var fr = fingerRow(rows.marks[ri]); if (fr) { group.push(fr); fingered = true; } });
+        if (singleLine) {
+          // el segmento termina a las tres líneas, después de una línea con digitación de mano derecha (BANA 26.7) y en las
+          // barras de repetición o dobles
+          var lastM = part.measures[mi + Math.max(1, chosen) - 1] || {};
+          segLines += rows.length;
+          if (segLines >= 3 || fingered || /repeat|double|final/.test(lastM.barRight || '')) segLines = 0;
+        }
       });
       group.forEach(function (row, k) { L.lines.push({ cells: row, keep: k === 0 ? Math.min(group.length, L.h) : 1 }); });
       mi += Math.max(1, chosen);
