@@ -338,7 +338,7 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
   <section class="sheet" aria-labelledby="h-brl">
     <h2 id="h-brl">Partitura en braille <span id="viewName" class="viewname">(vista de edición)</span></h2>
     <div id="brlWrap"><textarea id="brl" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="brl-hint"></textarea><div id="rdMark" aria-hidden="true" hidden></div></div>
-    <div id="rdBox" class="sr" role="listbox" tabindex="-1" aria-label="Vista de lectura" aria-brailleroledescription="⠀" hidden></div>
+    <div id="rdBox" class="sr" role="slider" tabindex="-1" aria-roledescription="vista de lectura" aria-valuemin="0" aria-valuemax="999999" aria-valuenow="0" aria-valuetext="" hidden></div>
     <p class="hint" id="brl-hint">Convierte y exporta partituras braille desde distintos formatos. Control + O abre una partitura; Alt o F10, el menú.</p>
   </section>
 
@@ -8710,28 +8710,27 @@ var PIANO = (function () {
     res.text = tok && tok.name || (cells[c.col] > 0 ? dotsWords(cells[c.col]) : 'espacio');
     return res;
   }
-  // NVDA dice el nombre de lo que hay bajo el cursor: el cuadro de lectura es una lista con una sola opción que
-  // se cambia en cada movimiento (aria-activedescendant), así NVDA lo dice al instante y corta lo anterior
+  // La vista de lectura con NVDA: el foco está en un control deslizante. Al moverse cambia su valor (aria-valuetext) y
+  // NVDA dice solo el valor: «do negra», «signo de quinta octava». La línea braille muestra el control: su descripción
+  // de función (aria-roledescription), que es la línea de la hoja en puntos con el cursor (puntos 7 y 8) en la celda
+  // que se lee, completada con celdas en blanco hasta el ancho de la línea braille para que el nombre dicho quede fuera
   var rdBox = $('rdBox'), rdPos = 0, rdN = 0;
-  // la línea braille muestra la línea de la hoja, como en la vista de edición, con el cursor (puntos 7 y 8) en la celda
-  // que se lee; NVDA la toma de aria-braillelabel y dice el texto de la opción
   function brailleLine(pos) {
     var L = lineAt(pos), tbl = D.textTable || prefs.table, u = '';
     try { u = B2M.toUnicode(L.text, tbl); } catch (e) { u = L.text; }
     u = u.replace(/[ \t]/g, '⠀');
-    if (u.length !== L.text.length) return '';
+    if (u.length !== L.text.length) u = L.text.replace(/[^\u2800-\u28ff]/g, '⠀');
     var a = u.split('');
     if (L.col < a.length) { var cp = a[L.col].charCodeAt(0); if (cp >= 0x2800 && cp <= 0x28ff) a[L.col] = String.fromCharCode(cp | 0xC0); }
-    else a.push('⣀');
+    else { while (a.length < L.col) a.push('⠀'); a.push('⣀'); }
+    while (a.length < Math.max(40, pageSize().w)) a.push('⠀');
     return a.join('');
   }
   function sayNvda(text, pos) {
-    var o = document.createElement('div'); o.setAttribute('role', 'option'); o.setAttribute('aria-selected', 'true');
-    o.id = 'rdOpt' + (++rdN % 2); o.textContent = text || ' ';
-    var bl = pos != null ? brailleLine(pos) : '';
-    if (bl) { o.setAttribute('aria-braillelabel', bl); o.setAttribute('aria-brailleroledescription', '⠀'); }
-    var old = rdBox.firstChild; if (old) rdBox.removeChild(old);
-    rdBox.appendChild(o); rdBox.setAttribute('aria-activedescendant', o.id);
+    if (pos != null) rdBox.setAttribute('aria-roledescription', brailleLine(pos));
+    rdN++;
+    rdBox.setAttribute('aria-valuenow', String(rdN));
+    rdBox.setAttribute('aria-valuetext', (text || ' ') + (rdN % 2 ? '' : ' ')); // el espacio cambia el valor aunque se repita el nombre
   }
   function nvdaRead() { return readMode && prefs.readVoice === 'nvda'; }
   function readAtCaret(kind, pos) {
@@ -8820,8 +8819,11 @@ var PIANO = (function () {
       var help = 'Vista de lectura. Las flechas mueven el cursor y suena la nota' + (nv ? ' y se dice su nombre' : prefs.readVoice === 'app' ? '; la voz de la aplicación dice cuál es' : '') + '. Control y flechas, el compás. Escape para salir.';
       if (nv) {
         rdPos = p0; rdBox.hidden = false; markRead(p0);
-        sayNvda((quiet ? '' : help + ' ') + readAt(p0, 'line').text, p0);
-        setTimeout(function () { try { rdBox.focus(); } catch (e) {} }, 40);
+        // al recibir el foco NVDA dice la descripción y el valor: la descripción es «vista de lectura» y, ya con el foco,
+        // pasa a ser la línea de la hoja para la línea braille
+        rdBox.setAttribute('aria-roledescription', 'vista de lectura');
+        rdBox.setAttribute('aria-valuetext', (quiet ? '' : help + ' ') + readAt(p0, 'line').text);
+        setTimeout(function () { try { rdBox.focus(); } catch (e) {} setTimeout(function () { if (nvdaRead()) rdBox.setAttribute('aria-roledescription', brailleLine(rdPos)); }, 400); }, 40);
       } else {
         // Escape devuelve NVDA al modo exploración y ahí las flechas no llegan a la hoja; quitar el foco y volver a darlo
         // hace que NVDA reciba un foco nuevo en el área de texto y pase solo al modo foco
@@ -8832,7 +8834,7 @@ var PIANO = (function () {
     } else {
       brl.readOnly = false; rdMark.hidden = true; markAt = null; stopPreview(); try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
       if (!rdBox.hidden) {
-        rdBox.hidden = true; rdBox.removeAttribute('aria-activedescendant'); rdBox.textContent = '';
+        rdBox.hidden = true; rdBox.setAttribute('aria-valuetext', ''); rdBox.setAttribute('aria-roledescription', 'vista de lectura');
         try { brl.focus(); brl.setSelectionRange(rdPos, rdPos); scrollCaret(rdPos); } catch (e) {}
       }
       if (!quiet) announce('Vista de edición.');
