@@ -500,7 +500,7 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
       <li>Letra de las obras vocales: se divide en sílabas según el idioma (español, inglés, alemán, latín o italiano) y se coloca bajo las notas; las notas ligadas alargan la sílaba. En inglés se lee también el braille contraído.</li>
       <li>Signos de mano derecha e izquierda y de canto, números de compás al inicio de línea o en el margen, formato compás sobre compás, guion musical al final de línea. En canciones, el canto y el piano salen como dos partes.</li>
       <li>Matices (<code>&gt;P</code>, <code>&gt;MF</code>, <code>&gt;CRESC</code>) y reguladores, doble barra final, barras de repetición y repetición de compás.</li>
-      <li>Guitarra: con el Manual Internacional, la digitación de la mano derecha (p, i, m, a) en la línea de abajo de la música, cada letra bajo su nota. Con el código BANA: cuerdas, digitación de mano izquierda (con cuerda al aire) y derecha (p, i, m, a), posiciones y cejillas, plicas de otra voz (por ejemplo, el bajo de un trémolo), números de compás en el margen, repetición de compases por número, notas de adorno y articulaciones.</li>
+      <li>Guitarra: con el Manual Internacional, la digitación de la mano derecha (p, i, m, a) en la línea de abajo de la música, cada letra bajo su nota; los números de cuerda (puntos 146 y la cifra) delante de la nota. Con el código BANA: cuerdas, digitación de mano izquierda (con cuerda al aire) y derecha (p, i, m, a), posiciones y cejillas, plicas de otra voz (por ejemplo, el bajo de un trémolo), números de compás en el margen, repetición de compases por número, notas de adorno y articulaciones.</li>
       <li>Las figuras ambiguas (por ejemplo, redonda o semicorchea) se deciden según la indicación de compás. También se respetan los signos de valores grandes y pequeños.</li>
       <li>Batería en partitura por instrumentos, compás sobre compás (como la exporta BrailleScore): leyenda con el nombre de cada instrumento, puntos guía y abreviatura (por ejemplo <code>&gt;BD'</code>), una línea por instrumento, grupos de semicorcheas, repetición de compás, silencios de compás, barras de repetición (<code>&lt;7</code> y <code>&lt;2</code>, aunque falten en alguna línea) y números de compás y de página. Reconoce unos 47 instrumentos por su nombre en inglés o en español; si no reconoce uno, lo toma por su lugar en el pentagrama y avisa.</li>
       <li>Errores típicos de las exportaciones de BrailleScore: un golpe escrito dos veces seguidas (el mismo golpe en un acorde o en otra voz del original) se quita, y tres notas iguales que no caben en el tiempo se leen como tresillo sin su signo. En los dos casos se avisa.</li>
@@ -811,6 +811,11 @@ var B2M = (function () {
       rawLines.forEach(function (r) { if (/^ {0,2}[A-Ja-j]{1,3} {1,2}\S/.test(r)) marginLike++; if (/^\S/.test(r) && !/,[A-Za-z]/.test(r)) musicLike++; });
       marginNums = marginLike >= 12 && marginLike >= musicLike * 0.4;
       guitar = (strings >= 20 || /GUITAR|CEJ(?:A|ILLA)|>\/''|>#''|>-''/i.test(text)) && !/[{_]\|/.test(text);
+    } else if (mode === 'es') {
+      // Manual Internacional: números de cuerda (146 y una cifra que no es nota) o una línea de digitación p i m a
+      var cs = cellsOf(text.replace(/\n/g, ' '), mode).map(function (c) { return c.d; }), nStr = 0;
+      for (var q = 0; q + 1 < cs.length; q++) if (cs[q] === 41 && STRING_NUM.hasOwnProperty(cs[q + 1])) nStr++;
+      guitar = nStr >= 2 || /guitarra/i.test(text) || rawLines.some(function (r, k) { return k > 0 && /^\s*[pimacx]+(?:\s+[pimacx]+)+\s*$/i.test(r); });
     }
     opts = Object.assign({}, opts, { guitar: opts.guitar != null ? opts.guitar : guitar, marginNums: marginNums });
     var SIG_TOKEN = /^(?:#[A-Ja-j]+[%<]|[%<*]+)?(?:#[A-Ja-j]+[1-90]+|[._]C)$|^(?:#[A-Ja-j]+[%<]|[%<]+)$/;
@@ -865,7 +870,7 @@ var B2M = (function () {
       var o0 = null;
       if (skipLine[k] || legendLine[k]) { lines.push({ no: k + 1, raw: r, cells: [], kind: 'skip' }); return; }
       // digitación de la mano derecha (p i m a) en la línea de abajo, cada letra debajo de su nota (Manual Internacional 8-10)
-      if (mode !== 'unicode' && /^\s*[pimacx]{1,2}(?:\s+[pimacx]{1,2})*$/i.test(r) && k > 0) {
+      if (mode !== 'unicode' && /^\s*[pimacx]+(?:\s+[pimacx]+)*$/i.test(r) && k > 0) {
         var lastMus = lines.length && lines[lines.length - 1];
         var up = (rawLines[k - 1] || '').replace(/\s+$/, '');
         var aligned = lastMus && lastMus.kind === 'music' && lastMus.no === k && r.split('').every(function (ch, ci) { return /\s/.test(ch) || (up.charAt(ci) && !/\s/.test(up.charAt(ci))); });
@@ -2686,7 +2691,7 @@ var M2B = (function () {
             kids(nt, 'technical').forEach(function (te2) {
               kids(te2, 'fingering').forEach(function (fg) { if (pitch) pitch.finger = fg.text.trim(); });
               kids(te2, 'pluck').forEach(function (fg) { if (pitch) pitch.pluck = fg.text.trim(); });
-              kids(te2, 'string').forEach(function (fg) { if (pitch) pitch.string = fg.text.trim(); });
+              if (!kid(te2, 'fret')) kids(te2, 'string').forEach(function (fg) { if (pitch) pitch.string = fg.text.trim(); }); // con traste es tablatura, no un número de cuerda
             });
             if (kid(nt, 'arpeggiate')) ev.arpeggio = true;
           });
@@ -2743,6 +2748,7 @@ var M2B = (function () {
   var FINGER = { 1: D('1'), 2: D('12'), 3: D('123'), 4: D('2'), 5: D('13') };
   // mano derecha de la guitarra: p, i, m, a, c (otras letras simples), x (meñique, ch en tinta)
   var RH_CELL = { p: D('1234'), i: D('24'), m: D('134'), a: D('1'), c: D('14'), x: D('1346'), ch: D('1346'), e: D('15') };
+  var STRING_CELL = { 1: D('1'), 2: D('12'), 3: D('123'), 4: D('2'), 5: D('13'), 6: D('23'), 7: D('3') };
   function rhCell(t) { return t ? RH_CELL[String(t).trim().toLowerCase()] || 0 : 0; }
   function numberCells(n) { return [NUMSIGN].concat(String(n).split('').map(function (c) { return UPPER[+c]; })); }
 
@@ -2865,6 +2871,8 @@ var M2B = (function () {
         var ps = ev.pitches.slice().sort(function (a, b) { return diat(a) - diat(b) || a.alter - b.alter; });
         if (ctx.down) ps.reverse();
         var main = ps[0];
+        // número de cuerda (en tinta, en un círculo): puntos 146 y la cifra, delante de la nota (Manual Internacional, Tabla 17 A)
+        if (STRING_CELL[main.string]) c.push(D('146'), STRING_CELL[main.string]);
         var acc = accFor(main, state, ctx.fifths);
         if (acc) { if (main.accParen) c.push(D('6'), D('3')); c = c.concat(ACC[acc]); }
         var octAt = c.length, hasOct = octaveNeeded(ctx.prev, main);
@@ -5907,12 +5915,24 @@ var MSCZ = (function () {
       var curTime = { n: 4, d: 4, sym: null };
       var clefOct = { cur: sp.part.defClef[String(sp.n)] || 'G' };
       var pendingSlurs = [], pendingWedges = [], voltas = [];
+      var legacyAbs = 0; // MuseScore 1.x y 2.x: tiempo absoluto del comienzo del compás
       kids(stEl, 'Measure').forEach(function (mEl, mi) {
         var M = { eid: txt(mEl, 'eid'), len: null, voices: [[], [], [], []], key: null, mode: null, time: null, clefs: [], startRepeat: !!kid(mEl, 'startRepeat'), endRepeat: !!kid(mEl, 'endRepeat'), bar: null, dirs: [], tempos: [], irregular: !!kid(mEl, 'irregular') };
         kids(mEl, 'LayoutBreak').forEach(function (lb) { var st = txt(lb, 'subtype'); if (st === 'line' || st === 'page') M.brk = st; });
         var lenAttr = mEl.attrs.len ? Math.round(parseFrac(mEl.attrs.len) * W) : null;
         var vEls = kids(mEl, 'voice');
-        if (!vEls.length && (kid(mEl, 'Chord') || kid(mEl, 'Rest'))) vEls = [mEl]; // MuseScore 1.x
+        if (!vEls.length && (kid(mEl, 'Chord') || kid(mEl, 'Rest'))) {
+          // MuseScore 1.x y 2.x: todo va en el compás; cada elemento dice su voz con <track> (pentagrama × 4 + voz) y
+          // <tick> marca la posición absoluta cuando se pasa a otra voz
+          var lv = [0, 1, 2, 3].map(function () { return { name: 'voice', attrs: {}, children: [], text: '' }; }), curV = 0, pendAt = null;
+          kids(mEl).forEach(function (el) {
+            if (el.name === 'tick') { pendAt = parseInt(el.text, 10) - legacyAbs; return; }
+            var tk = kid(el, 'track'); if (tk) curV = (parseInt(tk.text, 10) || 0) % 4;
+            if (pendAt != null && /^(Chord|Rest)$/.test(el.name)) { lv[curV].children.push({ name: '__at', attrs: {}, children: [], text: '', at: pendAt }); pendAt = null; }
+            lv[curV].children.push(el);
+          });
+          vEls = lv;
+        }
         vEls.forEach(function (vEl, vi) {
           if (vi > 3) return;
           var tick = 0, tups = [], tupById = {}, pendFermata = false, pendDyn = [], pendWords = [];
@@ -5920,6 +5940,7 @@ var MSCZ = (function () {
           kids(vEl).forEach(function (el) {
             switch (el.name) {
               case 'location': tick += Math.round(parseFrac(txt(el, 'fractions')) * W); break;
+              case '__at': if (el.at >= 0) tick = el.at; break;
               case 'Tuplet': {
                 var t = { n: parseInt(txt(el, 'normalNotes'), 10) || 2, a: parseInt(txt(el, 'actualNotes'), 10) || 3, first: true, last: null };
                 if (el.attrs.id) tupById[el.attrs.id] = t; else tups.push(t);
@@ -6005,7 +6026,14 @@ var MSCZ = (function () {
                   kids(nEl, 'Spanner').forEach(function (s) { if (s.attrs.type === 'Tie') { if (kid(s, 'Tie') && kid(s, 'next')) p.tie = true; if (kid(s, 'prev')) p.tieStop = true; } });
                   if (kid(nEl, 'Tie')) p.tie = true;
                   if (kid(nEl, 'endSpanner')) p.tieStop = true;
-                  kids(nEl, 'Fingering').forEach(function (f) { var ft = plainText(kid(f, 'text')); if (ft) p.fingers.push(ft); });
+                  kids(nEl, 'Fingering').forEach(function (f) {
+                    var ft = plainText(kid(f, 'text')).trim(), st = txt(f, 'style') || txt(f, 'subtype') || '';
+                    if (!ft) return;
+                    if (/string/i.test(st)) { if (/^\d$/.test(ft)) p.strings = (p.strings || []).concat(ft); return; } // número de cuerda (en un círculo)
+                    var rh = /^(ch|[pimacx])\b/i.exec(ft); // mano derecha, también con línea de continuación («p - - -»)
+                    if (rh && (/rh/i.test(st) || !/\d/.test(ft))) { p.fingers.push(rh[1].toLowerCase()); return; }
+                    p.fingers.push(ft);
+                  });
                   if (kid(nEl, 'Accidental')) p.acc = txt(kid(nEl, 'Accidental'), 'subtype');
                   ev.pitches.push(p);
                 });
@@ -6027,6 +6055,7 @@ var MSCZ = (function () {
         if (M.barAt && M.barAt.t >= M.len) M.bar = M.barAt.b;
         M.nominal = nominal;
         meas.push(M);
+        legacyAbs += M.len;
       });
       // ligaduras de expresión y reguladores: se marcan en las notas de inicio y final
       function noteAt(mi, at, vi) {
@@ -6202,9 +6231,10 @@ var MSCZ = (function () {
                   if (pt.tie) nn = '<tied type="start"/>' + nn;
                   var tech = '';
                   pt.fingers.forEach(function (f) {
-                    if (/^[pimac]$/.test(f)) tech += '<pluck>' + esc(f) + '</pluck>';
+                    if (/^(ch|[pimacx])$/.test(f)) tech += '<pluck>' + esc(f) + '</pluck>';
                     else if (/^\d$/.test(f) || /^\d$/.test(f.replace(/\D/g, ''))) tech += '<fingering>' + esc(f) + '</fingering>';
                   });
+                  (pt.strings || []).forEach(function (sn) { tech += '<string>' + esc(sn) + '</string>'; });
                   if (tech) nn += '<technical>' + tech + '</technical>';
                   if (nn) s2 += '<notations>' + nn + '</notations>';
                   if (k === 0) e.lyrics.forEach(function (l) { s2 += '<lyric number="' + l.n + '"><syllabic>' + l.syllabic + '</syllabic><text>' + esc(l.text) + '</text>' + (l.extend ? '<extend/>' : '') + '</lyric>'; });
@@ -6874,6 +6904,8 @@ var PERCB = (function () {
             var key = (drum ? '' : (e.staff || 1) + '|') + Math.round(e.onset * 1000 / (m.divisions || 1)) + '|' + id;
             var v = ((e.voice || 1) - 1) % 4 + 1;
             if (!seen[key]) { seen[key] = { voices: [v], e: e, q: q, drum: drum }; return; }
+            // la misma nota en otra voz es una nota compartida (en guitarra o piano, la cabeza con dos plicas): no es una copia
+            if (!drum && seen[key].voices.indexOf(v) < 0) return;
             seen[key].voices.push(v); rep[key] = seen[key];
           });
         });
