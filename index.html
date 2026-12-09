@@ -403,7 +403,7 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
         <li><b>Formato:</b> primero la norma (Manual Internacional de Musicografía Braille con archivos .bra en braille español, o BANA 2015 con archivos .brf); los submenús Tamaño de página y Qué incluir (la letra, los reguladores, los números de compás y las claves); la copia facsimilar; el submenú Intervalos de los acordes, que indica cómo leer los acordes de un .bra o .brf abierto; y el modo libro, para leer libros braille con texto y ejemplos musicales. Los submenús se abren con flecha derecha o Intro y se cierran con flecha izquierda o Escape.</li>
         <li><b>Claves:</b> la copia facsimilar las lleva siempre, en cada sistema, como la tinta. En las partituras comunes, en Formato › Qué incluir se elige si se escriben al comienzo de cada parte y en cada cambio de clave, según la tabla 2 del Manual Internacional (también las claves en otras líneas y con 8 o 15). En braille no determinan la altura de las notas, pero ayudan a entender la partitura en tinta.</li>
         <li><b>Copia facsimilar:</b> Formato › Copia facsimilar respeta la disposición de la tinta: cada sistema de la partitura impresa empieza una sección en braille, con la clave de cada pentagrama al comienzo (y los cambios de clave donde ocurren), y antes de cada página impresa va una línea de puntos 3 6 con el número de esa página a la derecha. Necesita los saltos de sistema de la tinta: los traen los MusicXML exportados por MuseScore, Finale o Sibelius, y los archivos de MuseScore con saltos de línea o de página. Los MIDI no los traen.</li>
-        <li><b>Leer escuchando:</b> F4 (o Reproducir › Lectura con sonido) deja la hoja en solo lectura: al moverte con las flechas suena la nota o el acorde bajo el cursor y la voz de la aplicación dice cuál es (por ejemplo, «do negra en cuarta octava»; los silencios se dicen pero no suenan). Esa voz es la del navegador, no la de NVDA, así que la línea braille no recibe mensajes y sigue mostrando la hoja; se puede apagar en Reproducir, y con Control + flechas, el compás entero con todas sus partes, al tempo elegido y con el instrumento de cada parte. La línea braille sigue mostrando la hoja. Escape o F4 vuelven a la vista normal.</li>
+        <li><b>Leer escuchando:</b> F4 (o Reproducir › Lectura con sonido) deja la hoja en solo lectura: al moverte con las flechas suena la nota o el acorde bajo el cursor y la voz de la aplicación dice cuál es (por ejemplo, «do negra en cuarta octava»; la octava solo se dice cuando el braille escribe el signo de octava, y los silencios se dicen pero no suenan). Sobre el signo de octava, una alteración, el signo de mano o un intervalo no suena ni se dice nada. Esa voz es la del navegador, no la de NVDA, así que la línea braille no recibe mensajes y sigue mostrando la hoja; se puede apagar en Reproducir, y con Control + flechas, el compás entero con todas sus partes, al tempo elegido y con el instrumento de cada parte. La línea braille sigue mostrando la hoja. Escape o F4 vuelven a la vista normal.</li>
         <li><b>Corregir:</b> Control + I lleva el cursor al comienzo del compás que indiques. Con F8 vas al siguiente aviso, también en la hoja. Activa la escritura de seis teclas con Control + Mayúsculas + K, borra el signo equivocado, escribe el correcto y pulsa Intro: la escritura de seis teclas se desactiva y el braille se vuelve a convertir (sin seis teclas, se convierte con Control + Intro). Escape cancela: la hoja vuelve a como estaba en la última conversión: se actualizan la lectura por compases, la reproducción y lo que exportes. Si la partitura vino en tinta, desde ese momento manda el braille corregido.</li>
         <li><b>Escuchar:</b> Control + Mayúsculas + R reproduce, pausa o continúa; Escape detiene. En el menú Reproducir se elige desde qué compás y el tempo.</li>
         <li><b>Guardar:</b> Control + S guarda el braille en el formato de la norma elegida en Formato: .bra (braille español) con el Manual Internacional, o .brf con BANA 2015. En Archivo › Exportar están MusicXML, MuseScore, LilyPond, MIDI y el audio en MP3.</li>
@@ -8304,11 +8304,11 @@ var PIANO = (function () {
       speechSynthesis.speak(u);
     } catch (e) { announce(text); }
   }
-  function describeEvent(e) {
+  function describeEvent(e, withOct) {
     var fig = FIG_ES[e.type] || '', dots = e.dots === 1 ? ' con puntillo' : e.dots === 2 ? ' con doble puntillo' : '', tup = e.triplet ? ' de tresillo' : '';
     if (e.kind === 'rest') return 'silencio' + (fig ? ' de ' + fig : '') + dots + tup;
     var alt = e.alterOut != null ? e.alterOut : 0, nat = e.acc === 'natural' || e.acc === 0 && alt === 0 && e.acc !== null;
-    var w = pitchWords(e.step, e.oct, alt, nat) + ' ' + fig + dots + tup + ' ' + octWords(e.oct);
+    var w = pitchWords(e.step, e.oct, alt, nat) + ' ' + fig + dots + tup + (withOct ? ' ' + octWords(e.oct) : '');
     // acordes: como en braille, por sus intervalos («con octava», «con tercera y quinta»)
     if (e.chord && e.chord.length) {
       var IV = ['unísono', 'segunda', 'tercera', 'cuarta', 'quinta', 'sexta', 'séptima', 'octava', 'novena', 'décima', 'undécima', 'duodécima', 'decimotercera', 'decimocuarta', 'doble octava'];
@@ -8349,8 +8349,9 @@ var PIANO = (function () {
     // la palabra braille (compás) del cursor: desde el espacio anterior hasta el siguiente
     var a = c.col; while (a > 0 && !/\s/.test(c.text.charAt(a - 1))) a--;
     var b = c.col; while (b < c.text.length && !/\s/.test(c.text.charAt(b))) b++;
-    var inWord = list.filter(function (e) { return e.col >= a && e.col < b; });
-    var srcWord = srcs.filter(function (x) { return x.col >= a && x.col < b; });
+    // (las columnas de la lectura del braille empiezan en 1; las del cursor, en 0)
+    var inWord = list.filter(function (e) { return e.col - 1 >= a && e.col - 1 < b; });
+    var srcWord = srcs.filter(function (x) { return x.col - 1 >= a && x.col - 1 < b; });
     if (kind === 'measure') {
       var m = inWord.length ? inWord[0].m : srcWord.length ? srcWord[0].m : null;
       if (m == null) { stopPreview(); return; }
@@ -8358,18 +8359,18 @@ var PIANO = (function () {
       sayApp('Compás ' + m);
       return;
     }
-    // la nota o el silencio del cursor: el último que empieza antes o en la posición del cursor dentro del compás
-    var sh = null; srcWord.forEach(function (x) { if (x.col <= c.col) sh = x; });
-    if (!sh) sh = srcWord[0];
-    var hit = null; inWord.forEach(function (e) { if (e.col <= c.col) hit = e; });
-    if (!hit) hit = inWord[0];
-    if (sh) {
-      sayApp(describeEvent(sh.ev));
-      if (sh.ev.kind === 'rest') { stopPreview(); return; }
-      hit = list.filter(function (e) { return e.col === sh.col; })[0] || hit;
-    }
-    if (!hit) { stopPreview(); return; }
-    previewEvents(list.filter(function (e) { return e.col === hit.col; }), false); // el acorde completo
+    // solo la celda de la nota (o del silencio) suena y se dice; sobre el signo de octava, una alteración, el signo de
+    // mano o un intervalo, el cursor queda en silencio: la línea braille ya lo muestra
+    var sh = srcWord.filter(function (x) { return x.col === c.col + 1; })[0]; // la lectura del braille cuenta las columnas desde 1
+    if (!sh) { stopPreview(); try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {} return; }
+    // la octava se dice solo si el braille la escribe: la celda anterior a la nota es un signo de octava
+    var cells = B2M.cells(c.text, D.textTable || prefs.table), prev = sh.col > 1 ? cells[sh.col - 2] : null;
+    var withOct = [8, 24, 56, 16, 40, 48, 32].indexOf(prev) >= 0;
+    sayApp(describeEvent(sh.ev, withOct));
+    if (sh.ev.kind === 'rest') { stopPreview(); return; }
+    var hitEvs = list.filter(function (e) { return e.col === sh.col; });
+    if (!hitEvs.length) { stopPreview(); return; }
+    previewEvents(hitEvs, false); // la nota, o el acorde completo
   }
   function setReadMode(on) {
     if (on && !D.current) { announce('No hay ninguna partitura abierta.'); return; }
