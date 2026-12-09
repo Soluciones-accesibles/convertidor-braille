@@ -8771,12 +8771,39 @@ var PIANO = (function () {
     if (D.source === 'score' && !D.dirty) { renderScore(false); announce(msg + '. El braille se volvió a escribir.'); }
     else announce(msg + (D.source === 'braille' ? '. Se aplica al pasar una partitura en tinta a braille.' : '.'));
   }
+  // los números de compás del margen izquierdo (BANA): signo de número, cifras superiores y un espacio al comienzo de la
+  // línea; las paralelas siguientes del sistema empiezan con tantos espacios como ocupaba el número
+  function stripMarginNumbers(u) {
+    var lines = u.split('\n'), out = [], n = 0, pad = 0;
+    var NUM = /^⠼[⠁⠃⠉⠙⠑⠋⠛⠓⠊⠚]+(?=⠀|\s|$)/;
+    for (var i = 0; i < lines.length; i++) {
+      var l = lines[i], m = l.match(NUM);
+      if (m) {
+        var rest = l.slice(m[0].length);
+        if (!rest.trim().replace(/⠀/g, '')) { n++; pad = 0; continue; } // solo el número (sistemas con letra)
+        if (/^[⠀ ]/.test(rest) && /[^⠀\s]/.test(rest.charAt(1))) { out.push(rest.slice(1)); n++; pad = m[0].length + 1; continue; }
+      }
+      if (pad && l.length > pad && /^[⠀ ]+$/.test(l.slice(0, pad)) && /[^⠀\s]/.test(l.charAt(pad))) { out.push(l.slice(pad)); continue; }
+      pad = 0; out.push(l);
+    }
+    return { text: out.join('\n'), n: n };
+  }
   function setTable(t) {
-    if (curTable() === t) { announce('Ya está elegida la ' + TABLE_NAME[t] + '.'); return; }
+    if (curTable() === t) {
+      // la hoja ya está en .bra pero conserva los números de compás de BANA (un braille corregido o recuperado): se quitan
+      if (t === 'es' && D.source && (D.source === 'braille' || D.dirty)) {
+        var st0 = stripMarginNumbers(B2M.toUnicode(editorAscii('es'), 'es'));
+        if (st0.n) { setEditor(B2M.fromUnicode(st0.text, 'es'), 'es'); D.dirty = true; autosave(); syncMenus(); announce('Se quitaron los números de compás del comienzo de ' + plural(st0.n, 'línea', 'líneas') + ', que el Manual Internacional no lleva.'); return; }
+      }
+      announce('Ya está elegida la ' + TABLE_NAME[t] + '.'); return;
+    }
     if (D.source === 'braille' || D.dirty) {
-      var a = editorAscii(t); prefs.table = t; savePrefs(); setEditor(a, t); autosave(); syncMenus();
+      var a = editorAscii(t), cut = 0;
+      if (t === 'es') { var st = stripMarginNumbers(B2M.toUnicode(a, 'es')); cut = st.n; if (cut) a = B2M.fromUnicode(st.text, 'es'); }
+      prefs.table = t; savePrefs(); setEditor(a, t); autosave(); syncMenus();
       if (D.source === 'braille') { parseBraille(false); }
-      announce((t === 'es' ? 'Manual Internacional de Musicografía Braille, formato .bra (braille español)' : 'BANA 2015, formato .brf') + '. La hoja se pasó a ese formato.');
+      announce((t === 'es' ? 'Manual Internacional de Musicografía Braille, formato .bra (braille español)' : 'BANA 2015, formato .brf') + '. La hoja se pasó a ese formato' +
+        (cut ? ' y se quitaron los números de compás del comienzo de ' + plural(cut, 'línea', 'líneas') + ', que el Manual Internacional no lleva' : t === 'ascii' && D.source === 'braille' ? '; los números de compás al comienzo de las líneas no se agregan a un braille ya escrito' : '') + '.');
       return;
     }
     prefs.table = t; reformat(t === 'es' ? 'Norma del Manual Internacional de Musicografía Braille, archivos .bra (braille español)' : 'Norma BANA 2015, archivos .brf');
