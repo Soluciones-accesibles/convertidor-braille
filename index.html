@@ -8382,7 +8382,10 @@ var PIANO = (function () {
       brl.readOnly = true; focusEditor();
       // la lectura empieza al comienzo de la partitura: el primer compás (o el comienzo de la hoja)
       var p0 = measurePos(1); if (p0 == null) p0 = 0;
-      setTimeout(function () { try { brl.focus(); brl.setSelectionRange(p0, p0); scrollCaret(p0); } catch (e) {} }, 40);
+      // Escape devuelve NVDA al modo exploración y ahí las flechas no llegan a la hoja; quitar el foco y volver a darlo
+      // hace que NVDA reciba un foco nuevo en el área de texto y pase solo al modo foco
+      try { if (document.activeElement === brl) brl.blur(); } catch (e) {}
+      setTimeout(function () { try { brl.focus(); brl.setSelectionRange(p0, p0); scrollCaret(p0); } catch (e) {} }, 60);
       if (usePiano()) { var need = {}, bankOf = bankFor(D.current); D.current.play.forEach(function (ev) { if (!ev.drum) need[bankOf(ev)] = true; }); Object.keys(need).forEach(function (b) { PIANO.load(b).catch(function () {}); }); }
       announce('Lectura con sonido. Las flechas mueven el cursor y suena la nota' + (prefs.readSpeak ? '; la voz de la aplicación dice cuál es' : '') + '. Control y flechas, el compás. Escape para salir.');
     } else {
