@@ -441,7 +441,7 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
         <li><b>Copia facsimilar:</b> Formato › Copia facsimilar respeta la disposición de la tinta: cada sistema de la partitura impresa empieza una sección en braille, con la clave de cada pentagrama al comienzo (y los cambios de clave donde ocurren), y antes de cada página impresa va una línea de puntos 3 6 con el número de esa página a la derecha. Necesita los saltos de sistema de la tinta: los traen los MusicXML exportados por MuseScore, Finale o Sibelius, y los archivos de MuseScore con saltos de línea o de página. Los MIDI no los traen.</li>
         <li><b>Vista de edición y vista de lectura:</b> la hoja se abre en la vista de edición, donde se revisa y se corrige el braille. F4 (o Ver › Vista de lectura) pasa a la vista de lectura: la hoja cambia de color y no se puede editar nada; al moverte con las flechas suena la nota o el acorde bajo el cursor y NVDA dice cuál es (por ejemplo, «do negra en cuarta octava»; la octava solo se dice cuando el braille escribe el signo de octava, y los silencios se dicen pero no suenan). Sobre los demás signos no suena nada y NVDA dice su nombre: «signo de cuarta octava», «sostenido», «mano derecha», «intervalo de tercera», «puntillo», «clave de sol»… En Ver › Vista de lectura: quién dice las notas se puede elegir, en cambio, la voz de la aplicación (es la del navegador: la línea braille no recibe mensajes y sigue mostrando la hoja, y sobre los signos no dice nada) o que solo suenen las notas. Con Control + flechas, el compás entero con todas sus partes, al tempo elegido y con el instrumento de cada parte. Escape o F4 vuelven a la vista de edición, con el cursor donde quedó la lectura.</li>
         <li><b>Corregir:</b> Control + I lleva el cursor al comienzo del compás que indiques. Con F8 vas al siguiente aviso, también en la hoja. Activa la escritura de seis teclas con Control + Mayúsculas + K, borra el signo equivocado, escribe el correcto y pulsa Intro: la escritura de seis teclas se desactiva y el braille se vuelve a convertir (sin seis teclas, se convierte con Control + Intro). Escape cancela: la hoja vuelve a como estaba en la última conversión: se actualizan la lectura por compases, la reproducción y lo que exportes. Si la partitura vino en tinta, desde ese momento manda el braille corregido.</li>
-        <li><b>Escuchar:</b> Control + Mayúsculas + R reproduce, pausa o continúa; Escape detiene. En el menú Reproducir se elige desde qué compás y el tempo. Se tocan las repeticiones (barras de repetición y casillas de 1.ª y 2.ª vez); D.C., D.S. y coda todavía no.</li>
+        <li><b>Escuchar:</b> Control + Mayúsculas + R reproduce, pausa o continúa; Escape detiene. En el menú Reproducir se elige desde qué compás y el tempo. Se tocan las repeticiones (barras de repetición y casillas de 1.ª y 2.ª vez); D.C., D.S. y coda todavía no. Si la partitura tiene metrónomo al comienzo, se toca a ese tempo; el que se elija en el menú o con Control + Mayúsculas + flechas vale para esa partitura.</li>
         <li><b>Guardar:</b> el código musical y el formato del archivo son cosas distintas: el código (Formato) decide qué signos y qué disposición lleva la música; el formato del archivo, .bra (tabla española) o .brf (tabla norteamericana), solo decide con qué caracteres se guardan las mismas celdas. Control + S guarda en el formato del archivo abierto (o, si la partitura viene de la tinta, en .bra con el Manual Internacional y en .brf con BANA); Archivo › Guardar braille como permite elegir .bra o .brf con cualquiera de los dos códigos. Para pasar una partitura ya escrita en braille a otro código (por ejemplo, un .bra con el Manual Internacional a BANA 2015 en .brf): elija el otro código en Formato, acepte «Volver a escribir la música» y luego use Guardar braille como › .brf. Al abrir un archivo braille, el código se reconoce solo (los números de compás al comienzo de las líneas son de BANA) y se dice al abrirlo. En Archivo › Exportar están MusicXML, MuseScore, LilyPond, MIDI y el audio en MP3.</li>
       </ol>
       <p>La barra de menús se abre con Alt o con F10; las flechas recorren los menús, Intro elige y Escape vuelve a la hoja. Alt con la letra subrayada abre cada menú: Alt + A Archivo, Alt + E Edición, Alt + O Formato, Alt + V Ver, Alt + R Reproducir, Alt + Y Ayuda.</p>
@@ -870,10 +870,21 @@ var B2M = (function () {
       }
       return null;
     }
-    var rhLines = {};
+    var rhLines = {}, firstMetro = null;
     rawLines.forEach(function (raw, k) {
       var r = raw.replace(/\s+$/, '');
       var o0 = null;
+      // metrónomo del comienzo («Andantino. ⠹⠶⠼⠑⠚»), aunque vaya en una línea de texto o en la de la armadura
+      if (!firstMetro && r.trim() && mode !== 'unicode') {
+        var mc = cellsOf(r, mode).map(function (c) { return c.d; });
+        for (var qq = 0; qq + 3 < mc.length && !firstMetro; qq++) {
+          if ((qq > 0 && mc[qq - 1] !== 0) || !isNoteCell(mc[qq])) continue;
+          var dt = mc[qq + 1] === DOT, rp = qq + (dt ? 2 : 1);
+          if (mc[rp] !== REPEAT || mc[rp + 1] !== NUM) continue;
+          var vv = '', z = rp + 2; while (UPPER_DIGIT.hasOwnProperty(mc[z])) { vv += UPPER_DIGIT[mc[z]]; z++; }
+          if (vv && +vv >= 20 && +vv <= 300 && (z >= mc.length || mc[z] === 0)) firstMetro = { value: +vv, cls: ((mc[qq] & 4) ? 2 : 0) + ((mc[qq] & 32) ? 1 : 0), dot: dt };
+        }
+      }
       if (skipLine[k] || legendLine[k]) { lines.push({ no: k + 1, raw: r, cells: [], kind: 'skip' }); return; }
       // digitación de la mano derecha (p i m a) en la línea de abajo, cada letra debajo de su nota (Manual Internacional 8-10)
       if (mode !== 'unicode' && /^\s*[pimacx]+(?:\s+[pimacx]+)*$/i.test(r) && k > 0) {
@@ -1033,6 +1044,7 @@ var B2M = (function () {
     if (opts.debugLines) opts.debugLines.push.apply(opts.debugLines, lines);
     var popts = Object.assign({}, opts, { labels: labels, labelNames: labelNames, pageTitle: pageTexts[0] || '' });
     var out = pieces.map(function (p) { p.mode = mode; return parsePiece(p, popts); }).filter(function (p) { return p.measureCount > 0; });
+    if (firstMetro && out[0] && !out[0].tempo) out[0].tempo = firstMetro;
     // la digitación de la mano derecha va a la nota de arriba (la línea de música anterior, en la misma columna)
     if (Object.keys(rhLines).length) out.forEach(function (pc) {
       var byPos = {};
@@ -8397,9 +8409,26 @@ var PIANO = (function () {
     else noise('bandpass', 2500, 0.12, 0.8);
   }
   var playFrom = 1, pianoWait = false, retempo = null;
+  // tempo de la partitura (metrónomo del comienzo), en negras por minuto: el de la tinta o el del braille
+  function docTempo() {
+    try {
+      var q = { whole: 4, half: 2, quarter: 1, eighth: 0.5, '16th': 0.25 };
+      if (D.source === 'score' && D.score && !D.dirty) {
+        var t = null; D.score.parts.some(function (p) { return p.measures.some(function (m) { if (m.tempos && m.tempos.length && +m.tempos[0].bpm) { t = m.tempos[0]; return true; } return false; }); });
+        if (t) return +t.bpm * (q[t.unit] || 1) * (t.dot ? 1.5 : 1);
+      }
+      var p = D.result && D.result.pieces && D.result.pieces[D.pieceIdx || 0], tp = p && p.tempo;
+      if (tp && tp.value) return tp.value * [0.5, 1, 2, 4][tp.cls || 0] * (tp.dot ? 1.5 : 1);
+    } catch (e) {}
+    return 0;
+  }
+  // el tempo para reproducir: el que se eligió para esta partitura, o el de la partitura, o el del menú
+  function curTempo() {
+    return Math.min(240, Math.max(30, D.tempoSet || Math.round(docTempo()) || +prefs.tempo || 96));
+  }
   function changeTempo(step, exact) {
-    var k = exact || Math.max(30, Math.min(240, (Math.round((+prefs.tempo || 96) / 5) * 5) + step));
-    prefs.tempo = k; savePrefs(); syncMenus();
+    var k = exact || Math.max(30, Math.min(240, (Math.round(curTempo() / 5) * 5) + step));
+    prefs.tempo = k; D.tempoSet = k; savePrefs(); syncMenus();
     if (retempo && playState !== 'idle') retempo(k);
     announce('Tempo ' + k + (k === 240 ? ', el máximo.' : k === 30 ? ', el mínimo.' : '.'));
   }
@@ -8545,7 +8574,7 @@ var PIANO = (function () {
     if (!evs.length) return;
     try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state !== 'running') ctx.resume(); } catch (e) { return; }
     stopPreview();
-    var bpm = Math.min(240, Math.max(30, +prefs.tempo || 96)), spt = 60 / bpm / 192, bankOf = bankFor(D.current);
+    var bpm = curTempo(), spt = 60 / bpm / 192, bankOf = bankFor(D.current);
     var t0 = ctx.currentTime + 0.03, base = Math.min.apply(null, evs.map(function (e) { return e.t; }));
     var out = ctx.createGain(); out.gain.value = usePiano() ? 0.9 : 0.18; out.connect(outBus());
     evs.forEach(function (ev) {
@@ -8892,7 +8921,7 @@ var PIANO = (function () {
       ctx.resume().then(function () { if (waited) return; clearTimeout(tm); pianoWait = false; if (ctx.state === 'running') { if (playState === 'idle') startPlay(); } else { waited = true; tm && clearTimeout(tm); say('El navegador no habilitó el sonido en esta página.', true); announce(statusEl.textContent); } }, function () {});
       return;
     }
-    var bpm = Math.min(240, Math.max(30, +prefs.tempo || 96));
+    var bpm = curTempo();
     var from = Math.min(cur.mStart.length, Math.max(1, playFrom));
     var firstAt = SRC.starts.filter(function (x) { return x.m >= from; })[0] || SRC.starts[0] || { t: 0, m: 1 };
     from = firstAt.m;
@@ -9286,7 +9315,7 @@ var PIANO = (function () {
       askNumber('Reproducir desde el compás', 'Compás (1 a ' + n + ')', playFrom, 1, n, '', function (k) { playFrom = k; syncMenus(); announce('La reproducción empezará en el compás ' + k + '.'); });
     },
     tempo: function () {
-      askNumber('Tempo', 'Negras por minuto (30 a 240)', prefs.tempo, 30, 240, 'Se usa al reproducir, y al exportar MIDI o audio si la partitura no indica su tempo.', function (k) { changeTempo(0, k); });
+      askNumber('Tempo', 'Negras por minuto (30 a 240)', curTempo(), 30, 240, 'Al abrir una partitura con metrónomo se usa el suyo. Este tempo se usa al reproducir, y al exportar MIDI o audio si la partitura no indica el suyo.', function (k) { changeTempo(0, k); });
     },
     helpUse: function () { openHelp('hUse'); }, helpKeys: function () { openHelp('hKeys'); }, helpSigns: function () { openHelp('hSigns'); }, helpAbout: function () { openHelp('hAbout'); }
   };
@@ -9312,7 +9341,7 @@ var PIANO = (function () {
     check('bookmode', D.book); check('sixkey', prefs.sixkey);
     check('contrast', prefs.contrast); check('dots', prefs.dots); check('sayDots', prefs.sayDots); check('choirAah', prefs.choir !== 'ooh'); check('choirOoh', prefs.choir === 'ooh'); check('soundPiano', usePiano()); $('volLbl').textContent = 'Subir el volumen (' + (prefs.volume || 100) + ' %)'; check('soundSynth', !usePiano()); check('showMeasures', prefs.showMeasures); check('showInk', prefs.showInk); check('showXml', prefs.showXml);
     $('saveBrlLbl').textContent = 'Guardar braille (' + (defaultFmt() === 'es' ? '.bra' : '.brf') + ')';
-    $('fromLbl').textContent = 'Desde el compás… (' + playFrom + ')'; $('tempoLbl').textContent = 'Tempo… (' + prefs.tempo + ')';
+    $('fromLbl').textContent = 'Desde el compás… (' + playFrom + ')'; $('tempoLbl').textContent = 'Tempo… (' + (D && D.source ? curTempo() : prefs.tempo) + ')';
     var many = !!(D.result && D.result.pieces.length > 1);
     document.querySelectorAll('[data-show="pieces"]').forEach(function (li) { li.hidden = !many; });
     document.querySelectorAll('[data-show="book"]').forEach(function (li) { li.hidden = !D.book; });
