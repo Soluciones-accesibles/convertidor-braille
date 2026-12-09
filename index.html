@@ -500,7 +500,7 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
       <li>Letra de las obras vocales: se divide en sílabas según el idioma (español, inglés, alemán, latín o italiano) y se coloca bajo las notas; las notas ligadas alargan la sílaba. En inglés se lee también el braille contraído.</li>
       <li>Signos de mano derecha e izquierda y de canto, números de compás al inicio de línea o en el margen, formato compás sobre compás, guion musical al final de línea. En canciones, el canto y el piano salen como dos partes.</li>
       <li>Matices (<code>&gt;P</code>, <code>&gt;MF</code>, <code>&gt;CRESC</code>) y reguladores, doble barra final, barras de repetición y repetición de compás.</li>
-      <li>Guitarra (código BANA): cuerdas, digitación de mano izquierda (con cuerda al aire) y derecha (p, i, m, a), posiciones y cejillas, plicas de otra voz (por ejemplo, el bajo de un trémolo), números de compás en el margen, repetición de compases por número, notas de adorno y articulaciones.</li>
+      <li>Guitarra: con el Manual Internacional, la digitación de la mano derecha (p, i, m, a) en la línea de abajo de la música, cada letra bajo su nota. Con el código BANA: cuerdas, digitación de mano izquierda (con cuerda al aire) y derecha (p, i, m, a), posiciones y cejillas, plicas de otra voz (por ejemplo, el bajo de un trémolo), números de compás en el margen, repetición de compases por número, notas de adorno y articulaciones.</li>
       <li>Las figuras ambiguas (por ejemplo, redonda o semicorchea) se deciden según la indicación de compás. También se respetan los signos de valores grandes y pequeños.</li>
       <li>Batería en partitura por instrumentos, compás sobre compás (como la exporta BrailleScore): leyenda con el nombre de cada instrumento, puntos guía y abreviatura (por ejemplo <code>&gt;BD'</code>), una línea por instrumento, grupos de semicorcheas, repetición de compás, silencios de compás, barras de repetición (<code>&lt;7</code> y <code>&lt;2</code>, aunque falten en alguna línea) y números de compás y de página. Reconoce unos 47 instrumentos por su nombre en inglés o en español; si no reconoce uno, lo toma por su lugar en el pentagrama y avisa.</li>
       <li>Errores típicos de las exportaciones de BrailleScore: un golpe escrito dos veces seguidas (el mismo golpe en un acorde o en otra voz del original) se quita, y tres notas iguales que no caben en el tiempo se leen como tresillo sin su signo. En los dos casos se avisa.</li>
@@ -510,7 +510,7 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
       <li>Notas, silencios, puntillos, signos de octava según la regla de intervalos, alteraciones (las de la armadura no se repiten), armadura e indicación de compás, y sus cambios en una línea propia.</li>
       <li>Acordes en intervalos: hacia abajo en la mano derecha y la clave de sol, hacia arriba en la mano izquierda y la clave de fa, con signo de octava cuando el intervalo pasa de la octava.</li>
       <li>Varias voces en un pentagrama con el signo de acorde de compás completo (puntos 126, 345).</li>
-      <li>Ligaduras de unión y de expresión, tresillos y otros grupos irregulares, digitación, picado, acento, tenuto, calderón, trino, mordentes, grupeto, arpegio, notas de adorno, matices y reguladores.</li>
+      <li>Ligaduras de unión y de expresión, tresillos y otros grupos irregulares, digitación (en guitarra, la de la mano derecha, p i m a: con el Manual Internacional, en la línea de abajo, cada letra justo debajo de su nota; con BANA, después de la nota), picado, acento, tenuto, calderón, trino, mordentes, grupeto, arpegio, notas de adorno, matices y reguladores.</li>
       <li>Barras de repetición y doble barra final. Un compás que no cabe en la línea se parte con el guion musical (punto 5).</li>
       <li>Letra en braille integral (sin contracciones), antes de la música de cada grupo de compases.</li>
       <li>Encabezado centrado con el título, el subtítulo, el compositor, el autor de la letra, el arreglo y los derechos o la fuente. Si el archivo no los trae, se completan en Edición › Datos de la partitura y van también a los archivos que se guarden.</li>
@@ -859,10 +859,18 @@ var B2M = (function () {
       }
       return null;
     }
+    var rhLines = {};
     rawLines.forEach(function (raw, k) {
       var r = raw.replace(/\s+$/, '');
       var o0 = null;
       if (skipLine[k] || legendLine[k]) { lines.push({ no: k + 1, raw: r, cells: [], kind: 'skip' }); return; }
+      // digitación de la mano derecha (p i m a) en la línea de abajo, cada letra debajo de su nota (Manual Internacional 8-10)
+      if (mode !== 'unicode' && /^\s*[pimacx]{1,2}(?:\s+[pimacx]{1,2})*$/i.test(r) && k > 0) {
+        var lastMus = lines.length && lines[lines.length - 1];
+        var up = (rawLines[k - 1] || '').replace(/\s+$/, '');
+        var aligned = lastMus && lastMus.kind === 'music' && lastMus.no === k && r.split('').every(function (ch, ci) { return /\s/.test(ch) || (up.charAt(ci) && !/\s/.test(up.charAt(ci))); });
+        if (aligned) { rhLines[k] = r; lines.push({ no: k + 1, raw: r, cells: [], kind: 'skip' }); return; }
+      }
       if (labels) {
         var lm = r.match(/^( {0,2}>([A-Z]{1,3}[1-9]?)')/);
         var ls = lm && labelsOf(lm[2]);
@@ -880,7 +888,6 @@ var B2M = (function () {
           lines.push({ no: k + 1, raw: r, cells: [], kind: 'page' }); return;
         }
         if (/^\s*(\S)\1{9,}(\s+[A-Za-z]?#[A-Ja-j]+)?$/.test(r)) { lines.push({ no: k + 1, raw: r, cells: [], kind: 'skip' }); return; }
-        if (/^\s{2,}[PIMACXpimacx](?:\s+[PIMACXpimacx]{1,2})*\s*$/.test(r)) { lines.push({ no: k + 1, raw: r, cells: [], kind: 'skip' }); return; }
         var tr = r.trim();
         var prevText = false;
         for (var pb = lines.length - 1; pb >= 0; pb--) { if (lines[pb].kind === 'blank') break; if (lines[pb].kind === 'text') { prevText = true; break; } if (lines[pb].kind !== 'page') break; }
@@ -1015,6 +1022,21 @@ var B2M = (function () {
     if (opts.debugLines) opts.debugLines.push.apply(opts.debugLines, lines);
     var popts = Object.assign({}, opts, { labels: labels, labelNames: labelNames, pageTitle: pageTexts[0] || '' });
     var out = pieces.map(function (p) { p.mode = mode; return parsePiece(p, popts); }).filter(function (p) { return p.measureCount > 0; });
+    // la digitación de la mano derecha va a la nota de arriba (la línea de música anterior, en la misma columna)
+    if (Object.keys(rhLines).length) out.forEach(function (pc) {
+      var byPos = {};
+      Object.keys(pc.staves || {}).forEach(function (sn) { pc.staves[sn].measures.forEach(function (ms) { ms.voices.forEach(function (v) { v.forEach(function (ev) { if (ev.kind === 'note' && ev.line) byPos[ev.line + ':' + ev.col] = byPos[ev.line + ':' + ev.col] || ev; }); }); }); });
+      Object.keys(rhLines).forEach(function (k) {
+        var f = rhLines[k], ln = +k; // el número de la línea de música (desde 1) es el índice de la línea de digitación
+        for (var c = 0; c < f.length; c++) {
+          if (/\s/.test(f[c])) continue;
+          var two = /[cC]/.test(f[c]) && /[hH]/.test(f[c + 1] || '') ? 2 : 1;
+          var ev = byPos[ln + ':' + (c + 1)];
+          if (ev && !ev.rh) ev.rh = two === 2 ? 'x' : f[c].toLowerCase();
+          c += two - 1;
+        }
+      });
+    });
     // movements: carry the work title and the composer to the following pieces
     var TEMPO_ONLY = /^(allegro|allegretto|andante|andantino|adagio|largo|larghetto|lento|presto|prestissimo|vivace|moderato|rondeau|rondo|minuetto|menuetto|minueto|trio|tema|scherzo)\b/i;
     var GENERIC = /^(sonata|sonatina|suite|partita|concierto|concerto|sinfon[ií]a|cuarteto|trio|fantas[ií]a)$/i;
@@ -2719,6 +2741,9 @@ var M2B = (function () {
   var LOWER = [D('356'), D('2'), D('23'), D('25'), D('256'), D('26'), D('235'), D('2356'), D('236'), D('35')];
   var NUMSIGN = D('3456'), DOT = D('3'), SPACE = 0;
   var FINGER = { 1: D('1'), 2: D('12'), 3: D('123'), 4: D('2'), 5: D('13') };
+  // mano derecha de la guitarra: p, i, m, a, c (otras letras simples), x (meñique, ch en tinta)
+  var RH_CELL = { p: D('1234'), i: D('24'), m: D('134'), a: D('1'), c: D('14'), x: D('1346'), ch: D('1346'), e: D('15') };
+  function rhCell(t) { return t ? RH_CELL[String(t).trim().toLowerCase()] || 0 : 0; }
   function numberCells(n) { return [NUMSIGN].concat(String(n).split('').map(function (c) { return UPPER[+c]; })); }
 
   // literary text (titles, lyrics): Spanish uncontracted braille
@@ -2844,9 +2869,13 @@ var M2B = (function () {
         if (acc) { if (main.accParen) c.push(D('6'), D('3')); c = c.concat(ACC[acc]); }
         var octAt = c.length, hasOct = octaveNeeded(ctx.prev, main);
         if (hasOct) c = c.concat(octCells(main.oct));
+        var marks = []; // digitación de la mano derecha (p i m a): la celda de cada nota que la lleva
+        if (rhCell(main.pluck)) marks.push({ at: c.length, l: rhCell(main.pluck) });
         c.push(STEP_DOTS[main.step] | (VAL_ADD[ev.type] != null ? VAL_ADD[ev.type] : VAL_ADD.quarter));
         for (var dd = 0; dd < ev.dots; dd++) c.push(DOT);
         if (main.finger && FINGER[main.finger]) c.push(FINGER[main.finger]);
+        // BANA: la mano derecha va en la misma línea, después de la nota (puntos 56, 23 y la letra)
+        if (opts.norm !== 'once' && rhCell(main.pluck)) { c.push(D('56'), D('23'), rhCell(main.pluck)); marks = []; }
         // intervals from the written note
         for (var k = 1; k < ps.length; k++) {
           var p = ps[k], dist = Math.abs(diat(p) - diat(main));
@@ -2854,6 +2883,7 @@ var M2B = (function () {
           if (ac2) c = c.concat(ACC[ac2]);
           if (dist > 7 || (dist === 7 && false)) c = c.concat(octCells(p.oct));
           var iv = dist === 0 ? 8 : (dist % 7 === 0 ? 8 : dist % 7 + 1);
+          if (rhCell(p.pluck) && opts.norm === 'once') marks.push({ at: c.length, l: rhCell(p.pluck) });
           c.push(INTERVAL[iv]);
           if (p.finger && FINGER[p.finger]) c.push(FINGER[p.finger]);
         }
@@ -2866,8 +2896,8 @@ var M2B = (function () {
         slurOpen += ev.slurStart - ev.slurStop;
         if (slurOpen < 0) slurOpen = 0;
         if (slurOpen > 0 && !tied.length) c.push(D('14'));
-        if (clefEnd >= 0 && c[clefEnd] & 7) { c.splice(clefEnd, 0, DOT); if (octAt >= clefEnd) octAt++; } // regla 2-4
-        atoms.push({ cells: c, ev: ev, main: main, octAt: octAt, hasOct: hasOct });
+        if (clefEnd >= 0 && c[clefEnd] & 7) { c.splice(clefEnd, 0, DOT); if (octAt >= clefEnd) octAt++; marks.forEach(function (mk) { if (mk.at >= clefEnd) mk.at++; }); } // regla 2-4
+        atoms.push({ cells: c, ev: ev, main: main, octAt: octAt, hasOct: hasOct, marks: marks });
         ctx.prev = main;
       });
       ctx['slur' + vi] = slurOpen;
@@ -3122,7 +3152,7 @@ var M2B = (function () {
           if (mj.barRight === 'repeat') cells.push(D('126'), D('23'));
           else if (mj.barRight === 'final' || (j === n - 1 && mj.barRight !== 'double')) cells.push(D('126'), D('13'));
           else if (mj.barRight === 'double') cells.push(D('126'), D('13'), D('3'));
-          trial[sn] = { cells: cells, atoms: atoms };
+          trial[sn] = { cells: cells, atoms: atoms, lead: mj.barLeft === 'repeat' ? 2 : 0 };
           trialCtx[sn] = cx;
           var add = (j > mi ? 1 : 0) + cells.length;
           if (lens[sn] + add > W && j > mi) ok = false;
@@ -3155,7 +3185,7 @@ var M2B = (function () {
           prefix = prefix.concat(cc);
         }
         var rows = layoutMeasures(perStaff[sn], prefix, W, numCells.length + (two ? 2 : 0), staffContinuation(perStaff[sn], ctxs[sn]));
-        rows.forEach(function (r) { group.push(r); });
+        rows.forEach(function (r, ri) { group.push(r); var fr = opts.norm === 'once' && fingerRow(rows.marks[ri]); if (fr) group.push(fr); });
       });
       group.forEach(function (row, k) { L.lines.push({ cells: row, keep: k === 0 ? Math.min(group.length, L.h) : 1 }); });
       mi += Math.max(1, chosen);
@@ -3164,28 +3194,41 @@ var M2B = (function () {
   function staffContinuation() { return null; }
   // put the measures of a system on one line; a measure that does not fit is broken with the music hyphen (dot 5)
   function layoutMeasures(list, prefix, W, indent) {
-    var rows = [], row = prefix.slice();
+    // rows.marks[i]: dónde van las letras de la mano derecha en la fila i (columna y celda)
+    var rows = [], row = prefix.slice(), marks = [], rowMarks = [];
+    function atomMarks(a, base, from, by) { (a.marks || []).forEach(function (mk) { marks.push({ pos: base + mk.at + (from != null && mk.at >= from ? by : 0), l: mk.l }); }); }
+    function measureMarks(mm, base) { var off = mm.lead || 0; (mm.atoms || []).forEach(function (a) { atomMarks(a, base + off); off += a.cells.length; }); }
+    function newRow() { rows.push(row); rowMarks.push(marks); marks = []; row = spaces(indent); }
     list.forEach(function (mm, k) {
       var cells = mm.cells;
       if (k > 0) {
-        if (row.length + 1 + cells.length <= W) { row.push(SPACE); row = row.concat(cells); return; }
-        rows.push(row); row = spaces(indent);
+        if (row.length + 1 + cells.length <= W) { row.push(SPACE); measureMarks(mm, row.length); row = row.concat(cells); return; }
+        newRow();
       }
-      if (row.length + cells.length <= W) { row = row.concat(cells); return; }
+      if (row.length + cells.length <= W) { measureMarks(mm, row.length); row = row.concat(cells); return; }
       // split between atoms; the first note on a new line needs its octave mark (recomputed by the caller is not possible here: add it back)
-      var atoms = mm.atoms, firstOnLine = row.length <= indent;
+      var atoms = mm.atoms;
       atoms.forEach(function (a, ai) {
-        var ac = a.cells;
+        var ac = a.cells, from = null, by = 0;
         if (row.length + ac.length + 1 > W && row.length > indent) {
           row.push(D('5'));
-          rows.push(row); row = spaces(indent);
-          ac = withOctave(a);
+          newRow();
+          ac = withOctave(a); if (ac.length !== a.cells.length) { from = a.octAt; by = ac.length - a.cells.length; }
         }
+        atomMarks(a, row.length, from, by);
         row = row.concat(ac);
       });
     });
-    rows.push(row);
+    rows.push(row); rowMarks.push(marks);
+    rows.marks = rowMarks;
     return rows;
+  }
+  // Manual Internacional (8-10): la digitación de la mano derecha se escribe en la línea de abajo, justo debajo de cada nota
+  function fingerRow(mk) {
+    if (!mk || !mk.length) return null;
+    var r = []; mk.forEach(function (x) { while (r.length < x.pos) r.push(SPACE); r[x.pos] = x.l; });
+    for (var i = 0; i < r.length; i++) if (r[i] == null) r[i] = SPACE;
+    return r;
   }
   // the first note of a continuation line needs its octave mark
   function withOctave(a) {
