@@ -127,6 +127,7 @@ td code, li code { font-family: var(--font-mono); background: var(--bg); padding
 .viewname { font-weight: 400; color: var(--muted); font-size: .85em; }
 :root[data-reading] #brl { background: #D4D4D4; color: #111; border-color: #6E6E6E; }
 :root[data-reading] .viewname { color: #4A4A4A; font-weight: 600; }
+:root[data-reading] #warnbox { display: none !important; }
 /* la celda que se está leyendo (para quien mira la pantalla) */
 #brlWrap { position: relative; }
 #rdMark { position: absolute; pointer-events: none; background: rgba(255, 214, 10, .6); outline: 2px solid #8A5A00; border-radius: 3px; }
@@ -234,8 +235,7 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
           <li role="none" data-show="pieces" hidden><button role="menuitem" tabindex="-1" data-cmd="pieceNext"><span class="chk"></span>Pieza siguiente</button></li>
           <li role="none" data-show="pieces" hidden><button role="menuitem" tabindex="-1" data-cmd="piecePrev"><span class="chk"></span>Pieza anterior</button></li>
           <li role="separator"></li>
-          <li role="none"><button role="menuitemcheckbox" tabindex="-1" data-cmd="sixkey" aria-checked="false" aria-keyshortcuts="Control+Shift+K"><span class="chk"></span>Escritura de seis teclas (F D S, J K L)<span class="sc">Ctrl+Mayús+K</span></button></li>
-        </ul>
+                  </ul>
       </li>
       <li role="none"><button class="mb" role="menuitem" id="mbFormat" aria-haspopup="menu" aria-expanded="false" aria-controls="mFormat" aria-keyshortcuts="Alt+O" tabindex="-1"><span>F<u>o</u>rmato</span></button>
         <ul class="menu" role="menu" id="mFormat" aria-label="Formato" hidden>
@@ -441,7 +441,7 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
         <li><b>Claves:</b> la copia facsimilar las lleva siempre, en cada sistema, como la tinta. En las partituras comunes, en Formato › Qué incluir se elige si se escriben al comienzo de cada parte y en cada cambio de clave, según la tabla 2 del Manual Internacional (también las claves en otras líneas y con 8 o 15). En braille no determinan la altura de las notas, pero ayudan a entender la partitura en tinta.</li>
         <li><b>Copia facsimilar:</b> Formato › Copia facsimilar respeta la disposición de la tinta: cada sistema de la partitura impresa empieza una sección en braille, con la clave de cada pentagrama al comienzo (y los cambios de clave donde ocurren), y antes de cada página impresa va una línea de puntos 3 6 con el número de esa página a la derecha. Necesita los saltos de sistema de la tinta: los traen los MusicXML exportados por MuseScore, Finale o Sibelius, y los archivos de MuseScore con saltos de línea o de página. Los MIDI no los traen.</li>
         <li><b>Vista de edición y vista de lectura:</b> las partituras se abren en la vista de lectura (se puede cambiar en Ver › Abrir las partituras en la vista de lectura); una hoja vacía, en la vista de edición, donde se escribe y se corrige el braille. F4 (o Ver › Vista de lectura) pasa a la vista de lectura: la hoja cambia de color y no se puede editar nada; al moverte con las flechas suena la nota o el acorde bajo el cursor y NVDA dice cuál es (por ejemplo, «do negra en cuarta octava»; la octava solo se dice cuando el braille escribe el signo de octava, y los silencios se dicen pero no suenan). Sobre los demás signos no suena nada y NVDA dice su nombre: «signo de cuarta octava», «sostenido», «mano derecha», «intervalo de tercera», «puntillo», «clave de sol»… Con cualquier opción, la línea braille muestra la hoja como en la vista de edición, con el cursor y los botones de enrutamiento (que también hacen sonar la nota). En Ver › Vista de lectura: qué se dice se elige qué se oye: los puntos y el nombre (NVDA dice los dos; es lo normal), solo los puntos (como en la vista de edición), o solo el nombre (lo dice la voz de la aplicación; los puntos los dice NVDA al mover el cursor, así que para no oírlos se silencia NVDA con NVDA + S, y la línea braille sigue funcionando). Con Control + flechas, el compás entero con todas sus partes, al tempo elegido y con el instrumento de cada parte. Escape o F4 vuelven a la vista de edición, con el cursor donde quedó la lectura.</li>
-        <li><b>Corregir:</b> Control + I lleva el cursor al comienzo del compás que indiques. Con F8 vas al siguiente aviso, también en la hoja. Activa la escritura de seis teclas con Control + Mayúsculas + K, borra el signo equivocado, escribe el correcto y pulsa Intro: la escritura de seis teclas se desactiva y el braille se vuelve a convertir (sin seis teclas, se convierte con Control + Intro). Escape cancela: la hoja vuelve a como estaba en la última conversión: se actualizan la lectura por compases, la reproducción y lo que exportes. Si la partitura vino en tinta, desde ese momento manda el braille corregido.</li>
+        <li><b>Corregir:</b> Control + I lleva el cursor al comienzo del compás que indiques. Con F8 vas al siguiente aviso (los avisos están solo en la vista de edición). En la vista de edición se corrige directamente: borra el signo equivocado y escribe el correcto con F D S y J K L pulsadas a la vez (la escritura de seis teclas está siempre activa ahí) o con el teclado de la línea braille; Intro pasa de línea. Control + Intro vuelve a convertir; Escape cancela: la hoja vuelve a como estaba en la última conversión. Al convertir se actualizan la lectura por compases, la reproducción y lo que exportes. Si la partitura vino en tinta, desde ese momento manda el braille corregido.</li>
         <li><b>Escuchar:</b> Control + Mayúsculas + R reproduce, pausa o continúa; Escape detiene. En el menú Reproducir se elige desde qué compás y el tempo. Se tocan las repeticiones (barras de repetición y casillas de 1.ª y 2.ª vez); D.C., D.S. y coda todavía no. Si la partitura tiene metrónomo al comienzo, se toca a ese tempo; el que se elija en el menú o con Control + Mayúsculas + flechas vale para esa partitura.</li>
         <li><b>Guardar:</b> el código musical y el formato del archivo son cosas distintas: el código (Formato) decide qué signos y qué disposición lleva la música; el formato del archivo, .bra (tabla española) o .brf (tabla norteamericana), solo decide con qué caracteres se guardan las mismas celdas. Control + S guarda en el formato del archivo abierto (o, si la partitura viene de la tinta, en .bra con el Manual Internacional y en .brf con BANA); Archivo › Guardar braille como permite elegir .bra o .brf con cualquiera de los dos códigos. Para pasar una partitura ya escrita en braille a otro código (por ejemplo, un .bra con el Manual Internacional a BANA 2015 en .brf): elija el otro código en Formato, acepte «Volver a escribir la música» y luego use Guardar braille como › .brf. Al abrir un archivo braille, el código se reconoce solo (los números de compás al comienzo de las líneas son de BANA) y se dice al abrirlo. En Archivo › Exportar están MusicXML, MuseScore, LilyPond, MIDI y el audio en MP3.</li>
       </ol>
@@ -470,8 +470,8 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
           <tr><td>Control + Mayúsculas + L</td><td>Braille en puntos para la línea braille, o con los caracteres del archivo</td></tr>
           <tr><td>Control + Mayúsculas + flecha arriba / abajo</td><td>Subir o bajar el volumen de la reproducción (de 10 a 200 %)</td></tr>
           <tr><td>Control + Mayúsculas + flecha derecha / izquierda</td><td>Mientras suena o en pausa: más rápido o más lento, de 5 en 5 negras por minuto (de 30 a 240). Sin reproducir, seleccionan palabras como siempre; el tempo se cambia en Reproducir › Tempo.</td></tr>
-          <tr><td>Control + Mayúsculas + K</td><td>Activar o desactivar la escritura de seis teclas (F D S, J K L); empieza desactivada. Con ella activada, Intro termina la corrección: la desactiva y vuelve a convertir</td></tr>
-          <tr><td>Escape (en la hoja)</td><td>Cancelar la corrección: descarta lo escrito desde la última conversión, con seis teclas o con la línea braille, y desactiva la escritura de seis teclas. Si algo está sonando, solo detiene la reproducción</td></tr>
+          <tr><td>F D S, J K L (en la vista de edición)</td><td>Escritura de seis teclas: los puntos 1 2 3 y 4 5 6, pulsados a la vez; siempre activa en la vista de edición</td></tr>
+          <tr><td>Escape (en la hoja)</td><td>Cancelar la corrección: descarta lo escrito desde la última conversión, con seis teclas o con la línea braille. Si algo está sonando, solo detiene la reproducción</td></tr>
           <tr><td>Control + Mayúsculas + P</td><td>Decir los puntos al mover el cursor (para quien no usa línea braille)</td></tr>
           <tr><td>Control + Mayúsculas + C</td><td>Fondo oscuro y letras blancas</td></tr>
           <tr><td>Control + Más / Control + Menos</td><td>Aumentar o reducir el zoom (de 100 a 200 %)</td></tr>
@@ -7858,7 +7858,7 @@ var PIANO = (function () {
     }
     if (!saved || saved.v !== 2) prefs.dots = !(lsGet('b2m-unidots') === '' && !saved); // braille en puntos: activado al empezar
     prefs.v = 2;
-    prefs.sixkey = false; // la escritura de seis teclas empieza siempre desactivada
+    prefs.sixkey = false; // ya no se usa: la escritura de seis teclas está siempre activa en la vista de edición
     if (!(prefs.zoom >= 1 && prefs.zoom <= 2)) prefs.zoom = 1;
     if (prefs.table !== 'es' && prefs.table !== 'ascii') prefs.table = 'es';
   })();
@@ -8206,14 +8206,13 @@ var PIANO = (function () {
   var KEYS = { KeyF: 1, KeyD: 2, KeyS: 4, KeyJ: 8, KeyK: 16, KeyL: 32 };
   var down = {}, chord = 0;
   // Escape cancela la corrección: se descarta lo escrito desde la última conversión (con seis teclas o con la línea
-  // braille) y se desactiva la escritura de seis teclas. Si algo está sonando, Escape solo detiene la reproducción.
+  // braille). Si algo está sonando, Escape solo detiene la reproducción.
   brl.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && readMode && !e.ctrlKey && !e.altKey && !e.metaKey && playState === 'idle') { e.preventDefault(); e.stopPropagation(); setReadMode(false); return; }
     if (e.key !== 'Escape' || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || playState !== 'idle' || pianoWait) return;
-    var wasSix = prefs.sixkey;
-    if (wasSix) { prefs.sixkey = false; down = {}; chord = 0; savePrefs(); syncMenus(); }
-    var changed = sheetSnap && D.source && editorAscii(sheetSnap.tbl) !== sheetSnap.ascii;
-    if (!changed && !wasSix) return;
+    down = {}; chord = 0;
+    var changed = sheetSnap && D.source && editorAscii(sheetSnap.tbl) !== sheetSnap.ascii, wasSix = false;
+    if (!changed) return;
     e.preventDefault(); e.stopPropagation();
     if (changed) {
       var pos = brl.selectionStart;
@@ -8221,26 +8220,17 @@ var PIANO = (function () {
       D.dirty = sheetSnap.dirty; try { brl.setSelectionRange(Math.min(pos, brl.value.length), Math.min(pos, brl.value.length)); } catch (er) {}
       autosave(); syncMenus();
     }
-    announce(changed ? 'Corrección cancelada: la hoja volvió a como estaba en la última conversión.' + (wasSix ? ' Escritura de seis teclas desactivada.' : '') : 'Escritura de seis teclas desactivada; no había cambios.');
+    announce('Corrección cancelada: la hoja volvió a como estaba en la última conversión.');
   });
+  // la escritura de seis teclas está siempre activa en la vista de edición: las teclas físicas F D S J K L forman la
+  // celda; lo que llega desde el teclado de la línea braille (NVDA lo envía como caracteres, sin tecla física) entra tal cual
+  function sixActive() { return !readMode && !brl.readOnly; }
   brl.addEventListener('keydown', function (e) {
-    if (!prefs.sixkey || e.ctrlKey || e.metaKey || e.altKey) return;
-    // Intro termina la corrección: se apaga la escritura de seis teclas y se vuelve a convertir (Mayúsculas + Intro: salto de línea)
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault(); down = {}; chord = 0;
-      prefs.sixkey = false; savePrefs(); syncMenus();
-      var pos = brl.selectionStart;
-      if (D.dirty || !D.source) { CMD.convert(); try { brl.setSelectionRange(pos, pos); } catch (er) {} }
-      setTimeout(function () {
-        var n = D.warnings ? D.warnings.length : 0;
-        announce('Corrección terminada; escritura de seis teclas desactivada. ' + (D.current ? 'Se volvió a convertir: ' + (n ? plural(n, 'aviso', 'avisos') + ' (F8 para recorrerlos).' : 'sin avisos.') : ''));
-      }, 150);
-      return;
-    }
+    if (!sixActive() || e.ctrlKey || e.metaKey || e.altKey) return;
     if (KEYS[e.code]) { e.preventDefault(); down[e.code] = true; chord |= KEYS[e.code]; }
   });
   brl.addEventListener('keyup', function (e) {
-    if (!prefs.sixkey || !KEYS[e.code]) return;
+    if (!sixActive() || !KEYS[e.code]) return;
     e.preventDefault(); delete down[e.code];
     if (Object.keys(down).length === 0 && chord) {
       var ch = prefs.dots ? String.fromCharCode(0x2800 + chord) : D.textTable === 'es' ? (B2M.esChar(chord) || String.fromCharCode(0x2800 + chord)) : B2M.NABCC[chord];
@@ -8817,7 +8807,7 @@ var PIANO = (function () {
     readMode = on; readIndex = null;
     document.documentElement.toggleAttribute('data-reading', !!on); $('viewName').textContent = on ? '(vista de lectura)' : '(vista de edición)';
     if (on) {
-      if (prefs.sixkey) { prefs.sixkey = false; down = {}; chord = 0; savePrefs(); syncMenus(); }
+      down = {}; chord = 0;
       if (D.dirty && D.source) CMD.convert(); // lo escrito y sin convertir también se oye
       brl.readOnly = true;
       // la lectura empieza al comienzo de la hoja: el título y el compositor son parte de la partitura
@@ -9244,8 +9234,8 @@ var PIANO = (function () {
         announce('Se ' + (r.removed === 1 ? 'quitó una nota repetida' : 'quitaron ' + r.removed + ' notas repetidas') + '. Si la copia estaba sola en su voz, quedó un silencio. Para conservar la corrección, exporte la partitura a MuseScore o a MusicXML.');
       } catch (e) { say('No se pudieron quitar las notas repetidas: ' + errMsg(e), true); }
     },
-    warnNext: function () { nextWarning(1); },
-    warnPrev: function () { nextWarning(-1); },
+    warnNext: function () { if (readMode) { announce('Los avisos están en la vista de edición: F4 para pasar a ella.'); return; } nextWarning(1); },
+    warnPrev: function () { if (readMode) { announce('Los avisos están en la vista de edición: F4 para pasar a ella.'); return; } nextWarning(-1); },
     goMeasure: function () {
       if (!need('score')) return;
       var n = D.current.desc.length;
@@ -9346,7 +9336,7 @@ var PIANO = (function () {
     $('pageCustomLbl').textContent = prefs.page === 'custom' ? 'Personalizada… (' + pageSize().w + ' × ' + pageSize().h + ')' : 'Personalizada…';
     check('optLyrics', prefs.lyrics); check('optFacsimile', prefs.facsimile); check('readMode', readMode); check('openRead', prefs.openRead !== false); check('viewEdit', !readMode); check('readVoiceNvda', prefs.readVoice === 'nvda'); check('readVoiceApp', prefs.readVoice === 'app'); check('readVoiceNone', prefs.readVoice === 'none'); check('optClefs', prefs.clefs === 'start'); check('optNumbers', prefs.numbers && !onceNorm()); $('numLbl').textContent = onceNorm() ? 'Los números de compás al comienzo de cada grupo (solo con BANA 2015)' : 'Los números de compás al comienzo de cada grupo'; check('optHairpins', prefs.hairpins);
     check('intAuto', prefs.intervals === 'auto'); check('intDown', prefs.intervals === 'down'); check('intUp', prefs.intervals === 'up');
-    check('bookmode', D.book); check('sixkey', prefs.sixkey);
+    check('bookmode', D.book); 
     check('contrast', prefs.contrast); check('dots', prefs.dots); check('sayDots', prefs.sayDots); check('choirAah', prefs.choir !== 'ooh'); check('choirOoh', prefs.choir === 'ooh'); check('soundPiano', usePiano()); $('volLbl').textContent = 'Subir el volumen (' + (prefs.volume || 100) + ' %)'; check('soundSynth', !usePiano()); check('showMeasures', prefs.showMeasures); check('showInk', prefs.showInk); check('showXml', prefs.showXml);
     $('saveBrlLbl').textContent = 'Guardar braille (' + (defaultFmt() === 'es' ? '.bra' : '.brf') + ')';
     $('fromLbl').textContent = 'Desde el compás… (' + playFrom + ')'; $('tempoLbl').textContent = 'Tempo… (' + (D && D.source ? curTempo() : prefs.tempo) + ')';
@@ -9461,7 +9451,6 @@ var PIANO = (function () {
       if (e.shiftKey && e.code === 'KeyD') { e.preventDefault(); runCmd('meta'); return; }
       if (e.shiftKey && e.code === 'KeyL') { e.preventDefault(); runCmd('dots'); return; }
       if (e.shiftKey && e.code === 'KeyP') { e.preventDefault(); runCmd('sayDots'); return; }
-      if (e.shiftKey && e.code === 'KeyK') { e.preventDefault(); runCmd('sixkey'); return; }
       if (e.shiftKey && e.code === 'KeyR') { e.preventDefault(); runCmd('play'); return; } // reproducir, pausar o continuar (F5 queda para el navegador)
       if (e.shiftKey && (e.key === 'ArrowRight' || e.key === 'ArrowLeft') && playState !== 'idle') { e.preventDefault(); changeTempo(e.key === 'ArrowRight' ? 5 : -5); return; }
       if (e.shiftKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); setVolume(e.key === 'ArrowUp' ? 10 : -10); return; }
