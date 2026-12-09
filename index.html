@@ -387,6 +387,17 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
   </form>
 </dialog>
 
+<dialog id="dlgSave" aria-labelledby="dlgSaveT" aria-describedby="saveText">
+  <form method="dialog">
+    <h2 id="dlgSaveT">Guardar los cambios</h2>
+    <p id="saveText"></p>
+    <div class="row dlgbtns">
+      <button type="submit" value="save" class="primary" id="saveYes">Guardar</button>
+      <button type="submit" value="discard">No guardar</button>
+      <button type="submit" value="cancel">Cancelar</button>
+    </div>
+  </form>
+</dialog>
 <dialog id="dlgCode" aria-labelledby="dlgCodeT" aria-describedby="codeText">
   <form method="dialog">
     <h2 id="dlgCodeT">Cambiar el código musical</h2>
@@ -443,7 +454,7 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
         <li><b>Vista de edición y vista de lectura:</b> las partituras se abren en la vista de lectura (se puede cambiar en Ver › Abrir las partituras en la vista de lectura); una hoja vacía, en la vista de edición, donde se escribe y se corrige el braille. F4 (o Ver › Vista de lectura) pasa a la vista de lectura: la hoja cambia de color y no se puede editar nada; al moverte con las flechas suena la nota o el acorde bajo el cursor y NVDA dice cuál es (por ejemplo, «do negra en cuarta octava»; la octava solo se dice cuando el braille escribe el signo de octava, y los silencios se dicen pero no suenan). Sobre los demás signos no suena nada y NVDA dice su nombre: «signo de cuarta octava», «sostenido», «mano derecha», «intervalo de tercera», «puntillo», «clave de sol»… Con cualquier opción, la línea braille muestra la hoja como en la vista de edición, con el cursor y los botones de enrutamiento (que también hacen sonar la nota). En Ver › Vista de lectura: qué se dice se elige qué se oye: los puntos y el nombre (NVDA dice los dos; es lo normal), solo los puntos (como en la vista de edición), o solo el nombre (lo dice la voz de la aplicación; los puntos los dice NVDA al mover el cursor, así que para no oírlos se silencia NVDA con NVDA + S, y la línea braille sigue funcionando). Con Control + flechas, el compás entero con todas sus partes, al tempo elegido y con el instrumento de cada parte. F4 vuelve a la vista de edición, con el cursor donde quedó la lectura.</li>
         <li><b>Corregir:</b> Control + I lleva el cursor al comienzo del compás que indiques. Con F8 vas al siguiente aviso (los avisos están solo en la vista de edición). En la vista de edición se corrige directamente: borra el signo equivocado y escribe el correcto con F D S y J K L pulsadas a la vez (la escritura de seis teclas está siempre activa ahí) o con el teclado de la línea braille; Intro pasa de línea. Control + Intro vuelve a convertir; Escape cancela: la hoja vuelve a como estaba en la última conversión. Al convertir se actualizan la lectura por compases, la reproducción y lo que exportes. Si la partitura vino en tinta, desde ese momento manda el braille corregido.</li>
         <li><b>Escuchar:</b> Control + Mayúsculas + R reproduce, pausa o continúa; Escape detiene. En el menú Reproducir se elige desde qué compás y el tempo. Se tocan las repeticiones (barras de repetición y casillas de 1.ª y 2.ª vez); D.C., D.S. y coda todavía no. Si la partitura tiene metrónomo al comienzo, se toca a ese tempo; el que se elija en el menú o con Control + Mayúsculas + flechas vale para esa partitura.</li>
-        <li><b>Guardar:</b> el código musical y el formato del archivo son cosas distintas: el código (Formato) decide qué signos y qué disposición lleva la música; el formato del archivo, .bra (tabla española) o .brf (tabla norteamericana), solo decide con qué caracteres se guardan las mismas celdas. Control + S guarda en el formato del archivo abierto (o, si la partitura viene de la tinta, en .bra con el Manual Internacional y en .brf con BANA); Archivo › Guardar braille como permite elegir .bra o .brf con cualquiera de los dos códigos. Para pasar una partitura ya escrita en braille a otro código (por ejemplo, un .bra con el Manual Internacional a BANA 2015 en .brf): elija el otro código en Formato, acepte «Volver a escribir la música» y luego use Guardar braille como › .brf. Al abrir un archivo braille, el código se reconoce solo (los números de compás al comienzo de las líneas son de BANA) y se dice al abrirlo. En Archivo › Exportar están MusicXML, MuseScore, LilyPond, MIDI y el audio en MP3.</li>
+        <li><b>Guardar:</b> el código musical y el formato del archivo son cosas distintas: el código (Formato) decide qué signos y qué disposición lleva la música; el formato del archivo, .bra (tabla española) o .brf (tabla norteamericana), solo decide con qué caracteres se guardan las mismas celdas. Si hay cambios sin guardar, al cerrar la partitura, abrir otra o recuperar la última, la aplicación pregunta si se guardan (Guardar, No guardar o Cancelar); al cerrar la ventana o la pestaña (por ejemplo con Alt + F4), el navegador avisa que hay cambios sin guardar. Control + S guarda en el formato del archivo abierto (o, si la partitura viene de la tinta, en .bra con el Manual Internacional y en .brf con BANA); Archivo › Guardar braille como permite elegir .bra o .brf con cualquiera de los dos códigos. Para pasar una partitura ya escrita en braille a otro código (por ejemplo, un .bra con el Manual Internacional a BANA 2015 en .brf): elija el otro código en Formato, acepte «Volver a escribir la música» y luego use Guardar braille como › .brf. Al abrir un archivo braille, el código se reconoce solo (los números de compás al comienzo de las líneas son de BANA) y se dice al abrirlo. En Archivo › Exportar están MusicXML, MuseScore, LilyPond, MIDI y el audio en MP3.</li>
       </ol>
       <p>La barra de menús se abre con Alt o con F10; las flechas recorren los menús, Intro elige y Escape vuelve a la hoja. Alt con la letra subrayada abre cada menú: Alt + A Archivo, Alt + E Edición, Alt + O Formato, Alt + V Ver, Alt + R Reproducir, Alt + Y Ayuda.</p>
       <p><b>Línea braille:</b> con Ver › Braille en puntos (Control + Mayúsculas + L, activado al empezar) la hoja muestra los puntos braille mismos, y NVDA los lleva a la línea braille tal cual, con cualquier tabla braille del lector de pantalla. Con la página de 40 × 25, cada línea de la partitura ocupa una línea braille de 40 celdas. Guardar braille sigue guardando el archivo .bra o .brf.</p>
@@ -7879,7 +7890,7 @@ var PIANO = (function () {
   // source: 'braille' (manda el texto de la hoja) o 'score' (manda la partitura en tinta; la hoja es su braille)
   var D = null;
   function emptyDoc() {
-    return { source: null, name: '', base: '', textTable: prefs.table, norm: prefs.table, fileFmt: null, score: null, rawXml: '', srcKind: '', lyWarnings: [], fileMeta: null,
+    return { source: null, name: '', base: '', textTable: prefs.table, norm: prefs.table, fileFmt: null, unsaved: false, score: null, rawXml: '', srcKind: '', lyWarnings: [], fileMeta: null,
       metaOver: {}, rendered: null, result: null, pieceIdx: 0, current: null, chk: null, dups: [], warnings: [], warnIdx: -1, dirty: false, book: false };
   }
   D = emptyDoc();
@@ -7902,7 +7913,7 @@ var PIANO = (function () {
   }
   function autosave() {
     if (!D.source) { lsSet('conv-brl', null); return; }
-    lsSet('conv-brl', editorAscii()); lsSet('conv-tbl', D.textTable); lsSet('conv-name', D.name);
+    lsSet('conv-brl', editorAscii()); lsSet('conv-tbl', D.textTable); lsSet('conv-name', D.name); lsSet('conv-unsaved', D.unsaved ? '1' : '0');
   }
 
   // ---------------------------------------------------------------- opciones
@@ -8280,7 +8291,7 @@ var PIANO = (function () {
     if (prefs.dots && /[^⠀-⣿\s]/.test(v)) { var c = B2M.toUnicode(v, D.textTable); if (c.length === v.length) { brl.value = c; brl.setSelectionRange(pos, pos); } }
     else if (!prefs.dots && /[⠀-⣿]/.test(v)) { var c2 = B2M.fromUnicode(v, D.textTable); if (c2.length === v.length) { brl.value = c2; brl.setSelectionRange(pos, pos); } }
     if (!D.source) { D.source = 'braille'; D.textTable = prefs.table; }
-    D.dirty = true;
+    D.dirty = true; D.unsaved = true;
     autosave(); syncMenus();
   });
   function focusEditor() { try { brl.focus(); } catch (e) {} }
@@ -8317,14 +8328,14 @@ var PIANO = (function () {
     var endRec = new Uint8Array([].concat(u32(0x06054b50), u16(0), u16(0), u16(files.length), u16(files.length), u32(csize), u32(off), u16(0)));
     return new Blob(chunks.concat(central, [endRec]), { type: 'application/zip' });
   }
-  function saveFile(base, ext, data, what, fallbackExt) {
+  function saveFile(base, ext, data, what, fallbackExt, onSaved) {
     if (!downloads) { say('En esta vista no se pueden guardar archivos. Use Archivo › Copiar.', true); return; }
-    downloads.save({ filename: base + '.' + ext, data: data }).then(function () { say('Se guardó ' + base + '.' + ext + '.'); })
+    downloads.save({ filename: base + '.' + ext, data: data }).then(function () { say('Se guardó ' + base + '.' + ext + '.'); if (onSaved) onSaved(); })
       .catch(function (e) {
         if (e && e.code === 'declined') { say('No se guardó el archivo.'); return; }
         if (e && e.code === 'rejected_extension') {
           var fx = fallbackExt || (data instanceof Blob ? 'zip' : 'txt');
-          downloads.save({ filename: base + '-' + ext + '.' + fx, data: data }).then(function () { say('Se guardó ' + base + '-' + ext + '.' + fx + '. Cambie la extensión a .' + ext + ' para abrirlo en ' + what + '.'); })
+          downloads.save({ filename: base + '-' + ext + '.' + fx, data: data }).then(function () { if (onSaved) onSaved(); say('Se guardó ' + base + '-' + ext + '.' + fx + '. Cambie la extensión a .' + ext + ' para abrirlo en ' + what + '.'); })
             .catch(function () { say('No se pudo guardar el archivo aquí. Use Archivo › Copiar.', true); });
           return;
         }
@@ -8355,10 +8366,23 @@ var PIANO = (function () {
     }
     return editorAscii(fmt).replace(/\r?\n/g, '\r\n') + '\r\n';
   }
-  function saveBraille(fmt) {
+  function saveBraille(fmt, then) {
     if (!need('doc') || !need('save')) return;
-    var m = metaOf(metaKey());
-    saveFile(safeName(D.base || m.title), fmt === 'es' ? 'bra' : 'brf', brailleOut(fmt), 'su visualizador o editor braille', 'txt');
+    var m = metaOf(metaKey()), doc = D;
+    saveFile(safeName(D.base || m.title), fmt === 'es' ? 'bra' : 'brf', brailleOut(fmt), 'su visualizador o editor braille', 'txt', function () { doc.unsaved = false; if (doc === D) lsSet('conv-unsaved', '0'); if (then) then(); });
+  }
+  // cambios sin guardar: al salir de la aplicación el navegador pregunta; al cerrar la partitura o abrir otra, la aplicación
+  function markUnsaved() { if (D.source) D.unsaved = true; }
+  window.addEventListener('beforeunload', function (e) { if (D && D.unsaved) { e.preventDefault(); e.returnValue = ''; return ''; } });
+  function askSave(then) {
+    if (!D.unsaved) { then(); return; }
+    var name = metaOf(metaKey()).title || D.base || 'la partitura';
+    $('saveText').textContent = '«' + name + '» tiene cambios sin guardar. ¿Guardarlos antes de seguir? (Se guarda en ' + (defaultFmt() === 'es' ? '.bra' : '.brf') + '.)';
+    openDlg($('dlgSave'), function (v) {
+      if (v === 'save') saveBraille(defaultFmt(), function () { setTimeout(then, 0); });
+      else if (v === 'discard') { D.unsaved = false; setTimeout(then, 0); }
+    });
+    setTimeout(function () { try { $('saveYes').focus(); } catch (e) {} }, 30);
   }
   function hasTempo(sc) { return sc.parts.some(function (p) { return p.measures.some(function (m) { return m.tempos && m.tempos.length; }); }); }
   function audioOpts(sc) { return hasTempo(sc) ? {} : { bpm: Math.min(240, Math.max(30, +prefs.tempo || 96)) }; }
@@ -9030,7 +9054,7 @@ var PIANO = (function () {
     openDlg($('dlgMeta'), function (v) {
       if (v !== 'ok') return;
       var o = {}; Object.keys(META).forEach(function (x) { o[x] = $(META[x]).value.trim(); });
-      D.metaOver[k] = o;
+      D.metaOver[k] = o; markUnsaved();
       // el título, el compositor y los demás datos son parte de la partitura: también se escriben en la hoja braille
       var inSheet = false;
       if (D.source === 'score') applyMetaToScore(D.score);
@@ -9123,7 +9147,7 @@ var PIANO = (function () {
     if (!D.current || D.book || !D.result || D.result.pieces.length !== 1) { announce('No se pudo volver a escribir la música.'); return; }
     var xml = xmlOut(), name = D.name, base = D.base;
     var old = prefs.table; prefs.table = t; savePrefs();
-    try { loadScore(xml, name || (base + '.bra'), 'braille', []); D.base = base; }
+    try { loadScore(xml, name || (base + '.bra'), 'braille', []); D.base = base; markUnsaved(); }
     catch (e) { prefs.table = old; savePrefs(); announce('No se pudo volver a escribir la música: ' + e.message); return; }
     syncMenus(); focusEditor();
   }
@@ -9143,7 +9167,7 @@ var PIANO = (function () {
       var tb = D.textTable, st = t === 'es' ? stripMarginNumbers(B2M.toUnicode(editorAscii(tb), tb)) : { n: 0 };
       var same = curNorm() === t;
       prefs.table = t; D.norm = t; savePrefs();
-      if (st.n) { setEditor(B2M.fromUnicode(st.text, tb), tb); if (D.source === 'braille') parseBraille(false); else D.dirty = true; }
+      if (st.n) { setEditor(B2M.fromUnicode(st.text, tb), tb); markUnsaved(); if (D.source === 'braille') parseBraille(false); else D.dirty = true; }
       autosave(); syncMenus();
       if (same && !st.n) { announce('Ya está elegido el ' + CODE_NAME[t] + '.'); return; }
       announce((t === 'es' ? 'Código musical: Manual Internacional de Musicografía Braille' : 'Código musical: BANA 2015') +
@@ -9157,8 +9181,8 @@ var PIANO = (function () {
     reformat(t === 'es' ? 'Código musical: Manual Internacional de Musicografía Braille' : 'Código musical: BANA 2015');
   }
   var CMD = {
-    open: openDialog,
-    example: function () { loadBraille(EXAMPLE, 'oda-a-la-alegria.brf', { table: 'ascii', noBook: true }); focusEditor(); openedDoc(); },
+    open: function () { askSave(openDialog); },
+    example: function () { askSave(function () { loadBraille(EXAMPLE, 'oda-a-la-alegria.brf', { table: 'ascii', noBook: true }); focusEditor(); openedDoc(); }); },
     saveBrl: function () { saveBraille(defaultFmt()); },
     saveBra: function () { saveBraille('es'); },
     saveBrf: function () { saveBraille('ascii'); },
@@ -9205,6 +9229,7 @@ var PIANO = (function () {
     copyLy: function () { if (!need('score')) return; var base = safeName(titleOut()); copyText(LY.fromScore(scoreOut(), { fileName: base, title: titleOut() }).text, 'Código LilyPond copiado.'); },
     close: function () {
       if (!need('doc')) return;
+      if (D.unsaved) { askSave(function () { CMD.close(); }); return; }
       if (readMode) setReadMode(false, true);
       stopPlay(); D = emptyDoc(); brl.value = ''; autosave();
       renderPieceList(); renderMeasures([]); renderWarnings(); renderXml(); renderInk(); syncMenus();
@@ -9223,6 +9248,7 @@ var PIANO = (function () {
     meta: function () { if (!need('score')) return; openMeta(); },
     dedupe: function () {
       if (!need('dups')) return;
+      markUnsaved();
       try {
         var raw = D.srcKind === 'ly' ? LY.toMusicXML(D.lyText, { title: D.base }).xml : D.rawXml;
         var r = PERCB.dedupeXML(raw);
@@ -9488,7 +9514,11 @@ var PIANO = (function () {
   }
   CMD.recover = function () {
     if (!recovered) { announce('No hay ninguna partitura para recuperar.'); return; }
+    if (D.unsaved) { askSave(function () { CMD.recover(); }); return; }
+    var wasUnsaved = lsGet('conv-unsaved') === '1';
     loadBraille(recovered.text, recovered.name, { table: recovered.table, quiet: true }); openedDoc();
+    D.unsaved = wasUnsaved; // lo que no se había guardado antes de cerrar sigue sin guardar
+    lsSet('conv-unsaved', wasUnsaved ? '1' : '0');
     say('Se recuperó la última partitura' + (recovered.name ? ' («' + recovered.name + '»)' : '') + '. ' + statusEl.textContent);
     recovered = null; syncRecover();
   };
