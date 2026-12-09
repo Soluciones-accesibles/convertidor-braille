@@ -274,11 +274,11 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
         <ul class="menu" role="menu" id="mView" aria-label="Ver" hidden>
           <li role="none"><button role="menuitemradio" tabindex="-1" data-cmd="viewEdit" aria-checked="true"><span class="chk"></span>Vista de edición</button></li>
           <li role="none"><button role="menuitemradio" tabindex="-1" data-cmd="readMode" aria-checked="false" aria-keyshortcuts="F4" data-need="score"><span class="chk"></span>Vista de lectura (con sonido, sin edición)<span class="sc">F4</span></button></li>
-          <li role="none" class="hassub"><button role="menuitem" tabindex="-1" aria-haspopup="menu" aria-expanded="false" data-sub="subReadVoice"><span class="chk"></span>Vista de lectura: quién dice las notas<span class="sc" aria-hidden="true">▸</span></button>
-            <ul class="menu sub" role="menu" id="subReadVoice" aria-label="Vista de lectura: quién dice las notas" hidden>
-              <li role="none"><button role="menuitemradio" tabindex="-1" data-cmd="readVoiceNvda" aria-checked="false"><span class="chk"></span>NVDA dice las notas y los signos (para leer sin línea braille)</button></li>
-              <li role="none"><button role="menuitemradio" tabindex="-1" data-cmd="readVoiceApp" aria-checked="false"><span class="chk"></span>La voz de la aplicación dice las notas (la línea braille sigue mostrando la hoja)</button></li>
-              <li role="none"><button role="menuitemradio" tabindex="-1" data-cmd="readVoiceNone" aria-checked="false"><span class="chk"></span>Nadie: solo suenan las notas</button></li>
+          <li role="none" class="hassub"><button role="menuitem" tabindex="-1" aria-haspopup="menu" aria-expanded="false" data-sub="subReadVoice"><span class="chk"></span>Vista de lectura: con o sin línea braille<span class="sc" aria-hidden="true">▸</span></button>
+            <ul class="menu sub" role="menu" id="subReadVoice" aria-label="Vista de lectura: con o sin línea braille" hidden>
+              <li role="none"><button role="menuitemradio" tabindex="-1" data-cmd="readVoiceNvda" aria-checked="false"><span class="chk"></span>Sin línea braille: NVDA dice el nombre de cada nota y signo</button></li>
+              <li role="none"><button role="menuitemradio" tabindex="-1" data-cmd="readVoiceNone" aria-checked="false"><span class="chk"></span>Con línea braille: la línea muestra la hoja como en la vista de edición y suenan las notas</button></li>
+              <li role="none"><button role="menuitemradio" tabindex="-1" data-cmd="readVoiceApp" aria-checked="false"><span class="chk"></span>Con línea braille y voz: además, la voz de la aplicación dice el nombre de la nota</button></li>
             </ul>
           </li>
           <li role="separator"></li>
@@ -338,7 +338,7 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
   <section class="sheet" aria-labelledby="h-brl">
     <h2 id="h-brl">Partitura en braille <span id="viewName" class="viewname">(vista de edición)</span></h2>
     <div id="brlWrap"><textarea id="brl" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="brl-hint"></textarea><div id="rdMark" aria-hidden="true" hidden></div></div>
-    <div id="rdBox" class="sr" role="slider" tabindex="-1" aria-roledescription="vista de lectura" aria-valuemin="0" aria-valuemax="999999" aria-valuenow="0" aria-valuetext="" hidden></div>
+    <div id="rdBox" class="sr" role="listbox" tabindex="-1" aria-label="Vista de lectura" hidden></div>
     <p class="hint" id="brl-hint">Convierte y exporta partituras braille desde distintos formatos. Control + O abre una partitura; Alt o F10, el menú.</p>
   </section>
 
@@ -439,7 +439,7 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
         <li><b>Formato:</b> primero el código musical, que decide cómo se escribe la música (Manual Internacional de Musicografía Braille, o BANA 2015; no cambia el tipo de archivo); los submenús Tamaño de página y Qué incluir (la letra, los reguladores, los números de compás y las claves); la copia facsimilar; el submenú Intervalos de los acordes, que indica cómo leer los acordes de un .bra o .brf abierto; y el modo libro, para leer libros braille con texto y ejemplos musicales. Los submenús se abren con flecha derecha o Intro y se cierran con flecha izquierda o Escape.</li>
         <li><b>Claves:</b> la copia facsimilar las lleva siempre, en cada sistema, como la tinta. En las partituras comunes, en Formato › Qué incluir se elige si se escriben al comienzo de cada parte y en cada cambio de clave, según la tabla 2 del Manual Internacional (también las claves en otras líneas y con 8 o 15). En braille no determinan la altura de las notas, pero ayudan a entender la partitura en tinta.</li>
         <li><b>Copia facsimilar:</b> Formato › Copia facsimilar respeta la disposición de la tinta: cada sistema de la partitura impresa empieza una sección en braille, con la clave de cada pentagrama al comienzo (y los cambios de clave donde ocurren), y antes de cada página impresa va una línea de puntos 3 6 con el número de esa página a la derecha. Necesita los saltos de sistema de la tinta: los traen los MusicXML exportados por MuseScore, Finale o Sibelius, y los archivos de MuseScore con saltos de línea o de página. Los MIDI no los traen.</li>
-        <li><b>Vista de edición y vista de lectura:</b> la hoja se abre en la vista de edición, donde se revisa y se corrige el braille. F4 (o Ver › Vista de lectura) pasa a la vista de lectura: la hoja cambia de color y no se puede editar nada; al moverte con las flechas suena la nota o el acorde bajo el cursor y NVDA dice cuál es (por ejemplo, «do negra en cuarta octava»; la octava solo se dice cuando el braille escribe el signo de octava, y los silencios se dicen pero no suenan). Sobre los demás signos no suena nada y NVDA dice su nombre: «signo de cuarta octava», «sostenido», «mano derecha», «intervalo de tercera», «puntillo», «clave de sol»… En Ver › Vista de lectura: quién dice las notas se puede elegir, en cambio, la voz de la aplicación (es la del navegador: la línea braille no recibe mensajes y sigue mostrando la hoja, y sobre los signos no dice nada) o que solo suenen las notas. Con Control + flechas, el compás entero con todas sus partes, al tempo elegido y con el instrumento de cada parte. Escape o F4 vuelven a la vista de edición, con el cursor donde quedó la lectura.</li>
+        <li><b>Vista de edición y vista de lectura:</b> la hoja se abre en la vista de edición, donde se revisa y se corrige el braille. F4 (o Ver › Vista de lectura) pasa a la vista de lectura: la hoja cambia de color y no se puede editar nada; al moverte con las flechas suena la nota o el acorde bajo el cursor y NVDA dice cuál es (por ejemplo, «do negra en cuarta octava»; la octava solo se dice cuando el braille escribe el signo de octava, y los silencios se dicen pero no suenan). Sobre los demás signos no suena nada y NVDA dice su nombre: «signo de cuarta octava», «sostenido», «mano derecha», «intervalo de tercera», «puntillo», «clave de sol»… En Ver › Vista de lectura: con o sin línea braille se elige la forma: «Sin línea braille» (NVDA dice el nombre de cada nota y signo; la línea braille mostraría esos nombres, porque NVDA le manda lo mismo que dice) o «Con línea braille» (el cursor queda en la hoja: la línea braille la muestra como en la vista de edición, con los botones de enrutamiento, NVDA lee como en la vista de edición y suena la nota; con «y voz», además la voz de la aplicación dice su nombre). Con Control + flechas, el compás entero con todas sus partes, al tempo elegido y con el instrumento de cada parte. Escape o F4 vuelven a la vista de edición, con el cursor donde quedó la lectura.</li>
         <li><b>Corregir:</b> Control + I lleva el cursor al comienzo del compás que indiques. Con F8 vas al siguiente aviso, también en la hoja. Activa la escritura de seis teclas con Control + Mayúsculas + K, borra el signo equivocado, escribe el correcto y pulsa Intro: la escritura de seis teclas se desactiva y el braille se vuelve a convertir (sin seis teclas, se convierte con Control + Intro). Escape cancela: la hoja vuelve a como estaba en la última conversión: se actualizan la lectura por compases, la reproducción y lo que exportes. Si la partitura vino en tinta, desde ese momento manda el braille corregido.</li>
         <li><b>Escuchar:</b> Control + Mayúsculas + R reproduce, pausa o continúa; Escape detiene. En el menú Reproducir se elige desde qué compás y el tempo. Se tocan las repeticiones (barras de repetición y casillas de 1.ª y 2.ª vez); D.C., D.S. y coda todavía no. Si la partitura tiene metrónomo al comienzo, se toca a ese tempo; el que se elija en el menú o con Control + Mayúsculas + flechas vale para esa partitura.</li>
         <li><b>Guardar:</b> el código musical y el formato del archivo son cosas distintas: el código (Formato) decide qué signos y qué disposición lleva la música; el formato del archivo, .bra (tabla española) o .brf (tabla norteamericana), solo decide con qué caracteres se guardan las mismas celdas. Control + S guarda en el formato del archivo abierto (o, si la partitura viene de la tinta, en .bra con el Manual Internacional y en .brf con BANA); Archivo › Guardar braille como permite elegir .bra o .brf con cualquiera de los dos códigos. Para pasar una partitura ya escrita en braille a otro código (por ejemplo, un .bra con el Manual Internacional a BANA 2015 en .brf): elija el otro código en Formato, acepte «Volver a escribir la música» y luego use Guardar braille como › .brf. Al abrir un archivo braille, el código se reconoce solo (los números de compás al comienzo de las líneas son de BANA) y se dice al abrirlo. En Archivo › Exportar están MusicXML, MuseScore, LilyPond, MIDI y el audio en MP3.</li>
@@ -8710,34 +8710,23 @@ var PIANO = (function () {
     res.text = tok && tok.name || (cells[c.col] > 0 ? dotsWords(cells[c.col]) : 'espacio');
     return res;
   }
-  // La vista de lectura con NVDA: el foco está en un control deslizante. Al moverse cambia su valor (aria-valuetext) y
-  // NVDA dice solo el valor: «do negra», «signo de quinta octava». La línea braille muestra el control: su descripción
-  // de función (aria-roledescription), que es la línea de la hoja en puntos con el cursor (puntos 7 y 8) en la celda
-  // que se lee, completada con celdas en blanco hasta el ancho de la línea braille para que el nombre dicho quede fuera
+  // Vista de lectura sin línea braille: NVDA dice el nombre de lo que hay bajo el cursor. El cuadro de lectura es una lista
+  // con una sola opción que se cambia en cada movimiento (aria-activedescendant): NVDA la dice al instante y corta lo
+  // anterior. NVDA manda a la línea braille el mismo texto que dice (los navegadores todavía no le pasan un texto aparte
+  // para el braille), por eso quien lee con línea braille usa la otra forma: el foco queda en la hoja.
   var rdBox = $('rdBox'), rdPos = 0, rdN = 0;
-  function brailleLine(pos) {
-    var L = lineAt(pos), tbl = D.textTable || prefs.table, u = '';
-    try { u = B2M.toUnicode(L.text, tbl); } catch (e) { u = L.text; }
-    u = u.replace(/[ \t]/g, '⠀');
-    if (u.length !== L.text.length) u = L.text.replace(/[^\u2800-\u28ff]/g, '⠀');
-    var a = u.split('');
-    if (L.col < a.length) { var cp = a[L.col].charCodeAt(0); if (cp >= 0x2800 && cp <= 0x28ff) a[L.col] = String.fromCharCode(cp | 0xC0); }
-    else { while (a.length < L.col) a.push('⠀'); a.push('⣀'); }
-    while (a.length < Math.max(40, pageSize().w)) a.push('⠀');
-    return a.join('');
-  }
-  function sayNvda(text, pos) {
-    if (pos != null) rdBox.setAttribute('aria-roledescription', brailleLine(pos));
-    rdN++;
-    rdBox.setAttribute('aria-valuenow', String(rdN));
-    rdBox.setAttribute('aria-valuetext', (text || ' ') + (rdN % 2 ? '' : ' ')); // el espacio cambia el valor aunque se repita el nombre
+  function sayNvda(text) {
+    var o = document.createElement('div'); o.setAttribute('role', 'option'); o.setAttribute('aria-selected', 'true');
+    o.id = 'rdOpt' + (++rdN % 2); o.textContent = text || ' ';
+    var old = rdBox.firstChild; if (old) rdBox.removeChild(old);
+    rdBox.appendChild(o); rdBox.setAttribute('aria-activedescendant', o.id);
   }
   function nvdaRead() { return readMode && prefs.readVoice === 'nvda'; }
   function readAtCaret(kind, pos) {
     if (pos == null) showMark(brl.selectionStart);
     var r = readAt(pos == null ? brl.selectionStart : pos, kind);
     if (r.evs.length) previewEvents(r.evs, r.measure); else stopPreview();
-    if (nvdaRead()) sayNvda(r.text, pos == null ? brl.selectionStart : pos);
+    if (nvdaRead()) sayNvda(r.text);
     else if (r.measure || r.note) sayApp(r.text);
     else { try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {} }
   }
@@ -8816,14 +8805,11 @@ var PIANO = (function () {
       // la lectura empieza al comienzo de la hoja: el título y el compositor son parte de la partitura
       var p0 = 0;
       if (usePiano()) { var need = {}, bankOf = bankFor(D.current); D.current.play.forEach(function (ev) { if (!ev.drum) need[bankOf(ev)] = true; }); Object.keys(need).forEach(function (b) { PIANO.load(b).catch(function () {}); }); }
-      var help = 'Vista de lectura. Las flechas mueven el cursor y suena la nota' + (nv ? ' y se dice su nombre' : prefs.readVoice === 'app' ? '; la voz de la aplicación dice cuál es' : '') + '. Control y flechas, el compás. Escape para salir.';
+      var help = 'Vista de lectura' + (nv ? ' sin línea braille' : ' con línea braille') + '. Las flechas mueven el cursor y suena la nota' + (nv ? ' y se dice su nombre' : prefs.readVoice === 'app' ? '; la voz de la aplicación dice cuál es' : '') + '. Control y flechas, el compás. Escape para salir.';
       if (nv) {
         rdPos = p0; rdBox.hidden = false; markRead(p0);
-        // al recibir el foco NVDA dice la descripción y el valor: la descripción es «vista de lectura» y, ya con el foco,
-        // pasa a ser la línea de la hoja para la línea braille
-        rdBox.setAttribute('aria-roledescription', 'vista de lectura');
-        rdBox.setAttribute('aria-valuetext', (quiet ? '' : help + ' ') + readAt(p0, 'line').text);
-        setTimeout(function () { try { rdBox.focus(); } catch (e) {} setTimeout(function () { if (nvdaRead()) rdBox.setAttribute('aria-roledescription', brailleLine(rdPos)); }, 400); }, 40);
+        sayNvda((quiet ? '' : help + ' ') + readAt(p0, 'line').text);
+        setTimeout(function () { try { rdBox.focus(); } catch (e) {} }, 40);
       } else {
         // Escape devuelve NVDA al modo exploración y ahí las flechas no llegan a la hoja; quitar el foco y volver a darlo
         // hace que NVDA reciba un foco nuevo en el área de texto y pase solo al modo foco
@@ -8834,7 +8820,7 @@ var PIANO = (function () {
     } else {
       brl.readOnly = false; rdMark.hidden = true; markAt = null; stopPreview(); try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
       if (!rdBox.hidden) {
-        rdBox.hidden = true; rdBox.setAttribute('aria-valuetext', ''); rdBox.setAttribute('aria-roledescription', 'vista de lectura');
+        rdBox.hidden = true; rdBox.removeAttribute('aria-activedescendant'); rdBox.textContent = '';
         try { brl.focus(); brl.setSelectionRange(rdPos, rdPos); scrollCaret(rdPos); } catch (e) {}
       }
       if (!quiet) announce('Vista de edición.');
@@ -8848,6 +8834,14 @@ var PIANO = (function () {
     else if (!e.ctrlKey && /^(ArrowLeft|ArrowRight|ArrowUp|ArrowDown|Home|End|PageUp|PageDown)$/.test(k)) readAtCaret('note');
   });
   brl.addEventListener('mouseup', function () { if (readMode && !nvdaRead()) readAtCaret('note'); });
+  // botones de enrutamiento de la línea braille: mueven el cursor sin teclas; suena la nota de la celda elegida
+  var lastKeyAt = 0, lastSel = -1;
+  brl.addEventListener('keydown', function () { lastKeyAt = Date.now(); }, true);
+  document.addEventListener('selectionchange', function () {
+    if (!readMode || nvdaRead() || document.activeElement !== brl) return;
+    var p = brl.selectionStart; if (p === lastSel) return; lastSel = p;
+    if (Date.now() - lastKeyAt > 300) readAtCaret('note');
+  });
   // repeticiones: el orden en que se tocan los compases, según las barras de repetición y las casillas (1.ª, 2.ª…)
   // del MusicXML de la partitura (el de origen o el que sale del braille)
   function measureOrder(n) {
@@ -9307,9 +9301,9 @@ var PIANO = (function () {
     volUp: function () { setVolume(10); }, volDown: function () { setVolume(-10); }, soundTest: soundTest,
     readMode: function () { setReadMode(!readMode); },
     viewEdit: function () { if (readMode) setReadMode(false); else { syncMenus(); announce('Ya está en la vista de edición.'); } },
-    readVoiceNvda: function () { setReadVoice('nvda', 'En la vista de lectura, NVDA dice las notas y los signos.'); },
-    readVoiceApp: function () { setReadVoice('app', 'En la vista de lectura, la voz de la aplicación dice las notas y la línea braille sigue mostrando la hoja.'); },
-    readVoiceNone: function () { setReadVoice('none', 'En la vista de lectura solo suenan las notas.'); },
+    readVoiceNvda: function () { setReadVoice('nvda', 'Vista de lectura sin línea braille: NVDA dice el nombre de cada nota y signo.'); },
+    readVoiceApp: function () { setReadVoice('app', 'Vista de lectura con línea braille y voz: la línea braille muestra la hoja como en la vista de edición y la voz de la aplicación dice el nombre de la nota.'); },
+    readVoiceNone: function () { setReadVoice('none', 'Vista de lectura con línea braille: la línea braille muestra la hoja como en la vista de edición y suenan las notas.'); },
     soundSynth: function () { prefs.sound = 'synth'; savePrefs(); syncMenus(); announce('Sonido: sintetizador.'); },
     stop: function () { if (playState === 'idle') { announce('No se está reproduciendo nada.'); return; } stopPlay(); announce('Reproducción detenida.'); },
     playFrom: function () {
