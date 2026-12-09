@@ -8445,9 +8445,20 @@ var PIANO = (function () {
       kind = 'note';
     }
     if (!c.text.length) { res.text = 'línea en blanco'; return res; }
+    // cifra de compás sola en su línea (centrada): «compás de 4 por 4»
+    var tsig = /^\s*⠼([⠁⠃⠉⠙⠑⠋⠛⠓⠊⠚]+)([⠂⠆⠒⠲⠢⠖⠶⠦⠔⠴]+)\s*$/.exec(B2M.toUnicode(c.text, tbl));
+    if (tsig && !list.length && !srcs.length) {
+      var dg = function (str, set) { return str.split('').map(function (ch) { return set.indexOf(ch); }).join(''); };
+      var up = dg(tsig[1], '⠚⠁⠃⠉⠙⠑⠋⠛⠓⠊'), lo = dg(tsig[2], '⠴⠂⠆⠒⠲⠢⠖⠶⠦⠔');
+      if (kind === 'line' || c.col >= c.text.length || !/\s/.test(c.text.charAt(c.col))) { res.text = 'compás de ' + up + ' por ' + lo; return res; }
+    }
+    if (kind === 'line' && !list.length && !srcs.length) { // una línea de texto se dice entera: «Estudio», «Fernando Sor»
+      var whole = ''; try { whole = B2M.toText(c.text, tbl).replace(/\s+/g, ' ').trim(); } catch (e) {}
+      if (whole && !/[\u2800-\u28ff]/.test(whole)) { res.text = whole; return res; }
+    }
     if (c.col >= c.text.length) { res.text = 'fin de línea'; return res; }
     var cells = B2M.cells(c.text, tbl);
-    if (!list.length && !srcs.length) { // texto (títulos, números de página…): la letra
+    if (!list.length && !srcs.length) { // texto (títulos, compositor, números de página…)
       var ch = c.text.charAt(c.col), t = '';
       try { t = B2M.toText(ch, tbl === 'ascii' ? 'ascii' : tbl === 'es' ? 'es' : B2M.detectMode(ch)); } catch (e) {}
       t = (t || '').trim();
@@ -8528,12 +8539,12 @@ var PIANO = (function () {
     if (e.ctrlKey && e.shiftKey) return; // los atajos de la aplicación
     if (k === 'ArrowRight') { if (e.ctrlKey) { np = wordNext(v, rdPos); kind = 'measure'; } else np = Math.min(v.length, rdPos + 1); }
     else if (k === 'ArrowLeft') { if (e.ctrlKey) { np = wordPrev(v, rdPos); kind = 'measure'; } else np = Math.max(0, rdPos - 1); }
-    else if (k === 'ArrowDown' && !e.ctrlKey) np = lineMove(v, rdPos, 1);
-    else if (k === 'ArrowUp' && !e.ctrlKey) np = lineMove(v, rdPos, -1);
-    else if (k === 'PageDown') np = lineMove(v, rdPos, +prefs.ph || 25);
-    else if (k === 'PageUp') np = lineMove(v, rdPos, -(+prefs.ph || 25));
-    else if (k === 'Home') np = e.ctrlKey ? 0 : lineAt(rdPos).start;
-    else if (k === 'End') { var L = lineAt(rdPos); np = e.ctrlKey ? v.length : L.start + L.text.length; }
+    else if (k === 'ArrowDown' && !e.ctrlKey) { np = lineMove(v, rdPos, 1); kind = 'line'; }
+    else if (k === 'ArrowUp' && !e.ctrlKey) { np = lineMove(v, rdPos, -1); kind = 'line'; }
+    else if (k === 'PageDown') { np = lineMove(v, rdPos, +prefs.ph || 25); kind = 'line'; }
+    else if (k === 'PageUp') { np = lineMove(v, rdPos, -(+prefs.ph || 25)); kind = 'line'; }
+    else if (k === 'Home') { np = e.ctrlKey ? 0 : lineAt(rdPos).start; if (e.ctrlKey) kind = 'line'; }
+    else if (k === 'End') { var L = lineAt(rdPos); np = e.ctrlKey ? v.length : L.start + L.text.length; if (e.ctrlKey) kind = 'line'; }
     else return;
     e.preventDefault(); e.stopPropagation();
     rdPos = np; markRead(rdPos); readAtCaret(kind, rdPos);
@@ -8558,13 +8569,13 @@ var PIANO = (function () {
       if (prefs.sixkey) { prefs.sixkey = false; down = {}; chord = 0; savePrefs(); syncMenus(); }
       if (D.dirty && D.source) CMD.convert(); // lo escrito y sin convertir también se oye
       brl.readOnly = true;
-      // la lectura empieza al comienzo de la partitura: el primer compás (o el comienzo de la hoja)
-      var p0 = measurePos(1); if (p0 == null) p0 = 0;
+      // la lectura empieza al comienzo de la hoja: el título y el compositor son parte de la partitura
+      var p0 = 0;
       if (usePiano()) { var need = {}, bankOf = bankFor(D.current); D.current.play.forEach(function (ev) { if (!ev.drum) need[bankOf(ev)] = true; }); Object.keys(need).forEach(function (b) { PIANO.load(b).catch(function () {}); }); }
       var help = 'Vista de lectura. Las flechas mueven el cursor y suena la nota' + (nv ? ' y se dice su nombre' : prefs.readVoice === 'app' ? '; la voz de la aplicación dice cuál es' : '') + '. Control y flechas, el compás. Escape para salir.';
       if (nv) {
         rdPos = p0; rdBox.hidden = false; markRead(p0);
-        sayNvda((quiet ? '' : help + ' ') + readAt(p0, 'note').text);
+        sayNvda((quiet ? '' : help + ' ') + readAt(p0, 'line').text);
         setTimeout(function () { try { rdBox.focus(); } catch (e) {} }, 40);
       } else {
         // Escape devuelve NVDA al modo exploración y ahí las flechas no llegan a la hoja; quitar el foco y volver a darlo
@@ -8699,6 +8710,31 @@ var PIANO = (function () {
     openDlg($('dlgNum'), function (v) { if (v === 'ok') { var n = Math.round(+inp.value); if (isFinite(n)) done(Math.max(min, Math.min(max, n))); } });
     setTimeout(function () { inp.select(); }, 0);
   }
+  // escribe (o reescribe) el encabezado de la hoja: título, subtítulo, compositor, letra, arreglo y derechos, centrados,
+  // como los escribe la aplicación al pasar una partitura a braille, y una línea en blanco antes de la música
+  function writeSheetHeader(h) {
+    var tbl = D.textTable || curTable(), w = pageSize().w, rows = [];
+    var es = tbl === 'es';
+    [h.title, h.subtitle, h.composer, h.lyricist && prefs.lyrics ? (es ? 'Letra: ' : 'Words: ') + h.lyricist : '', h.arranger ? (es ? 'Arreglo: ' : 'Arranged by ') + h.arranger : '', h.rights].forEach(function (t) {
+      if (!t) return;
+      var cells = M2B.textCells(t, tbl), words = [], cur = [], row = [];
+      cells.forEach(function (c) { if (c === 0) { words.push(cur); cur = []; } else cur.push(c); }); words.push(cur);
+      words.forEach(function (wd) { if (row.length && row.length + 1 + wd.length > w - 4) { rows.push(row); row = []; } if (row.length) row.push(0); row = row.concat(wd); });
+      if (row.length) rows.push(row);
+    });
+    var head = rows.map(function (r) { var pad = Math.max(0, Math.floor((w - r.length) / 2)); return ' '.repeat(pad) + r.map(function (d) { return String.fromCharCode(0x2800 + d); }).join(''); });
+    var lines = B2M.toUnicode(editorAscii(tbl), tbl).replace(/\u2800/g, ' ').split('\n');
+    // el encabezado que había: las primeras líneas centradas (con sangría) hasta una línea en blanco
+    var k = 0; while (k < lines.length && /^ +\S/.test(lines[k])) k++;
+    var hadHead = k > 0 && k < lines.length && !lines[k].trim();
+    var body = hadHead ? lines.slice(k + 1) : lines;
+    while (body.length && !body[0].trim()) body.shift();
+    var u = (head.length ? head.join('\n') + '\n\n' : '') + body.join('\n');
+    setEditor(B2M.fromUnicode(u, tbl), tbl);
+    if (D.source === 'score') D.dirty = true;
+    autosave(); syncMenus();
+    return true;
+  }
   function openMeta() {
     var k = metaKey(), m = metaOf(k);
     Object.keys(META).forEach(function (x) { $(META[x]).value = m[x] || ''; });
@@ -8707,11 +8743,15 @@ var PIANO = (function () {
       if (v !== 'ok') return;
       var o = {}; Object.keys(META).forEach(function (x) { o[x] = $(META[x]).value.trim(); });
       D.metaOver[k] = o;
-      if (D.source === 'score') { applyMetaToScore(D.score); if (!D.dirty) renderScore(false); else showPiece(false); }
+      // el título, el compositor y los demás datos son parte de la partitura: también se escriben en la hoja braille
+      var inSheet = false;
+      if (D.source === 'score') applyMetaToScore(D.score);
+      if (D.source === 'score' && !D.dirty) { renderScore(false); inSheet = true; }
+      else if (!D.book && (!D.result || D.result.pieces.length <= 1)) { inSheet = writeSheetHeader(o); if (inSheet && D.source === 'braille') parseBraille(false); else showPiece(false); }
       else showPiece(false);
       // se dice que la partitura sigue abierta: con el braille en puntos, la hoja no habla y podía parecer cerrada
       setTimeout(function () {
-        announce('Se actualizaron los datos. La partitura sigue abierta: ' + statusEl.textContent.replace(/^Listo\.\s*/, '') + (D.source === 'braille' ? ' Los datos van a los archivos que exporte; el braille de la hoja no cambia.' : ' El braille ya los incluye, al comienzo de la hoja.'));
+        announce('Se actualizaron los datos. La partitura sigue abierta: ' + statusEl.textContent.replace(/^Listo\.\s*/, '') + (inSheet ? ' La hoja braille ya los incluye, al comienzo.' : ' Los datos van a los archivos que exporte; en un libro con varias piezas el braille de la hoja no cambia.'));
       }, 250);
     });
     setTimeout(function () { $('mtitle').focus(); }, 0);
