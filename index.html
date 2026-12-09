@@ -500,7 +500,7 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
       <li>Letra de las obras vocales: se divide en sílabas según el idioma (español, inglés, alemán, latín o italiano) y se coloca bajo las notas; las notas ligadas alargan la sílaba. En inglés se lee también el braille contraído.</li>
       <li>Signos de mano derecha e izquierda y de canto, números de compás al inicio de línea o en el margen, formato compás sobre compás, guion musical al final de línea. En canciones, el canto y el piano salen como dos partes.</li>
       <li>Matices (<code>&gt;P</code>, <code>&gt;MF</code>, <code>&gt;CRESC</code>) y reguladores, doble barra final, barras de repetición y repetición de compás.</li>
-      <li>Guitarra: con el Manual Internacional, la digitación de la mano derecha (p, i, m, a) en la línea de abajo de la música, cada letra bajo su nota; los números de cuerda (puntos 146 y la cifra) delante de la nota. Con el código BANA: cuerdas, digitación de mano izquierda (con cuerda al aire) y derecha (p, i, m, a), posiciones y cejillas, plicas de otra voz (por ejemplo, el bajo de un trémolo), números de compás en el margen, repetición de compases por número, notas de adorno y articulaciones.</li>
+      <li>Guitarra: la digitación de la mano derecha (p, i, m, a) en la línea de abajo de la música, cada letra bajo su nota (Manual Internacional 8-10 y BANA 26.7); los números de cuerda (puntos 146 y la cifra) delante de la nota. Con el código BANA: cuerdas, digitación de mano izquierda (con cuerda al aire) y derecha (p, i, m, a), posiciones y cejillas, plicas de otra voz (por ejemplo, el bajo de un trémolo), números de compás en el margen, repetición de compases por número, notas de adorno y articulaciones.</li>
       <li>Las figuras ambiguas (por ejemplo, redonda o semicorchea) se deciden según la indicación de compás. También se respetan los signos de valores grandes y pequeños.</li>
       <li>Batería en partitura por instrumentos, compás sobre compás (como la exporta BrailleScore): leyenda con el nombre de cada instrumento, puntos guía y abreviatura (por ejemplo <code>&gt;BD'</code>), una línea por instrumento, grupos de semicorcheas, repetición de compás, silencios de compás, barras de repetición (<code>&lt;7</code> y <code>&lt;2</code>, aunque falten en alguna línea) y números de compás y de página. Reconoce unos 47 instrumentos por su nombre en inglés o en español; si no reconoce uno, lo toma por su lugar en el pentagrama y avisa.</li>
       <li>Errores típicos de las exportaciones de BrailleScore: un golpe escrito dos veces seguidas (el mismo golpe en un acorde o en otra voz del original) se quita, y tres notas iguales que no caben en el tiempo se leen como tresillo sin su signo. En los dos casos se avisa.</li>
@@ -510,7 +510,7 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
       <li>Notas, silencios, puntillos, signos de octava según la regla de intervalos, alteraciones (las de la armadura no se repiten), armadura e indicación de compás, y sus cambios en una línea propia.</li>
       <li>Acordes en intervalos: hacia abajo en la mano derecha y la clave de sol, hacia arriba en la mano izquierda y la clave de fa, con signo de octava cuando el intervalo pasa de la octava.</li>
       <li>Varias voces en un pentagrama con el signo de acorde de compás completo (puntos 126, 345).</li>
-      <li>Ligaduras de unión y de expresión, tresillos y otros grupos irregulares, digitación (en guitarra, la de la mano derecha, p i m a: con el Manual Internacional, en la línea de abajo, cada letra justo debajo de su nota; con BANA, después de la nota), picado, acento, tenuto, calderón, trino, mordentes, grupeto, arpegio, notas de adorno, matices y reguladores.</li>
+      <li>Ligaduras de unión y de expresión, tresillos y otros grupos irregulares, digitación (en guitarra, la de la mano derecha, p i m a, en la línea de abajo, cada letra justo debajo de su nota o intervalo, con los dos códigos), picado, acento, tenuto, calderón, trino, mordentes, grupeto, arpegio, notas de adorno, matices y reguladores.</li>
       <li>Agrupación de semicorcheas y fusas: cuando llenan un tiempo, la primera nota va en su valor y las demás en forma de corchea (no se agrupa si después viene una corchea). Barras de repetición y doble barra final. Un compás que no cabe en la línea se parte con el guion musical (punto 5).</li>
       <li>Letra en braille integral (sin contracciones), antes de la música de cada grupo de compases.</li>
       <li>Encabezado centrado con el título, el subtítulo, el compositor, el autor de la letra, el arreglo y los derechos o la fuente. Si el archivo no los trae, se completan en Edición › Datos de la partitura y van también a los archivos que se guarden.</li>
@@ -815,7 +815,8 @@ var B2M = (function () {
       var musicLike = 0, marginLike = 0, strings = (text.match(/%[ABL1K2]/gi) || []).length;
       rawLines.forEach(function (r) { if (/^ {0,2}[A-Ja-j]{1,3} {1,2}\S/.test(r)) marginLike++; if (/^\S/.test(r) && !/,[A-Za-z]/.test(r)) musicLike++; });
       marginNums = marginLike >= 12 && marginLike >= musicLike * 0.4;
-      guitar = (strings >= 20 || /GUITAR|CEJ(?:A|ILLA)|>\/''|>#''|>-''/i.test(text)) && !/[{_]\|/.test(text);
+      var pimaLine = rawLines.some(function (r, k) { return k > 0 && /^\s*[pimacx]+(?:\s+[pimacx]+)+\s*$/i.test(r); });
+      guitar = (strings >= 2 || pimaLine || /GUITAR|CEJ(?:A|ILLA)|>\/''|>#''|>-''/i.test(text)) && !/[{_]\|/.test(text);
     } else if (mode === 'es') {
       // Manual Internacional: números de cuerda (146 y una cifra que no es nota) o una línea de digitación p i m a
       var cs = cellsOf(text.replace(/\n/g, ' '), mode).map(function (c) { return c.d; }), nStr = 0;
@@ -2776,7 +2777,7 @@ var M2B = (function () {
   // mano derecha de la guitarra: p, i, m, a, c (otras letras simples), x (meñique, ch en tinta)
   var RH_CELL = { p: D('1234'), i: D('24'), m: D('134'), a: D('1'), c: D('14'), x: D('1346'), ch: D('1346'), e: D('15') };
   var STRING_CELL = { 1: D('1'), 2: D('12'), 3: D('123'), 4: D('2'), 5: D('13'), 6: D('23'), 7: D('3') };
-  function rhCell(t) { return t ? RH_CELL[String(t).trim().toLowerCase()] || 0 : 0; }
+  function rhCell(t) { var m = t && /^(ch|[pimacxe])/i.exec(String(t).trim()); return m ? RH_CELL[m[1].toLowerCase()] || 0 : 0; } // «p - - -»: la letra, sin la línea de continuación
   function numberCells(n) { return [NUMSIGN].concat(String(n).split('').map(function (c) { return UPPER[+c]; })); }
 
   // literary text (titles, lyrics): Spanish uncontracted braille
@@ -2936,8 +2937,6 @@ var M2B = (function () {
         c.push(STEP_DOTS[main.step] | (VAL_ADD[vt] != null ? VAL_ADD[vt] : VAL_ADD.quarter));
         for (var dd = 0; dd < ev.dots; dd++) c.push(DOT);
         if (main.finger && FINGER[main.finger]) c.push(FINGER[main.finger]);
-        // BANA: la mano derecha va en la misma línea, después de la nota (puntos 56, 23 y la letra)
-        if (opts.norm !== 'once' && rhCell(main.pluck)) { c.push(D('56'), D('23'), rhCell(main.pluck)); marks = []; }
         // intervals from the written note
         for (var k = 1; k < ps.length; k++) {
           var p = ps[k], dist = Math.abs(diat(p) - diat(main));
@@ -2945,7 +2944,7 @@ var M2B = (function () {
           if (ac2) c = c.concat(ACC[ac2]);
           if (dist > 7 || (dist === 7 && false)) c = c.concat(octCells(p.oct));
           var iv = dist === 0 ? 8 : (dist % 7 === 0 ? 8 : dist % 7 + 1);
-          if (rhCell(p.pluck) && opts.norm === 'once') marks.push({ at: c.length, l: rhCell(p.pluck) });
+          if (rhCell(p.pluck)) marks.push({ at: c.length, l: rhCell(p.pluck) });
           c.push(INTERVAL[iv]);
           if (p.finger && FINGER[p.finger]) c.push(FINGER[p.finger]);
         }
@@ -3267,7 +3266,7 @@ var M2B = (function () {
           prefix = prefix.concat(cc);
         }
         var rows = layoutMeasures(perStaff[sn], prefix, W, numCells.length + (two ? 2 : 0), staffContinuation(perStaff[sn], ctxs[sn]));
-        rows.forEach(function (r, ri) { group.push(r); var fr = opts.norm === 'once' && fingerRow(rows.marks[ri]); if (fr) group.push(fr); });
+        rows.forEach(function (r, ri) { group.push(r); var fr = fingerRow(rows.marks[ri]); if (fr) group.push(fr); });
       });
       group.forEach(function (row, k) { L.lines.push({ cells: row, keep: k === 0 ? Math.min(group.length, L.h) : 1 }); });
       mi += Math.max(1, chosen);
@@ -3305,7 +3304,7 @@ var M2B = (function () {
     rows.marks = rowMarks;
     return rows;
   }
-  // Manual Internacional (8-10): la digitación de la mano derecha se escribe en la línea de abajo, justo debajo de cada nota
+  // la digitación de la mano derecha va en la línea de abajo, justo debajo de cada nota o intervalo (Manual Internacional 8-10, BANA 26.7)
   function fingerRow(mk) {
     if (!mk || !mk.length) return null;
     var r = []; mk.forEach(function (x) { while (r.length < x.pos) r.push(SPACE); r[x.pos] = x.l; });
