@@ -273,7 +273,13 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
           <li role="none"><button role="menuitem" tabindex="-1" data-cmd="play" aria-keyshortcuts="Control+Shift+R" data-need="score"><span class="chk"></span><span id="playLbl">Reproducir</span><span class="sc">Ctrl+Mayús+R</span></button></li>
           <li role="none"><button role="menuitem" tabindex="-1" data-cmd="stop" aria-keyshortcuts="Escape"><span class="chk"></span>Detener<span class="sc">Escape</span></button></li>
           <li role="none"><button role="menuitemcheckbox" tabindex="-1" data-cmd="readMode" aria-checked="false" aria-keyshortcuts="F4" data-need="score"><span class="chk"></span>Lectura con sonido (flechas)<span class="sc">F4</span></button></li>
-          <li role="none"><button role="menuitemcheckbox" tabindex="-1" data-cmd="readSpeak" aria-checked="false"><span class="chk"></span>Lectura con sonido: decir las notas con la voz de la aplicación</button></li>
+          <li role="none" class="hassub"><button role="menuitem" tabindex="-1" aria-haspopup="menu" aria-expanded="false" data-sub="subReadVoice"><span class="chk"></span>Lectura con sonido: quién dice las notas<span class="sc" aria-hidden="true">▸</span></button>
+            <ul class="menu sub" role="menu" id="subReadVoice" aria-label="Lectura con sonido: quién dice las notas" hidden>
+              <li role="none"><button role="menuitemradio" tabindex="-1" data-cmd="readVoiceNvda" aria-checked="false"><span class="chk"></span>NVDA dice las notas y los signos (para leer sin línea braille)</button></li>
+              <li role="none"><button role="menuitemradio" tabindex="-1" data-cmd="readVoiceApp" aria-checked="false"><span class="chk"></span>La voz de la aplicación dice las notas (la línea braille sigue mostrando la hoja)</button></li>
+              <li role="none"><button role="menuitemradio" tabindex="-1" data-cmd="readVoiceNone" aria-checked="false"><span class="chk"></span>Nadie: solo suenan las notas</button></li>
+            </ul>
+          </li>
           <li role="separator"></li>
           <li role="none"><button role="menuitem" tabindex="-1" data-cmd="playFrom"><span class="chk"></span><span id="fromLbl">Desde el compás… (1)</span></button></li>
           <li role="none"><button role="menuitem" tabindex="-1" data-cmd="tempo"><span class="chk"></span><span id="tempoLbl">Tempo… (96)</span></button></li>
@@ -314,6 +320,7 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
   <section class="sheet" aria-labelledby="h-brl">
     <h2 id="h-brl">Partitura en braille</h2>
     <textarea id="brl" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="brl-hint"></textarea>
+    <div id="rdBox" class="sr" role="listbox" tabindex="-1" aria-label="Lectura con sonido" hidden></div>
     <p class="hint" id="brl-hint">Convierte y exporta partituras braille desde distintos formatos. Control + O abre una partitura; Alt o F10, el menú.</p>
   </section>
 
@@ -403,7 +410,7 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
         <li><b>Formato:</b> primero la norma (Manual Internacional de Musicografía Braille con archivos .bra en braille español, o BANA 2015 con archivos .brf); los submenús Tamaño de página y Qué incluir (la letra, los reguladores, los números de compás y las claves); la copia facsimilar; el submenú Intervalos de los acordes, que indica cómo leer los acordes de un .bra o .brf abierto; y el modo libro, para leer libros braille con texto y ejemplos musicales. Los submenús se abren con flecha derecha o Intro y se cierran con flecha izquierda o Escape.</li>
         <li><b>Claves:</b> la copia facsimilar las lleva siempre, en cada sistema, como la tinta. En las partituras comunes, en Formato › Qué incluir se elige si se escriben al comienzo de cada parte y en cada cambio de clave, según la tabla 2 del Manual Internacional (también las claves en otras líneas y con 8 o 15). En braille no determinan la altura de las notas, pero ayudan a entender la partitura en tinta.</li>
         <li><b>Copia facsimilar:</b> Formato › Copia facsimilar respeta la disposición de la tinta: cada sistema de la partitura impresa empieza una sección en braille, con la clave de cada pentagrama al comienzo (y los cambios de clave donde ocurren), y antes de cada página impresa va una línea de puntos 3 6 con el número de esa página a la derecha. Necesita los saltos de sistema de la tinta: los traen los MusicXML exportados por MuseScore, Finale o Sibelius, y los archivos de MuseScore con saltos de línea o de página. Los MIDI no los traen.</li>
-        <li><b>Leer escuchando:</b> F4 (o Reproducir › Lectura con sonido) deja la hoja en solo lectura: al moverte con las flechas suena la nota o el acorde bajo el cursor y la voz de la aplicación dice cuál es (por ejemplo, «do negra en cuarta octava»; la octava solo se dice cuando el braille escribe el signo de octava, y los silencios se dicen pero no suenan). Sobre el signo de octava, una alteración, el signo de mano o un intervalo no suena ni se dice nada. Esa voz es la del navegador, no la de NVDA, así que la línea braille no recibe mensajes y sigue mostrando la hoja; se puede apagar en Reproducir, y con Control + flechas, el compás entero con todas sus partes, al tempo elegido y con el instrumento de cada parte. La línea braille sigue mostrando la hoja. Escape o F4 vuelven a la vista normal.</li>
+        <li><b>Leer escuchando:</b> F4 (o Reproducir › Lectura con sonido) deja la hoja en solo lectura: al moverte con las flechas suena la nota o el acorde bajo el cursor y NVDA dice cuál es (por ejemplo, «do negra en cuarta octava»; la octava solo se dice cuando el braille escribe el signo de octava, y los silencios se dicen pero no suenan). Sobre los demás signos no suena nada y NVDA dice su nombre: «signo de cuarta octava», «sostenido», «mano derecha», «intervalo de tercera», «puntillo», «clave de sol»… En Reproducir › Lectura con sonido: quién dice las notas se puede elegir, en cambio, la voz de la aplicación (es la del navegador: la línea braille no recibe mensajes y sigue mostrando la hoja, y sobre los signos no dice nada) o que solo suenen las notas. Con Control + flechas, el compás entero con todas sus partes, al tempo elegido y con el instrumento de cada parte. Escape o F4 vuelven a la vista normal, con el cursor donde quedó la lectura.</li>
         <li><b>Corregir:</b> Control + I lleva el cursor al comienzo del compás que indiques. Con F8 vas al siguiente aviso, también en la hoja. Activa la escritura de seis teclas con Control + Mayúsculas + K, borra el signo equivocado, escribe el correcto y pulsa Intro: la escritura de seis teclas se desactiva y el braille se vuelve a convertir (sin seis teclas, se convierte con Control + Intro). Escape cancela: la hoja vuelve a como estaba en la última conversión: se actualizan la lectura por compases, la reproducción y lo que exportes. Si la partitura vino en tinta, desde ese momento manda el braille corregido.</li>
         <li><b>Escuchar:</b> Control + Mayúsculas + R reproduce, pausa o continúa; Escape detiene. En el menú Reproducir se elige desde qué compás y el tempo.</li>
         <li><b>Guardar:</b> Control + S guarda el braille en el formato de la norma elegida en Formato: .bra (braille español) con el Manual Internacional, o .brf con BANA 2015. En Archivo › Exportar están MusicXML, MuseScore, LilyPond, MIDI y el audio en MP3.</li>
@@ -7631,7 +7638,7 @@ var PIANO = (function () {
   // ---------------------------------------------------------------- preferencias
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { if (v === null || v === undefined) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
-  var prefs = { table: 'es', page: '40x25', pw: 40, ph: 25, lyrics: true, numbers: true, hairpins: true, intervals: 'auto', dots: true, sayDots: false, readSpeak: true, facsimile: false, clefs: 'none', sound: 'piano', choir: 'aah', volume: 100, sixkey: false,
+  var prefs = { table: 'es', page: '40x25', pw: 40, ph: 25, lyrics: true, numbers: true, hairpins: true, intervals: 'auto', dots: true, sayDots: false, readSpeak: true, readVoice: 'nvda', facsimile: false, clefs: 'none', sound: 'piano', choir: 'aah', volume: 100, sixkey: false,
     showMeasures: true, showInk: false, showXml: false, tempo: 96, contrast: false, zoom: 1, v: 2 };
   (function () {
     var saved = null; try { saved = JSON.parse(lsGet('conv-prefs') || 'null'); } catch (e) {}
@@ -8296,7 +8303,7 @@ var PIANO = (function () {
   }
   if (window.speechSynthesis) { pickVoice(); try { speechSynthesis.addEventListener('voiceschanged', pickVoice); } catch (e) {} }
   function sayApp(text) {
-    if (!prefs.readSpeak || !text) return;
+    if (prefs.readVoice !== 'app' || !text) return;
     if (!window.speechSynthesis) { announce(text); return; }
     try {
       speechSynthesis.cancel();
@@ -8319,9 +8326,9 @@ var PIANO = (function () {
     if (e.tie) w += ', ligada';
     return w.replace(/\s+/g, ' ').trim();
   }
-  function caretLineCol() {
-    var v = brl.value, pos = brl.selectionStart, a = v.lastIndexOf('\n', pos - 1) + 1, e = v.indexOf('\n', pos);
-    return { line: v.slice(0, pos).split('\n').length, col: pos - a, text: v.slice(a, e < 0 ? v.length : e) };
+  function lineAt(pos) {
+    var v = brl.value, a = v.lastIndexOf('\n', pos - 1) + 1, e = v.indexOf('\n', pos);
+    return { line: v.slice(0, pos).split('\n').length, col: pos - a, start: a, text: v.slice(a, e < 0 ? v.length : e) };
   }
   function stopPreview() { previewVoices.forEach(function (o) { try { o.stop(); } catch (e) {} }); previewVoices = []; }
   function previewEvents(evs, asMeasure) {
@@ -8342,11 +8349,79 @@ var PIANO = (function () {
       previewVoices.push(n);
     });
   }
-  function readAtCaret(kind) {
+  // ---- nombres de los signos (para que NVDA los diga en lugar de los puntos)
+  var OCT_SIGN = { 8: 1, 24: 2, 56: 3, 16: 4, 40: 5, 48: 6, 32: 7 };
+  var IVL_SIGN = { 12: 'segunda', 44: 'tercera', 60: 'cuarta', 20: 'quinta', 52: 'sexta', 18: 'séptima', 36: 'octava' };
+  var ACC_SIGN = { 41: 'sostenido', 35: 'bemol', 33: 'becuadro' };
+  var UP_DIG = { 1: 1, 3: 2, 9: 3, 25: 4, 17: 5, 11: 6, 27: 7, 19: 8, 10: 9, 26: 0 };
+  var LOW_DIG = { 2: 1, 6: 2, 18: 3, 50: 4, 34: 5, 22: 6, 54: 7, 38: 8, 20: 9, 52: 0 };
+  var FING = { 1: 1, 3: 2, 7: 3, 2: 4, 5: 5 };
+  var ART_PAIR = { 40: 'acento', 56: 'tenuto', 32: 'staccatissimo', 16: 'picado-ligado' };
+  var CLEF_NAME = { 12: 'sol', 60: 'fa', 44: 'do' };
+  function dotsWords(d) {
+    var s = []; for (var i = 0; i < 6; i++) if (d & (1 << i)) s.push(i + 1);
+    return s.length === 1 ? 'punto ' + s[0] : 'puntos ' + s.join(' ');
+  }
+  function octSignWords(n) { return 'signo de ' + OCT_ES[n] + ' octava'; }
+  // divide una línea de música en signos: [{from, to, name}] (from y to, índices de celda desde 0; las notas llevan note: true)
+  function signTokens(cells, isNote, chars, tbl) {
+    var toks = [], i = 0, after = false, num = false, last = cells.length - 1;
+    while (last >= 0 && cells[last] === 0) last--;
+    function put(n, name, keepAfter) { toks.push({ from: i, to: i + n - 1, name: name }); i += n; if (!keepAfter) after = false; }
+    while (i < cells.length) {
+      var d = cells[i], d1 = cells[i + 1], d2 = cells[i + 2], d3 = cells[i + 3];
+      if (d === 0) { num = false; put(1, 'espacio'); continue; }
+      if (d < 0) { num = false; put(1, ''); continue; }
+      if (isNote(i)) { num = false; toks.push({ from: i, to: i, note: true }); i++; after = true; continue; }
+      if (num) {
+        if (UP_DIG[d] != null) { put(1, 'cifra ' + UP_DIG[d]); continue; }
+        if (LOW_DIG[d] != null) { put(1, 'cifra inferior ' + LOW_DIG[d]); continue; }
+        num = false;
+      }
+      if (d === 28 && CLEF_NAME[d1]) { // clave: 345, la de la clave, 123 (o 13 en teclado), y el número de línea si va en otra
+        var n = 2, line = OCT_SIGN[d2]; if (line && (d3 === 7 || d3 === 5)) n++;
+        var end = cells[i + n], name = 'clave de ' + CLEF_NAME[d1] + (line ? ' en ' + line + '.ª línea' : '');
+        if (end === 7 || end === 5) { put(n + 1, name + (end === 5 ? ' para la mano izquierda' : '')); continue; }
+      }
+      if (d === 28 && chars) { // 345 y letras: una indicación escrita (p, cresc., rit.…)
+        var j = i + 1, letter = function (k) { try { return /^[a-zñáéíóúü]$/i.test(B2M.toText(chars.charAt(k), tbl)); } catch (e) { return false; } };
+        while (j < cells.length && cells[j] > 0 && !isNote(j) && letter(j)) j++;
+        if (j > i + 1) {
+          var word = ''; try { word = B2M.toText(chars.slice(i + 1, j), tbl).trim(); } catch (e) {}
+          if (cells[j] === 4) j++;
+          put(j - i, 'indicación ' + word); continue;
+        }
+      }
+      if ((d === 40 || d === 56) && d1 === 28) { put(2, d === 40 ? 'mano derecha' : 'mano izquierda'); continue; }
+      if (after && d === 8 && d1 === 9) { put(2, 'ligadura de prolongación', true); continue; }
+      if (d === 8 && d1 === 8) { put(2, 'signo de octava por debajo de la primera'); continue; }
+      if (d === 32 && d1 === 32) { put(2, 'signo de octava octava'); continue; }
+      if (ART_PAIR[d] && d1 === 38) { put(2, ART_PAIR[d]); continue; }
+      if (d === 35 && d1 === 5) { if (d2 === 4) put(3, 'doble barra'); else put(2, 'doble barra final'); continue; }
+      if (d === 35 && d1 === 54) { put(2, 'doble barra de repetición'); continue; }
+      if (after) {
+        if (d === 4) { put(1, 'puntillo', true); continue; }
+        if (IVL_SIGN[d]) { put(1, 'intervalo de ' + IVL_SIGN[d], true); continue; }
+        if (OCT_SIGN[d] && IVL_SIGN[d1]) { put(1, octSignWords(OCT_SIGN[d]) + ' del intervalo', true); continue; }
+        if (ACC_SIGN[d] && IVL_SIGN[d1]) { put(1, ACC_SIGN[d] + ' del intervalo', true); continue; }
+        if (d === 9) { put(1, 'ligadura de expresión', true); continue; }
+        if (d === 16 && i === last) { put(1, 'guion musical'); continue; }
+        if (FING[d]) { put(1, 'dedo ' + FING[d], true); continue; }
+      }
+      if (d === 60) { num = true; put(1, 'signo de número'); continue; }
+      if (OCT_SIGN[d]) { put(1, octSignWords(OCT_SIGN[d])); continue; }
+      if (ACC_SIGN[d]) { put(1, ACC_SIGN[d]); continue; }
+      if (d === 38) { put(1, 'picado'); continue; }
+      if (d === 6) { put(1, 'tresillo'); continue; }
+      put(1, dotsWords(d));
+    }
+    return toks;
+  }
+  // qué hay en una posición de la hoja: lo que se dice y lo que suena
+  function readAt(pos, kind) {
     if (!readIndex) buildReadIndex();
-    var c = caretLineCol(), list = readIndex[c.line] || [], srcs = srcIndex[c.line] || [];
-    if (!list.length && !srcs.length) { stopPreview(); return; }
-    // la palabra braille (compás) del cursor: desde el espacio anterior hasta el siguiente
+    var c = lineAt(pos), list = readIndex[c.line] || [], srcs = srcIndex[c.line] || [], tbl = D.textTable || prefs.table;
+    var res = { text: '', evs: [], measure: false };
     var a = c.col; while (a > 0 && !/\s/.test(c.text.charAt(a - 1))) a--;
     var b = c.col; while (b < c.text.length && !/\s/.test(c.text.charAt(b))) b++;
     // (las columnas de la lectura del braille empiezan en 1; las del cursor, en 0)
@@ -8354,53 +8429,134 @@ var PIANO = (function () {
     var srcWord = srcs.filter(function (x) { return x.col - 1 >= a && x.col - 1 < b; });
     if (kind === 'measure') {
       var m = inWord.length ? inWord[0].m : srcWord.length ? srcWord[0].m : null;
-      if (m == null) { stopPreview(); return; }
-      previewEvents(D.current.play.filter(function (e) { return e.m === m && !e.drum; }), true);
-      sayApp('Compás ' + m);
-      return;
+      if (m != null) { res.measure = true; res.text = 'Compás ' + m; res.evs = D.current.play.filter(function (e) { return e.m === m && !e.drum; }); return res; }
+      kind = 'note';
     }
-    // solo la celda de la nota (o del silencio) suena y se dice; sobre el signo de octava, una alteración, el signo de
-    // mano o un intervalo, el cursor queda en silencio: la línea braille ya lo muestra
-    var sh = srcWord.filter(function (x) { return x.col === c.col + 1; })[0]; // la lectura del braille cuenta las columnas desde 1
-    if (!sh) { stopPreview(); try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {} return; }
-    // la octava se dice solo si el braille la escribe: la celda anterior a la nota es un signo de octava
-    var cells = B2M.cells(c.text, D.textTable || prefs.table), prev = sh.col > 1 ? cells[sh.col - 2] : null;
-    var withOct = [8, 24, 56, 16, 40, 48, 32].indexOf(prev) >= 0;
-    sayApp(describeEvent(sh.ev, withOct));
-    if (sh.ev.kind === 'rest') { stopPreview(); return; }
-    var hitEvs = list.filter(function (e) { return e.col === sh.col; });
-    if (!hitEvs.length) { stopPreview(); return; }
-    previewEvents(hitEvs, false); // la nota, o el acorde completo
+    if (!c.text.length) { res.text = 'línea en blanco'; return res; }
+    if (c.col >= c.text.length) { res.text = 'fin de línea'; return res; }
+    var cells = B2M.cells(c.text, tbl);
+    if (!list.length && !srcs.length) { // texto (títulos, números de página…): la letra
+      var ch = c.text.charAt(c.col), t = '';
+      try { t = B2M.toText(ch, tbl === 'ascii' ? 'ascii' : tbl === 'es' ? 'es' : B2M.detectMode(ch)); } catch (e) {}
+      t = (t || '').trim();
+      res.text = cells[c.col] === 0 ? 'espacio' : t && !/[⠀-⣿]/.test(t) ? t : cells[c.col] > 0 ? dotsWords(cells[c.col]) : ch;
+      return res;
+    }
+    var noteAt = {}; srcs.forEach(function (x) { noteAt[x.col - 1] = x; });
+    var sh = noteAt[c.col];
+    if (sh) {
+      // la octava se dice solo si el braille la escribe: la celda anterior a la nota es un signo de octava
+      var prev = sh.col > 1 ? cells[sh.col - 2] : null;
+      res.text = describeEvent(sh.ev, OCT_SIGN[prev] != null);
+      if (sh.ev.kind !== 'rest') res.evs = list.filter(function (e) { return e.col === sh.col; }); // la nota, o el acorde completo
+      res.note = true;
+      return res;
+    }
+    var tok = signTokens(cells, function (i) { return !!noteAt[i]; }, c.text, tbl).filter(function (t) { return c.col >= t.from && c.col <= t.to; })[0];
+    res.text = tok && tok.name || (cells[c.col] > 0 ? dotsWords(cells[c.col]) : 'espacio');
+    return res;
   }
-  function setReadMode(on) {
+  // NVDA dice el nombre de lo que hay bajo el cursor: el cuadro de lectura es una lista con una sola opción que
+  // se cambia en cada movimiento (aria-activedescendant), así NVDA lo dice al instante y corta lo anterior
+  var rdBox = $('rdBox'), rdPos = 0, rdN = 0;
+  function sayNvda(text) {
+    var o = document.createElement('div'); o.setAttribute('role', 'option'); o.setAttribute('aria-selected', 'true');
+    o.id = 'rdOpt' + (++rdN % 2); o.textContent = text || ' ';
+    var old = rdBox.firstChild; if (old) rdBox.removeChild(old);
+    rdBox.appendChild(o); rdBox.setAttribute('aria-activedescendant', o.id);
+  }
+  function nvdaRead() { return readMode && prefs.readVoice === 'nvda'; }
+  function readAtCaret(kind, pos) {
+    var r = readAt(pos == null ? brl.selectionStart : pos, kind);
+    if (r.evs.length) previewEvents(r.evs, r.measure); else stopPreview();
+    if (nvdaRead()) sayNvda(r.text);
+    else if (r.measure || r.note) sayApp(r.text);
+    else { try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {} }
+  }
+  function markRead(pos) { // la hoja muestra dónde va la lectura
+    try { brl.setSelectionRange(pos, Math.min(brl.value.length, pos + 1)); } catch (e) {}
+    scrollCaret(pos);
+  }
+  function wordNext(v, p) { while (p < v.length && !/\s/.test(v[p])) p++; while (p < v.length && /\s/.test(v[p])) p++; return p; }
+  function wordPrev(v, p) { while (p > 0 && /\s/.test(v[p - 1])) p--; while (p > 0 && !/\s/.test(v[p - 1])) p--; return p; }
+  function lineMove(v, p, n) { // n líneas abajo (o arriba), en la misma columna si se puede
+    var L = lineAt(p);
+    for (var k = 0; k < Math.abs(n); k++) {
+      var s0;
+      if (n > 0) { var e = v.indexOf('\n', L.start); if (e < 0) break; s0 = e + 1; }
+      else { if (L.start === 0) break; s0 = v.lastIndexOf('\n', L.start - 2) + 1; }
+      var col = L.col; L = lineAt(s0); L.col = col;
+    }
+    return L.start + Math.min(L.col, L.text.length);
+  }
+  rdBox.addEventListener('keydown', function (e) {
+    if (!readMode || e.altKey || e.metaKey) return;
+    var v = brl.value, k = e.key, np = null, kind = 'note';
+    if (k === 'Escape' && !e.ctrlKey && !e.shiftKey) { if (playState === 'idle') { e.preventDefault(); e.stopPropagation(); setReadMode(false); } return; }
+    if (e.ctrlKey && e.shiftKey) return; // los atajos de la aplicación
+    if (k === 'ArrowRight') { if (e.ctrlKey) { np = wordNext(v, rdPos); kind = 'measure'; } else np = Math.min(v.length, rdPos + 1); }
+    else if (k === 'ArrowLeft') { if (e.ctrlKey) { np = wordPrev(v, rdPos); kind = 'measure'; } else np = Math.max(0, rdPos - 1); }
+    else if (k === 'ArrowDown' && !e.ctrlKey) np = lineMove(v, rdPos, 1);
+    else if (k === 'ArrowUp' && !e.ctrlKey) np = lineMove(v, rdPos, -1);
+    else if (k === 'PageDown') np = lineMove(v, rdPos, +prefs.ph || 25);
+    else if (k === 'PageUp') np = lineMove(v, rdPos, -(+prefs.ph || 25));
+    else if (k === 'Home') np = e.ctrlKey ? 0 : lineAt(rdPos).start;
+    else if (k === 'End') { var L = lineAt(rdPos); np = e.ctrlKey ? v.length : L.start + L.text.length; }
+    else return;
+    e.preventDefault(); e.stopPropagation();
+    rdPos = np; markRead(rdPos); readAtCaret(kind, rdPos);
+  });
+  // un clic en la hoja (o volver a ella) durante la lectura con NVDA: la lectura sigue desde ahí
+  brl.addEventListener('focus', function () {
+    if (!nvdaRead()) return;
+    rdPos = brl.selectionStart; setTimeout(function () { if (nvdaRead()) { rdBox.focus(); readAtCaret('note', rdPos); } }, 0);
+  });
+  function setReadVoice(v, msg) {
+    var was = readMode; if (was) setReadMode(false, true);
+    prefs.readVoice = v; savePrefs(); syncMenus(); announce(msg);
+    if (was) setReadMode(true, true);
+  }
+  function setReadMode(on, quiet) {
     if (on && !D.current) { announce('No hay ninguna partitura abierta.'); return; }
     if (on && playState !== 'idle') stopPlay();
+    var nv = prefs.readVoice === 'nvda';
     readMode = on; readIndex = null;
     if (on) {
       if (prefs.sixkey) { prefs.sixkey = false; down = {}; chord = 0; savePrefs(); syncMenus(); }
       if (D.dirty && D.source) CMD.convert(); // lo escrito y sin convertir también se oye
-      brl.readOnly = true; focusEditor();
+      brl.readOnly = true;
       // la lectura empieza al comienzo de la partitura: el primer compás (o el comienzo de la hoja)
       var p0 = measurePos(1); if (p0 == null) p0 = 0;
-      // Escape devuelve NVDA al modo exploración y ahí las flechas no llegan a la hoja; quitar el foco y volver a darlo
-      // hace que NVDA reciba un foco nuevo en el área de texto y pase solo al modo foco
-      try { if (document.activeElement === brl) brl.blur(); } catch (e) {}
-      setTimeout(function () { try { brl.focus(); brl.setSelectionRange(p0, p0); scrollCaret(p0); } catch (e) {} }, 60);
       if (usePiano()) { var need = {}, bankOf = bankFor(D.current); D.current.play.forEach(function (ev) { if (!ev.drum) need[bankOf(ev)] = true; }); Object.keys(need).forEach(function (b) { PIANO.load(b).catch(function () {}); }); }
-      announce('Lectura con sonido. Las flechas mueven el cursor y suena la nota' + (prefs.readSpeak ? '; la voz de la aplicación dice cuál es' : '') + '. Control y flechas, el compás. Escape para salir.');
+      var help = 'Lectura con sonido. Las flechas mueven el cursor y suena la nota' + (nv ? ' y se dice su nombre' : prefs.readVoice === 'app' ? '; la voz de la aplicación dice cuál es' : '') + '. Control y flechas, el compás. Escape para salir.';
+      if (nv) {
+        rdPos = p0; rdBox.hidden = false; markRead(p0);
+        sayNvda((quiet ? '' : help + ' ') + readAt(p0, 'note').text);
+        setTimeout(function () { try { rdBox.focus(); } catch (e) {} }, 40);
+      } else {
+        // Escape devuelve NVDA al modo exploración y ahí las flechas no llegan a la hoja; quitar el foco y volver a darlo
+        // hace que NVDA reciba un foco nuevo en el área de texto y pase solo al modo foco
+        focusEditor(); try { brl.blur(); } catch (e) {}
+        setTimeout(function () { try { brl.focus(); brl.setSelectionRange(p0, p0); scrollCaret(p0); } catch (e) {} }, 60);
+        if (!quiet) announce(help);
+      }
     } else {
       brl.readOnly = false; stopPreview(); try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
-      announce('Lectura con sonido terminada.');
+      if (!rdBox.hidden) {
+        rdBox.hidden = true; rdBox.removeAttribute('aria-activedescendant'); rdBox.textContent = '';
+        try { brl.focus(); brl.setSelectionRange(rdPos, rdPos); scrollCaret(rdPos); } catch (e) {}
+      }
+      if (!quiet) announce('Lectura con sonido terminada.');
     }
     syncMenus();
   }
   brl.addEventListener('keyup', function (e) {
-    if (!readMode || e.altKey || e.metaKey) return;
+    if (!readMode || nvdaRead() || e.altKey || e.metaKey) return;
     var k = e.key;
     if (e.ctrlKey && (k === 'ArrowLeft' || k === 'ArrowRight')) readAtCaret('measure');
     else if (!e.ctrlKey && /^(ArrowLeft|ArrowRight|ArrowUp|ArrowDown|Home|End|PageUp|PageDown)$/.test(k)) readAtCaret('note');
   });
-  brl.addEventListener('mouseup', function () { if (readMode) readAtCaret('note'); });
+  brl.addEventListener('mouseup', function () { if (readMode && !nvdaRead()) readAtCaret('note'); });
   function startPlay() {
     var cur = D.current, SRC = playSource(cur);
     var bankOf = bankFor(cur), need = {};
@@ -8733,7 +8889,9 @@ var PIANO = (function () {
     choirOoh: function () { prefs.choir = 'ooh'; PIANO.setVoice('ooh'); savePrefs(); syncMenus(); announce('Las voces cantan «Ooh».'); },
     volUp: function () { setVolume(10); }, volDown: function () { setVolume(-10); }, soundTest: soundTest,
     readMode: function () { setReadMode(!readMode); },
-    readSpeak: function () { prefs.readSpeak = !prefs.readSpeak; savePrefs(); syncMenus(); announce(prefs.readSpeak ? 'En la lectura con sonido, la voz de la aplicación dice cada nota.' : 'En la lectura con sonido solo suenan las notas.'); },
+    readVoiceNvda: function () { setReadVoice('nvda', 'En la lectura con sonido, NVDA dice las notas y los signos.'); },
+    readVoiceApp: function () { setReadVoice('app', 'En la lectura con sonido, la voz de la aplicación dice las notas y la línea braille sigue mostrando la hoja.'); },
+    readVoiceNone: function () { setReadVoice('none', 'En la lectura con sonido solo suenan las notas.'); },
     soundSynth: function () { prefs.sound = 'synth'; savePrefs(); syncMenus(); announce('Sonido: sintetizador.'); },
     stop: function () { if (playState === 'idle') { announce('No se está reproduciendo nada.'); return; } stopPlay(); announce('Reproducción detenida.'); },
     playFrom: function () {
@@ -8762,7 +8920,7 @@ var PIANO = (function () {
     check('tableEs', curTable() === 'es'); check('tableAscii', curTable() === 'ascii');
     check('page4025', prefs.page === '40x25'); check('page3027', prefs.page === '30x27'); check('pageCustom', prefs.page === 'custom');
     $('pageCustomLbl').textContent = prefs.page === 'custom' ? 'Personalizada… (' + pageSize().w + ' × ' + pageSize().h + ')' : 'Personalizada…';
-    check('optLyrics', prefs.lyrics); check('optFacsimile', prefs.facsimile); check('readMode', readMode); check('readSpeak', prefs.readSpeak); check('optClefs', prefs.clefs === 'start'); check('optNumbers', prefs.numbers && !onceNorm()); $('numLbl').textContent = onceNorm() ? 'Los números de compás al comienzo de cada grupo (solo con BANA 2015)' : 'Los números de compás al comienzo de cada grupo'; check('optHairpins', prefs.hairpins);
+    check('optLyrics', prefs.lyrics); check('optFacsimile', prefs.facsimile); check('readMode', readMode); check('readVoiceNvda', prefs.readVoice === 'nvda'); check('readVoiceApp', prefs.readVoice === 'app'); check('readVoiceNone', prefs.readVoice === 'none'); check('optClefs', prefs.clefs === 'start'); check('optNumbers', prefs.numbers && !onceNorm()); $('numLbl').textContent = onceNorm() ? 'Los números de compás al comienzo de cada grupo (solo con BANA 2015)' : 'Los números de compás al comienzo de cada grupo'; check('optHairpins', prefs.hairpins);
     check('intAuto', prefs.intervals === 'auto'); check('intDown', prefs.intervals === 'down'); check('intUp', prefs.intervals === 'up');
     check('bookmode', D.book); check('sixkey', prefs.sixkey);
     check('contrast', prefs.contrast); check('dots', prefs.dots); check('sayDots', prefs.sayDots); check('choirAah', prefs.choir !== 'ooh'); check('choirOoh', prefs.choir === 'ooh'); check('soundPiano', usePiano()); $('volLbl').textContent = 'Subir el volumen (' + (prefs.volume || 100) + ' %)'; check('soundSynth', !usePiano()); check('showMeasures', prefs.showMeasures); check('showInk', prefs.showInk); check('showXml', prefs.showXml);
