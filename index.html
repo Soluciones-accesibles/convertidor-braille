@@ -338,7 +338,7 @@ table.keys td, table.keys th { padding: 6px 10px; border-bottom: 1px solid var(-
   <section class="sheet" aria-labelledby="h-brl">
     <h2 id="h-brl">Partitura en braille <span id="viewName" class="viewname">(vista de edición)</span></h2>
     <div id="brlWrap"><textarea id="brl" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="brl-hint"></textarea><div id="rdMark" aria-hidden="true" hidden></div></div>
-    <div id="rdBox" class="sr" role="listbox" tabindex="-1" aria-label="Vista de lectura" hidden></div>
+    <div id="rdBox" class="sr" role="listbox" tabindex="-1" aria-label="Vista de lectura" aria-brailleroledescription="⠀" hidden></div>
     <p class="hint" id="brl-hint">Convierte y exporta partituras braille desde distintos formatos. Control + O abre una partitura; Alt o F10, el menú.</p>
   </section>
 
@@ -8608,7 +8608,11 @@ var PIANO = (function () {
       if (d === 32 && d1 === 32) { put(2, 'signo de octava octava'); continue; }
       if (ART_PAIR[d] && d1 === 38) { put(2, ART_PAIR[d]); continue; }
       if (d === 35 && d1 === 5) { if (d2 === 4) put(3, 'doble barra'); else put(2, 'doble barra final'); continue; }
-      if (d === 35 && d1 === 54) { put(2, 'doble barra de repetición'); continue; }
+      if (d === 35 && d1 === 54) { put(2, 'comienzo de repetición'); continue; }
+      if (d === 35 && d1 === 6) { put(2, 'fin de repetición'); continue; }
+      if (d === 35 && d1 === 28) { put(2, 'cópula total'); continue; } // acorde de compás completo (126 345)
+      if (d === 16 && d1 === 2) { put(2, 'cópula parcial'); continue; } // 5 2
+      if (d === 40 && d1 === 5) { put(2, 'separación de cópula parcial'); continue; } // 46 13
       if (after) {
         if (d === 4) { put(1, 'puntillo', true); continue; }
         if (IVL_SIGN[d]) { put(1, 'intervalo de ' + IVL_SIGN[d], true); continue; }
@@ -8680,9 +8684,23 @@ var PIANO = (function () {
   // NVDA dice el nombre de lo que hay bajo el cursor: el cuadro de lectura es una lista con una sola opción que
   // se cambia en cada movimiento (aria-activedescendant), así NVDA lo dice al instante y corta lo anterior
   var rdBox = $('rdBox'), rdPos = 0, rdN = 0;
-  function sayNvda(text) {
+  // la línea braille muestra la línea de la hoja, como en la vista de edición, con el cursor (puntos 7 y 8) en la celda
+  // que se lee; NVDA la toma de aria-braillelabel y dice el texto de la opción
+  function brailleLine(pos) {
+    var L = lineAt(pos), tbl = D.textTable || prefs.table, u = '';
+    try { u = B2M.toUnicode(L.text, tbl); } catch (e) { u = L.text; }
+    u = u.replace(/[ \t]/g, '⠀');
+    if (u.length !== L.text.length) return '';
+    var a = u.split('');
+    if (L.col < a.length) { var cp = a[L.col].charCodeAt(0); if (cp >= 0x2800 && cp <= 0x28ff) a[L.col] = String.fromCharCode(cp | 0xC0); }
+    else a.push('⣀');
+    return a.join('');
+  }
+  function sayNvda(text, pos) {
     var o = document.createElement('div'); o.setAttribute('role', 'option'); o.setAttribute('aria-selected', 'true');
     o.id = 'rdOpt' + (++rdN % 2); o.textContent = text || ' ';
+    var bl = pos != null ? brailleLine(pos) : '';
+    if (bl) { o.setAttribute('aria-braillelabel', bl); o.setAttribute('aria-brailleroledescription', '⠀'); }
     var old = rdBox.firstChild; if (old) rdBox.removeChild(old);
     rdBox.appendChild(o); rdBox.setAttribute('aria-activedescendant', o.id);
   }
@@ -8691,7 +8709,7 @@ var PIANO = (function () {
     if (pos == null) showMark(brl.selectionStart);
     var r = readAt(pos == null ? brl.selectionStart : pos, kind);
     if (r.evs.length) previewEvents(r.evs, r.measure); else stopPreview();
-    if (nvdaRead()) sayNvda(r.text);
+    if (nvdaRead()) sayNvda(r.text, pos == null ? brl.selectionStart : pos);
     else if (r.measure || r.note) sayApp(r.text);
     else { try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {} }
   }
@@ -8773,7 +8791,7 @@ var PIANO = (function () {
       var help = 'Vista de lectura. Las flechas mueven el cursor y suena la nota' + (nv ? ' y se dice su nombre' : prefs.readVoice === 'app' ? '; la voz de la aplicación dice cuál es' : '') + '. Control y flechas, el compás. Escape para salir.';
       if (nv) {
         rdPos = p0; rdBox.hidden = false; markRead(p0);
-        sayNvda((quiet ? '' : help + ' ') + readAt(p0, 'line').text);
+        sayNvda((quiet ? '' : help + ' ') + readAt(p0, 'line').text, p0);
         setTimeout(function () { try { rdBox.focus(); } catch (e) {} }, 40);
       } else {
         // Escape devuelve NVDA al modo exploración y ahí las flechas no llegan a la hoja; quitar el foco y volver a darlo
