@@ -760,6 +760,11 @@ var B2M = (function () {
       if (d === 0) { i++; continue; }
       if ((d === 40 || d === 56) && ds[i + 1] === 9 && (ds[i + 2] === undefined || ds[i + 2] === 0)) { ok = true; i += 2; continue; }
       if (d === SHARP || d === FLAT) { i++; continue; }
+      // metrónomo en la línea de la armadura: nota (con puntillo) 2356 y el número («⠹⠶⠼⠑⠚»)
+      if (isNoteCell(d) && (ds[i + 1] === REPEAT || (ds[i + 1] === DOT && ds[i + 2] === REPEAT))) {
+        var jm = i + (ds[i + 1] === DOT ? 3 : 2);
+        if (ds[jm] === NUM && UPPER_DIGIT.hasOwnProperty(ds[jm + 1])) { jm++; while (UPPER_DIGIT.hasOwnProperty(ds[jm])) jm++; if (!ds[jm]) { i = jm; continue; } }
+      }
       if (d === NUM) {
         var j = i + 1, up = 0;
         while (UPPER_DIGIT.hasOwnProperty(ds[j])) { j++; up++; }
@@ -1289,7 +1294,7 @@ var B2M = (function () {
           continue;
         }
         // metronome mark: note [dot] 2356 number (often inside music parentheses)
-        if (mode0 === 'ascii' && isNoteCell(d) && (d1 === REPEAT || (d1 === DOT && d2 === REPEAT))) {
+        if (isNoteCell(d) && (d1 === REPEAT || (d1 === DOT && d2 === REPEAT))) {
           var qm = i + (d1 === DOT ? 2 : 1) + 1, mv = '';
           if (qm < end && cells[qm].d === NUM) { qm++; while (qm < end && UPPER_DIGIT.hasOwnProperty(cells[qm].d)) { mv += UPPER_DIGIT[cells[qm].d]; qm++; } }
           if (mv && +mv >= 20 && (qm >= end || cells[qm].d === 0 || (cells[qm].d === 32 && cells[qm + 1] && cells[qm + 1].d === 4))) {
@@ -1435,7 +1440,8 @@ var B2M = (function () {
             i = k; continue;
           }
           // a lone number after some measures: repeat that many of the last measures (ONCE)
-          if (up && mode0 === 'es' && (i === 0 || cells[i - 1].d === 0) && (k >= end || cells[k].d === 0) && +up >= 1 && +up <= 8) {
+          // (también en los .brf de BrailleScore, al final de la línea: «#B» repite los dos últimos compases)
+          if (up && (mode0 === 'es' ? (i === 0 || cells[i - 1].d === 0) && (k >= end || cells[k].d === 0) : i > 0 && cells[i - 1].d === 0 && !cells.slice(k, end).some(function (c0) { return c0.d > 0; })) && +up >= 1 && +up <= 8) {
             closeMeasure(cur);
             var rn = +up, rs = cur.next - rn;
             if (rs >= 0) {
@@ -2377,7 +2383,7 @@ var B2M = (function () {
                 if (pi > 0 && pt.string) tech += '<string>' + pt.string + '</string>';
                 if (tech) notations.push('<technical>' + tech + '</technical>');
                 var accTag = pt.acc ? '<accidental>' + pt.acc + '</accidental>' : '';
-                X.push('      <note>' + (ev.grace ? '<grace' + (ev.grace === 'short' ? ' slash="yes"' : '') + '/>' : '') + (pi > 0 ? '<chord/>' : '') + '<pitch><step>' + STEP_LETTER[pt.step] + '</step>' + (alter ? '<alter>' + alter + '</alter>' : '') + '<octave>' + pt.oct + '</octave></pitch>' + (ev.grace ? '' : '<duration>' + dur + '</duration>') +
+                X.push('      <note>' + (ev.grace ? '<grace' + (ev.grace === 'short' ? ' slash="yes"' : '') + '/>' : '') + (pi > 0 ? '<chord/>' : '') + '<pitch><step>' + STEP_LETTER[pt.step] + '</step>' + (alter ? '<alter>' + alter + '</alter>' : '') + '<octave>' + (pt.oct - (s.guitar ? 1 : 0)) + '</octave></pitch>' + (ev.grace ? '' : '<duration>' + dur + '</duration>') +
                   (tieStop ? '<tie type="stop"/>' : '') + (pt.tie ? '<tie type="start"/>' : '') + common + accTag + tm + stf + (notations.length ? '<notations>' + notations.join('') + '</notations>' : '') + (pi === 0 && !ev.grace ? lyricXML(ev.lyric) : '') + '</note>');
                 var midi = 12 * (pt.oct + 1) + STEP_SEMI[pt.step] + alter - (s.guitar ? 12 : 0);
                 if (ev.grace) { /* not played */ }
@@ -2410,7 +2416,7 @@ var B2M = (function () {
               var dd = Math.min(full, Math.max(1, nextT - pos2));
               var stype = dd === full ? st2.ev.stem : (Object.keys(TICKS).filter(function (k) { return TICKS[k] <= dd; })[0] || '32nd');
               var e2 = st2.ev, al2 = 0;
-              X.push('      <note><pitch><step>' + STEP_LETTER[e2.step] + '</step>' + (e2.alterOut ? '<alter>' + e2.alterOut + '</alter>' : '') + '<octave>' + e2.oct + '</octave></pitch><duration>' + Math.round(dd) + '</duration><voice>' + sv + '</voice><type>' + stype + '</type><stem>down</stem>' + (st2.staff ? '<staff>' + st2.staff + '</staff>' : '') + '</note>');
+              X.push('      <note><pitch><step>' + STEP_LETTER[e2.step] + '</step>' + (e2.alterOut ? '<alter>' + e2.alterOut + '</alter>' : '') + '<octave>' + (e2.oct - (s.guitar ? 1 : 0)) + '</octave></pitch><duration>' + Math.round(dd) + '</duration><voice>' + sv + '</voice><type>' + stype + '</type><stem>down</stem>' + (st2.staff ? '<staff>' + st2.staff + '</staff>' : '') + '</note>');
               pos2 += dd;
             });
             if (pos2 < used) X.push('      <forward><duration>' + Math.round(used - pos2) + '</duration><voice>' + sv + '</voice></forward>');
@@ -2581,6 +2587,12 @@ var M2B = (function () {
       var credits = kids(sc, 'credit').map(function (c) { return { type: txt(c, 'credit-type'), words: kids(c, 'credit-words').map(function (w) { return w.text.trim(); }).join(' ').trim(), el: c }; }).filter(function (c) { return c.words; });
       credits.forEach(function (c) { if (!title && c.type === 'title') title = c.words; if (!composer && c.type === 'composer') composer = c.words; });
     }
+    // subtítulo sin tipo (MuseScore 2): el texto centrado de la primera página que no es ni el título ni el compositor («Op. 241»)
+    if (!subtitle) {
+      var cw = kids(sc, 'credit').map(function (c) { var w = kid(c, 'credit-words'); return w && !txt(c, 'credit-type') && (c.attrs.page || '1') === '1' && w.attrs.justify === 'center' ? w.text.trim() : ''; })
+        .filter(function (t) { return t && t !== (title || '').trim() && t !== (composer || '').trim() && !/©|copyright|\d{4}.*(copy|left)|musescore/i.test(t) && t.length < 60; });
+      if (cw.length && title) subtitle = cw[0];
+    }
     var partNames = {};
     kids(kid(sc, 'part-list'), 'score-part').forEach(function (sp) {
       var ins = {};
@@ -2589,6 +2601,21 @@ var M2B = (function () {
       partNames[sp.attrs.id] = { name: txt(sp, 'part-name'), abbr: txt(sp, 'part-abbreviation'), instruments: ins };
     });
     var parts = kids(sc, 'part').map(function (p) { return readPart(p, partNames[p.attrs.id] || { name: '' }); });
+    // claves de octava (guitarra, tenor): MusicXML escribe la altura real (si de la 3.ª en la línea central de la clave de
+    // sol con 8); el modelo guarda la altura escrita, la que lleva el braille (si de la 4.ª)
+    parts.forEach(function (p) {
+      var cur = {};
+      p.measures.forEach(function (m) {
+        var ch = (m.clefChanges || []).slice().sort(function (a, b) { return (a.at || 0) - (b.at || 0); });
+        m.events.forEach(function (e) {
+          if (e.kind !== 'note') return;
+          var st = e.staff || 1, o = cur[st] || 0;
+          ch.forEach(function (c) { if (c.staff === st && (c.at || 0) <= e.onset) o = +c.oct || 0; });
+          if (o) e.pitches.forEach(function (q) { if (!q.unpitched) q.oct -= o; });
+        });
+        ch.forEach(function (c) { cur[c.staff] = +c.oct || 0; });
+      });
+    });
     return { title: title, subtitle: subtitle, composer: composer, lyricist: lyricist, arranger: arranger, rights: rights, parts: parts };
   }
 
@@ -2760,7 +2787,8 @@ var M2B = (function () {
   var ES_PUNCT = { ',': D('2'), ';': D('23'), ':': D('25'), '.': D('3'), '¿': D('26'), '?': D('26'), '¡': D('235'), '!': D('235'), '(': D('126'), ')': D('345'), '"': D('236'), '“': D('236'), '”': D('236'), '«': D('236'), '»': D('236'), '-': D('36'), '–': D('36'), '—': D('36'), "'": D('3'), '’': D('3'), '‿': D('36') };
   var EN_PUNCT = { ',': D('2'), ';': D('23'), ':': D('25'), '.': D('256'), '?': D('236'), '¿': D('236'), '!': D('235'), '¡': D('235'), '(': D('2356'), ')': D('2356'), '"': D('236'), '“': D('236'), '”': D('356'), '-': D('36'), '–': D('36'), '—': D('36'), "'": D('3'), '’': D('3'), '‿': D('36') };
   function textCells(s, table) {
-    var out = [], es = table === 'es', numMode = false;
+    // el texto (títulos, letra, indicaciones) va en braille español con cualquier código musical, como en BrailleScore
+    var out = [], es = true, numMode = false;
     var words = String(s).replace(/\s+/g, ' ').trim().split(' ');
     words.forEach(function (w, wi) {
       if (wi) out.push(SPACE);
@@ -3015,14 +3043,14 @@ var M2B = (function () {
     if (score.title) L.centred(textCells(score.title, table));
     if (score.subtitle) L.centred(textCells(score.subtitle, table));
     if (score.composer) L.centred(textCells(score.composer, table));
-    if (score.lyricist && opts.lyrics !== false) L.centred(textCells((table === 'es' ? 'Letra: ' : 'Words: ') + score.lyricist, table));
-    if (score.arranger) L.centred(textCells((table === 'es' ? 'Arreglo: ' : 'Arranged by ') + score.arranger, table));
+    if (score.lyricist && opts.lyrics !== false) L.centred(textCells('Letra: ' + score.lyricist, table));
+    if (score.arranger) L.centred(textCells('Arreglo: ' + score.arranger, table));
     if (score.rights) L.centred(textCells(score.rights, table));
     var multiPart = score.parts.length > 1;
     score.parts.forEach(function (part, pi) {
       L.blank();
       if (multiPart || (part.name && !/^(piano|pianoforte|music|música|musica|voice|voz|unnamed|untitled|staff)/i.test(part.name) && part.name.length < 30 && false)) {
-        L.add(textCells(part.name || ((table === 'es' ? 'Parte ' : 'Part ') + (pi + 1)), table));
+        L.add(textCells(part.name || ('Parte ' + (pi + 1)), table));
       }
       renderPart(part, L, opts, warnings, pi);
     });
@@ -3082,6 +3110,18 @@ var M2B = (function () {
     var m0 = part.measures[0];
     if (!m0) return;
     var sig = sigCells(m0.key, m0.time, true);
+    // indicación de tempo y metrónomo del comienzo, en la línea de la armadura y el compás: «Andantino. ⠹⠶⠼⠑⠚ ⠩⠼⠃⠲»
+    var tempoCells = [], t0 = (m0.tempos || []).filter(function (t) { return !t.at; })[0];
+    var w0 = (m0.dirs || []).filter(function (d) { return !d.at && d.text && /^[A-Za-zÁÉÍÓÚáéíóúñÑ][A-Za-zÁÉÍÓÚáéíóúñÑ .'-]*$/.test(d.text) && d.text.length < 30; })[0];
+    var wtext = (t0 && /[A-Za-zÁÉÍÓÚáéíóúñÑ]/.test(t0.text || '') ? t0.text.replace(/[♩♪𝅗𝅥]?\s*=\s*\d+.*$/, '').trim() : '') || (w0 && w0.text) || '';
+    if (wtext) tempoCells = textCells(wtext.replace(/\.?$/, ''), table).concat([DOT]);
+    if (t0 && +t0.bpm) {
+      var MET = { whole: D('13456'), half: D('1345'), quarter: D('1456'), eighth: D('145'), '16th': D('13456') };
+      if (tempoCells.length) tempoCells.push(SPACE);
+      tempoCells.push(MET[t0.unit] || MET.quarter); if (t0.dot) tempoCells.push(DOT);
+      tempoCells = tempoCells.concat([D('2356')]).concat(numberCells(Math.round(+t0.bpm)));
+    }
+    if (tempoCells.length) sig = tempoCells.concat(sig.length ? [SPACE] : [], sig);
     if (sig.length) L.centred(sig);
 
     // build the list of measure numbers
@@ -4939,7 +4979,7 @@ var LY = (function () {
             });
             if (e.kind === 'space') { xml.push('      <forward><duration>' + e.ticks + '</duration><voice>' + v.no + '</voice>' + (nst > 1 ? '<staff>' + sd.no + '</staff>' : '') + '</forward>'); pos += e.ticks; return; }
             writeDirections(e, sd.no, nst, xml);
-            writeNote(e, v.no, sd.no, nst, mlen, xml, -(clefOct[sd.no] || 0), 'P' + (pi + 1));
+            writeNote(e, v.no, sd.no, nst, mlen, xml, 0, 'P' + (pi + 1)); // altura real, como en MusicXML
             if (e.kind !== 'space') visible = true;
             if (!e.grace) pos += e.ticks;
           });
@@ -6216,7 +6256,7 @@ var MSCZ = (function () {
                 if (!e.visible) xml[xml.length - 1] = xml[xml.length - 1].replace('<note>', '<note print-object="no">');
               } else {
                 e.pitches.forEach(function (pt, k) {
-                  var shift = octaveClef[si] ? 1 : 0;
+                  var shift = 0; // MusicXML lleva la altura real también con la clave de sol con 8
                   var s2 = '      <note>' + (e.grace ? '<grace' + (e.grace === 'short' ? ' slash="yes"' : '') + '/>' : '') + (k ? '<chord/>' : '');
                   if (pt.unpitched) s2 += '<unpitched><display-step>' + pt.step + '</display-step><display-octave>' + pt.oct + '</display-octave></unpitched>';
                   else s2 += '<pitch><step>' + pt.step + '</step>' + (pt.alter ? '<alter>' + pt.alter + '</alter>' : '') + '<octave>' + (pt.oct + shift) + '</octave></pitch>';
@@ -6802,7 +6842,7 @@ var PERCB = (function () {
     var out = [];
     function push(cells, keep) { out.push({ cells: cells, keep: keep || 1 }); }
     function txt(s) { return M2B.textCells(s, table); }
-    var heads = [score.title, score.subtitle, score.composer, score.arranger ? (table === 'es' ? 'Arreglo: ' : 'Arranged by ') + score.arranger : '', score.rights].filter(Boolean);
+    var heads = [score.title, score.subtitle, score.composer, score.arranger ? 'Arreglo: ' + score.arranger : '', score.rights].filter(Boolean);
     heads.forEach(function (h) { push(centre(txt(h))); });
     if (heads.length) push([]);
     // leyenda
@@ -8824,7 +8864,7 @@ var PIANO = (function () {
   // como los escribe la aplicación al pasar una partitura a braille, y una línea en blanco antes de la música
   function writeSheetHeader(h) {
     var tbl = D.textTable || curTable(), w = pageSize().w, rows = [];
-    var code = curNorm(), es = code === 'es'; // el texto sigue el código (braille español o inglés); los caracteres, la tabla de la hoja
+    var code = 'es', es = true; // el texto va en braille español con cualquier código musical; los caracteres, la tabla de la hoja
     [h.title, h.subtitle, h.composer, h.lyricist && prefs.lyrics ? (es ? 'Letra: ' : 'Words: ') + h.lyricist : '', h.arranger ? (es ? 'Arreglo: ' : 'Arranged by ') + h.arranger : '', h.rights].forEach(function (t) {
       if (!t) return;
       var cells = M2B.textCells(t, code), words = [], cur = [], row = [];
